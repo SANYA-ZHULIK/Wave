@@ -142,12 +142,14 @@ const Nav = (() => {
     }
     function updateBadges(s) {
         const incoming = s.incoming || 0;
+        const unreadEvents = s.unread_events || 0;
+        const notifsTotal = incoming + unreadEvents;
         const newWaves = s.newWaves || 0;
-        const hasAny = (incoming + newWaves) > 0;
+        const hasAny = (notifsTotal + newWaves) > 0;
         document.querySelectorAll('.menu-btn .dot').forEach((d) => { d.hidden = !hasAny; });
         $('drawerNav').querySelectorAll('.badge[data-badge]').forEach((b) => {
             const n = b.dataset.badge === 'notifs'
-                ? incoming
+                ? notifsTotal
                 : (b.dataset.badge === 'waves' ? newWaves : (s[b.dataset.badge] || 0));
             b.hidden = !n;
             b.textContent = n;
@@ -444,10 +446,10 @@ const Nav = (() => {
             saveProfile();
             if (dbOn()) await Supa.setUsername(uname);
             renderUsernameSetting();
-            if (typeof Feed !== 'undefined') Feed.toast('Username обновлён: @' + uname);
+            if (typeof Feed !== 'undefined') Feed.toast('Username обновлён: @' + uname, { type: 'ok' });
         } catch (e) {
             console.error('Refresh username error:', e);
-            if (typeof Feed !== 'undefined') Feed.toast('Не удалось обновить username');
+            if (typeof Feed !== 'undefined') Feed.toast('Не удалось обновить username', { type: 'error' });
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -459,7 +461,6 @@ const Nav = (() => {
         const onlyWithBio = !prefs.onlyWithBio;
         if (typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
             Feed.setSearchPrefs({ onlyWithBio });
-            Feed.toast(onlyWithBio ? 'Показываем только анкеты с разделом «О себе»' : 'Показываем все анкеты');
         }
         renderSettings();
     }
@@ -587,9 +588,6 @@ const Nav = (() => {
         if (typeof TG.setHaptics === 'function') TG.setHaptics(on);
         if (on) TG.pick();
         renderSettings();
-        if (typeof Feed !== 'undefined') {
-            Feed.toast(on ? 'Тактильный отклик включён' : 'Тактильный отклик выключен');
-        }
     }
 
     async function onSetLooking(e) {
@@ -610,13 +608,10 @@ const Nav = (() => {
         if (dbOn() && isComplete()) {
             try {
                 await Supa.saveProfile(profile);
-                if (typeof Feed !== 'undefined') Feed.toast('Параметры поиска сохранены');
             } catch (err) {
                 console.error('Save looking error:', err);
-                if (typeof Feed !== 'undefined') Feed.toast('Сохранено локально (нет сети)');
+                if (typeof Feed !== 'undefined') Feed.toast('Сохранено локально (нет сети)', { type: 'error' });
             }
-        } else if (typeof Feed !== 'undefined') {
-            Feed.toast('Параметры поиска обновлены');
         }
     }
 
@@ -626,7 +621,6 @@ const Nav = (() => {
         const sameCity = !prefs.sameCity;
         if (typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
             Feed.setSearchPrefs({ sameCity });
-            Feed.toast(sameCity ? 'Показываем анкеты только из вашего города' : 'Показываем все города (сначала ближайшие)');
         }
         renderSettings();
     }
@@ -638,7 +632,6 @@ const Nav = (() => {
         const ageMode = chip.dataset.value || 'peer';
         if (typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
             Feed.setSearchPrefs({ ageMode });
-            Feed.toast('Возраст в поиске: ' + (AGE_LABELS[ageMode] || ageMode));
         }
         renderSettings();
     }
@@ -654,9 +647,6 @@ const Nav = (() => {
         if (dbOn() && typeof Supa.setHidden === 'function') {
             await Supa.setHidden(isHidden);
         }
-        if (typeof Feed !== 'undefined') {
-            Feed.toast(isHidden ? 'Анкета поставлена на паузу' : 'Анкета снова видна в поиске');
-        }
     }
 
     async function onResetPasses() {
@@ -670,11 +660,11 @@ const Nav = (() => {
             if (typeof Feed !== 'undefined') {
                 if (Feed.clearActed) Feed.clearActed();
                 Feed.onCityChanged();
-                Feed.toast('Пропущенные анкеты снова доступны в ленте');
+                Feed.toast('Пропущенные анкеты возвращены в ленту', { type: 'ok' });
             }
         } catch (e) {
             console.error('Reset passes error:', e);
-            if (typeof Feed !== 'undefined') Feed.toast('Не удалось сбросить пропущенные анкеты');
+            if (typeof Feed !== 'undefined') Feed.toast('Не удалось сбросить пропущенные анкеты', { type: 'error' });
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -701,8 +691,31 @@ const Nav = (() => {
         return box;
     }
 
+    const EV_WAVE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2.4-3 5.2-3 7.6 0s5.2 3 7.6 0 3.2-2 4.8-1"/><path d="M2 16.5c2.4-3 5.2-3 7.6 0s5.2 3 7.6 0 3.2-2 4.8-1" opacity=".5"/></svg>`;
+    const EV_END_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>`;
+    const EV_CHEV_SVG = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
     let incomingList = [];
+    let eventList = [];
     let notifLoading = false, notifAgain = false, firstLoaded = false, lastStatus = null;
+
+    function formatRelTime(iso) {
+        if (!iso) return '';
+        const t = new Date(iso).getTime();
+        if (!t || Number.isNaN(t)) return '';
+        const diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+        if (diffSec < 60) return 'сейчас';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return mins + ' мин';
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return hours + ' ч';
+        const days = Math.floor(hours / 24);
+        if (days === 1) return 'вчера';
+        if (days < 7) return days + ' дн';
+        const d = new Date(t);
+        const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+        return d.getDate() + ' ' + months[d.getMonth()];
+    }
 
     function ask(msg) {
         return new Promise((res) => {
@@ -711,28 +724,104 @@ const Nav = (() => {
         });
     }
 
+    async function onClearEvents() {
+        TG.tap();
+        const prev = eventList.slice();
+        eventList = [];
+        renderNotifs(lastStatus);
+        try {
+            if (dbOn()) await Supa.rpc('clear_notifications');
+            if (typeof Feed !== 'undefined') Feed.refreshStatus();
+        } catch (e) {
+            console.error('Clear events error:', e);
+            eventList = prev;
+            renderNotifs(lastStatus);
+            if (typeof Feed !== 'undefined') Feed.toast('Не удалось очистить историю', { type: 'error' });
+        }
+    }
+
+    function eventRow(n) {
+        const isMatch = n.kind === 'match';
+        const name = (n.data && n.data.name) ? String(n.data.name) : '';
+        const row = el('button', 'notif-ev' + (isMatch ? ' is-match' : ' is-ended') + (!n.is_read ? ' is-unread' : ''));
+        row.type = 'button';
+
+        const ico = el('span', 'notif-ev-ico');
+        ico.innerHTML = isMatch ? EV_WAVE_SVG : EV_END_SVG;
+
+        const body = el('span', 'notif-ev-body');
+        const head = el('span', 'notif-ev-head');
+        const titleText = isMatch
+            ? ('Взаимная волна' + (name ? ' с ' + name : ''))
+            : ('Волна' + (name ? ' с ' + name : '') + ' завершена');
+        head.append(
+            el('span', 'notif-ev-title', titleText),
+            el('span', 'notif-ev-time', formatRelTime(n.created_at))
+        );
+        const subText = isMatch
+            ? 'Перейдите в «Волны», чтобы написать в Telegram'
+            : 'Слот освободился и снова доступен для новых волн';
+        body.append(head, el('span', 'notif-ev-sub', subText));
+
+        const chev = el('span', 'notif-ev-chev');
+        chev.innerHTML = EV_CHEV_SVG;
+
+        row.append(ico, body, chev);
+        row.addEventListener('click', () => {
+            TG.tap();
+            if (typeof Feed !== 'undefined') Feed.openWaves();
+        });
+        return row;
+    }
+
     function renderNotifs(st) {
         lastStatus = st || lastStatus;
         const scr = $('screen-notifs');
         const body = $('notifsBody');
         body.innerHTML = '';
         const banner = permissionBanner(); if (banner) body.appendChild(banner);
-        if (incomingList.length > 0) {
+
+        const hasIncoming = incomingList.length > 0;
+        const hasEvents = eventList.length > 0;
+
+        if (hasIncoming || hasEvents) {
             if (scr) scr.classList.remove('is-empty');
-            body.appendChild(el('div', 'sec-title', `Вас лайкнули · ${incomingList.length}`));
-            incomingList.forEach((r) => {
-                if (typeof Feed !== 'undefined' && Feed.incomingCard) {
-                    body.appendChild(Feed.incomingCard(r, () => loadNotifs()));
-                }
-            });
+
+            if (hasIncoming) {
+                const sec = el('div', 'notif-sec');
+                sec.appendChild(el('div', 'info-section-title', `Вас лайкнули · ${incomingList.length}`));
+                incomingList.forEach((r) => {
+                    if (typeof Feed !== 'undefined' && Feed.incomingCard) {
+                        sec.appendChild(Feed.incomingCard(r, () => loadNotifs()));
+                    }
+                });
+                body.appendChild(sec);
+            }
+
+            if (hasEvents) {
+                const sec = el('div', 'notif-sec');
+                const secHead = el('div', 'notif-sec-head');
+                secHead.appendChild(el('div', 'info-section-title', 'Недавние события'));
+                const clearBtn = el('button', 'notif-clear-link', 'Очистить');
+                clearBtn.type = 'button';
+                clearBtn.addEventListener('click', onClearEvents);
+                secHead.appendChild(clearBtn);
+                sec.appendChild(secHead);
+
+                const group = el('div', 'info-group');
+                eventList.forEach((n) => group.appendChild(eventRow(n)));
+                sec.appendChild(group);
+                body.appendChild(sec);
+            }
             return;
         }
+
         if (scr) scr.classList.add('is-empty');
         const wrap = el('div', 'notif-empty-state');
         const art = el('div', 'notif-empty-art');
         art.innerHTML = EMPTY_NOTIF_BELL_SVG;
         const title = el('h3', 'notif-empty-title', 'Пока тихо');
-        const desc = el('p', 'notif-empty-desc', 'Здесь будут новые лайки и взаимные волны.');
+        const desc = el('p', 'notif-empty-desc', 'Здесь появятся входящие лайки и события по вашим волнам.');
         const cta = el('button', 'notif-empty-cta', 'Перейти к анкетам');
         cta.type = 'button';
         cta.addEventListener('click', () => { TG.tap(); show(FEED); });
@@ -746,6 +835,7 @@ const Nav = (() => {
         if (!dbOn()) {
             await waitMin;
             incomingList = [];
+            eventList = [];
             renderNotifs(lastStatus);
             return;
         }
@@ -754,19 +844,26 @@ const Nav = (() => {
         try {
             do {
                 notifAgain = false;
-                const [st, inc] = await Promise.all([
+                const [st, inc, rawNotifs] = await Promise.all([
                     Supa.rpc('wave_status'),
                     Supa.rpc('my_incoming').catch(() => []),
+                    Supa.rpc('my_notifications', { p_limit: 30 }).catch(() => []),
                     waitMin
                 ]);
                 incomingList = Array.isArray(inc) ? inc : [];
+                const allNotifs = Array.isArray(rawNotifs) ? rawNotifs : [];
+                eventList = allNotifs.filter((n) => n && (n.kind === 'match' || n.kind === 'ended'));
+
                 if (incomingList.length && typeof Feed !== 'undefined' && Feed.preloadPhotos) {
                     await Feed.preloadPhotos(incomingList, 1500);
                 }
                 firstLoaded = true;
                 renderNotifs(st);
-                // Очищаем уже ненужные временные записи в таблице notifications, чтобы не копить мусор в БД
-                Supa.rpc('clear_notifications').catch(() => {});
+
+                const unreadIds = allNotifs.filter((n) => n && !n.is_read && n.id).map((n) => n.id);
+                if (unreadIds.length) {
+                    await Supa.rpc('mark_notifications_read', { p_ids: unreadIds }).catch(() => {});
+                }
                 Feed.refreshStatus();
             } while (notifAgain);
         } catch (e) {
@@ -783,7 +880,7 @@ const Nav = (() => {
         TG.tap(); show(NOTIFS);
         const scr = $('screen-notifs');
         if (scr) scr.classList.remove('is-empty');
-        incomingList = []; firstLoaded = false;
+        incomingList = []; eventList = []; firstLoaded = false;
         const body = $('notifsBody');
         body.innerHTML = ''; body.appendChild(waveLoader('Загружаем уведомления…'));
         return loadNotifs();

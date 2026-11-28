@@ -165,15 +165,22 @@ const GLOBE_PIN_SVG = `
 
 const TOAST_ICONS = {
     globe: GLOBE_PIN_SVG,
-    wave: `<svg viewBox="0 0 36 36" fill="none" stroke="#B5C680" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3.5-4.5 7.5-4.5 11 0s7.5 4.5 11 0 4.5-3 6-1.5"/><path d="M4 24c3.5-4.5 7.5-4.5 11 0s7.5 4.5 11 0 4.5-3 6-1.5" opacity=".55"/></svg>`,
-    heart: `<svg viewBox="0 0 36 36" fill="none" stroke="#B5C680" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 29s-10-6.35-10-13.5A5.5 5.5 0 0 1 18 12a5.5 5.5 0 0 1 10 3.5C28 22.65 18 29 18 29z"/></svg>`,
-    info: `<svg viewBox="0 0 36 36" fill="none" stroke="#B5C680" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="11"/><path d="M18 16v7M18 12.5h.01"/></svg>`
+    wave: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3.5-4.5 7.5-4.5 11 0s7.5 4.5 11 0 4.5-3 6-1.5"/><path d="M4 24c3.5-4.5 7.5-4.5 11 0s7.5 4.5 11 0 4.5-3 6-1.5" opacity=".55"/></svg>`,
+    heart: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 29s-10-6.35-10-13.5A5.5 5.5 0 0 1 18 12a5.5 5.5 0 0 1 10 3.5C28 22.65 18 29 18 29z"/></svg>`,
+    check: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="11" opacity=".32"/><path d="M12.5 18.5l3.7 3.7 7.3-7.8"/></svg>`,
+    error: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="11"/><path d="M18 12.5v6.5M18 23h.01"/></svg>`,
+    info: `<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="11"/><path d="M18 16v7M18 12.5h.01"/></svg>`
 };
 
-function pickToastIcon(msg) {
+const TOAST_CHEV_SVG = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function pickToastIcon(msg, type, explicitIcon) {
+    if (explicitIcon && TOAST_ICONS[explicitIcon]) return TOAST_ICONS[explicitIcon];
+    if (type === 'error') return TOAST_ICONS.error;
+    if (type === 'ok') return TOAST_ICONS.check;
     const m = (msg || '').toLowerCase();
     if (m.includes('город') || m.includes('поиск') || m.includes('ближайш')) return TOAST_ICONS.globe;
-    if (m.includes('волна') || m.includes('взаимно')) return TOAST_ICONS.wave;
+    if (m.includes('волна') || m.includes('взаимно') || m.includes('слот')) return TOAST_ICONS.wave;
     if (m.includes('лайк')) return TOAST_ICONS.heart;
     return TOAST_ICONS.info;
 }
@@ -417,7 +424,7 @@ const Feed = (() => {
         queue: [], cur: null, intent: null, sameCity: prefs.sameCity, lastZone: null,
         seenInCity: 0, autoExpandedFromCity: false, cityExhaustedAfterSwipe: false,
         loading: false, busy: false, exhausted: false, err: '', gen: 0, nameSent: false,
-        status: { used: 0, max: 3, incoming: 0, unread: 0 },
+        status: { used: 0, max: 3, incoming: 0, unread: 0, unread_events: 0 },
         newWaves: 0, matchesSynced: false, lastSyncedUsed: -1
     };
     const urlCache = new Map();
@@ -429,8 +436,11 @@ const Feed = (() => {
     let onboardSteps = [];
     let toastTimer;
     let toastHideAnimTimer;
+    let toastNextTimer;
     let toastRemainingMs = 3000;
     let toastShownAt = 0;
+    let activeToast = null;
+    const toastQueue = [];
 
     /* ---------- помощники ---------- */
     function el(tag, cls, text) {
@@ -440,22 +450,38 @@ const Feed = (() => {
         return e;
     }
     const dbg = (e) => (DEBUG ? ' (' + e.message + ')' : '');
+    function pumpToastQueue() {
+        clearTimeout(toastNextTimer);
+        if (activeToast || !toastQueue.length) return;
+        const nextItem = toastQueue.shift();
+        toastNextTimer = setTimeout(() => {
+            if (!activeToast && nextItem) renderToast(nextItem);
+        }, 120);
+    }
     function scheduleToastHide(ms) {
         clearTimeout(toastTimer);
         toastRemainingMs = Math.max(800, ms);
         toastShownAt = Date.now();
         toastTimer = setTimeout(() => {
             const t = $('toast');
-            if (t) t.hidden = true;
+            if (t) {
+                t.hidden = true;
+                t.classList.remove('dragging', 'snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up', 'is-event', 'is-error', 'is-ok', 'is-actionable');
+            }
+            activeToast = null;
+            pumpToastQueue();
         }, toastRemainingMs);
     }
     function hideToast() {
         const t = $('toast');
         clearTimeout(toastTimer);
         clearTimeout(toastHideAnimTimer);
+        clearTimeout(toastNextTimer);
+        activeToast = null;
+        toastQueue.length = 0;
         if (!t || t.hidden) return;
         t.hidden = true;
-        t.classList.remove('dragging', 'snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up');
+        t.classList.remove('dragging', 'snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up', 'is-event', 'is-error', 'is-ok', 'is-actionable');
         t.style.transform = '';
         t.style.opacity = '';
         t.style.top = '';
@@ -477,6 +503,7 @@ const Feed = (() => {
         if (!t || t.hidden) return;
         clearTimeout(toastTimer);
         clearTimeout(toastHideAnimTimer);
+        activeToast = null;
         t.classList.remove('dragging', 'snap-back');
         t.style.transform = '';
         t.style.opacity = '';
@@ -485,7 +512,8 @@ const Feed = (() => {
         TG.pick();
         toastHideAnimTimer = setTimeout(() => {
             t.hidden = true;
-            t.classList.remove('dismiss-left', 'dismiss-right', 'dismiss-up');
+            t.classList.remove('dismiss-left', 'dismiss-right', 'dismiss-up', 'is-event', 'is-error', 'is-ok', 'is-actionable');
+            pumpToastQueue();
         }, 210);
     }
     function initToastSwipe() {
@@ -545,6 +573,13 @@ const Feed = (() => {
             if (!tracking || e.pointerId !== pointerId) return;
             tracking = false;
             if (!dragging) {
+                if (e.type === 'pointerup' && activeToast && typeof activeToast.onClick === 'function') {
+                    const fn = activeToast.onClick;
+                    hideToast();
+                    TG.tap();
+                    try { fn(); } catch (err) { console.error('Toast click error:', err); }
+                    return;
+                }
                 scheduleToastHide(toastRemainingMs);
                 return;
             }
@@ -579,23 +614,73 @@ const Feed = (() => {
             if (!t.hidden) positionToast(t);
         });
     }
-    function toast(msg, ms = 3000) {
+    function renderToast(item) {
         const t = $('toast');
+        if (!t || !item) return;
         clearTimeout(toastTimer);
         clearTimeout(toastHideAnimTimer);
-        t.classList.remove('dragging', 'snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up');
+        clearTimeout(toastNextTimer);
+        activeToast = item;
+        t.classList.remove('dragging', 'snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up', 'is-event', 'is-error', 'is-ok', 'is-actionable');
+        if (item.type === 'event') t.classList.add('is-event');
+        else if (item.type === 'error') t.classList.add('is-error');
+        else if (item.type === 'ok') t.classList.add('is-ok');
+        if (typeof item.onClick === 'function') t.classList.add('is-actionable');
         t.style.transform = '';
         t.style.opacity = '';
         t.innerHTML = '';
         const ico = el('div', 'toast-icon');
-        ico.innerHTML = pickToastIcon(msg);
+        ico.innerHTML = pickToastIcon(item.msg, item.type, item.icon);
         const sep = el('div', 'toast-sep');
-        const cleanMsg = (msg || '').replace(/^[💌🌊🎉👋]+\s*|\s*[♥🌊🎉]+$/g, '');
-        const txt = el('div', 'toast-text', cleanMsg);
+        const txt = el('div', 'toast-text', item.msg);
         t.append(ico, sep, txt);
+        if (typeof item.onClick === 'function') {
+            const chev = el('div', 'toast-chev');
+            chev.innerHTML = TOAST_CHEV_SVG;
+            t.appendChild(chev);
+        }
         positionToast(t);
         t.hidden = false;
-        scheduleToastHide(ms);
+        scheduleToastHide(item.ms);
+    }
+    function toast(msg, optsOrMs = 3000) {
+        const cleanMsg = String(msg || '').replace(/^[💌🌊🎉👋]+\s*|\s*[♥🌊🎉]+$/g, '').trim();
+        if (!cleanMsg) return;
+        const opts = typeof optsOrMs === 'number' ? { ms: optsOrMs } : (optsOrMs || {});
+        const inferredError = !opts.type && /^(не удалось|не получилось|ошибка)/i.test(cleanMsg);
+        const type = opts.type || (inferredError ? 'error' : 'info');
+        const priority = typeof opts.priority === 'number'
+            ? opts.priority
+            : (type === 'event' ? 2 : (type === 'error' ? 1 : 0));
+        const defaultMs = typeof opts.onClick === 'function' ? 4600 : (type === 'error' ? 3800 : 3000);
+        const item = {
+            msg: cleanMsg,
+            type,
+            priority,
+            ms: opts.ms || defaultMs,
+            icon: opts.icon || null,
+            onClick: typeof opts.onClick === 'function' ? opts.onClick : null
+        };
+
+        if (activeToast) {
+            if (activeToast.msg === item.msg && activeToast.type === item.type) {
+                scheduleToastHide(item.ms);
+                return;
+            }
+            if (item.priority < activeToast.priority) {
+                if (item.priority >= 1 && toastQueue.length < 3 && !toastQueue.some((q) => q.msg === item.msg)) {
+                    toastQueue.push(item);
+                }
+                return;
+            }
+            if (item.priority >= 2 && activeToast.priority >= 2) {
+                if (toastQueue.length < 3 && !toastQueue.some((q) => q.msg === item.msg)) {
+                    toastQueue.push(item);
+                }
+                return;
+            }
+        }
+        renderToast(item);
     }
     const imgPreloads = new Map();
     const imgCache = new Map(); // Держим ссылки на декодированные Image, чтобы WebView не выгружал их до свайпа
@@ -890,10 +975,50 @@ const Feed = (() => {
         }
         document.dispatchEvent(new CustomEvent('wave:status', { detail: { ...s, newWaves } }));
     }
+    let offlineMatchChecked = false;
+    async function checkOfflineMatches(mat) {
+        if (!Array.isArray(mat) || !mat.length || !dbOn()) return;
+        try {
+            const notifs = await Supa.rpc('my_notifications', { p_limit: 12 });
+            if (!Array.isArray(notifs)) return;
+            const unreadMatches = notifs.filter((n) => n && !n.is_read && n.kind === 'match');
+            if (!unreadMatches.length) return;
+            const newest = unreadMatches[0];
+            const hintId = newest.data && (newest.data.from_user || newest.data.user_id || newest.data.other_id || newest.data.id);
+            const hintName = newest.data && newest.data.name ? newest.data.name : '';
+            const partner = (hintId && mat.find((m) => String(m.id) === String(hintId)))
+                || (hintName && mat.find((m) => m.name === hintName))
+                || mat[0];
+            if (!partner) return;
+
+            const showIt = () => {
+                setTimeout(() => {
+                    if (step !== FEED || matchActive || onboardActive) return;
+                    const ids = unreadMatches.map((n) => n.id).filter((id) => id != null);
+                    if (ids.length) Supa.rpc('mark_notifications_read', { p_ids: ids }).catch(() => {});
+                    const wk = waveKeyOf(partner);
+                    if (wk) {
+                        seenWaves.add(wk);
+                        saveSeenWaves();
+                    }
+                    openMatchOverlay(partner);
+                    refreshStatus(true);
+                }, 320);
+            };
+            if (window.__waveSplashDone && typeof window.__waveSplashDone.then === 'function') {
+                window.__waveSplashDone.then(showIt);
+            } else {
+                showIt();
+            }
+        } catch (e) {
+            console.warn('Offline match check error:', e);
+        }
+    }
     async function refreshStatus(forceMatches = false) {
         try {
             st.status = await Supa.rpc('wave_status');
             const used = st.status.used || 0;
+            let loadedMatches = null;
             if (used === 0) {
                 if (seenWaves.size || st.newWaves) {
                     seenWaves.clear();
@@ -904,10 +1029,18 @@ const Feed = (() => {
                 st.lastSyncedUsed = 0;
             } else if (step !== WAVES && (forceMatches || !st.matchesSynced || used !== st.lastSyncedUsed)) {
                 try {
-                    const mat = await Supa.rpc('my_matches');
-                    syncUnseenWaves(mat);
+                    loadedMatches = await Supa.rpc('my_matches');
+                    syncUnseenWaves(loadedMatches);
                 } catch (err) {
                     console.error('Matches sync error:', err);
+                }
+            }
+            if (!offlineMatchChecked && step === FEED) {
+                offlineMatchChecked = true;
+                const unreadEv = Number(st.status.unread_events !== undefined ? st.status.unread_events : st.status.unread) || 0;
+                if (unreadEv > 0 && used > 0) {
+                    const mat = loadedMatches || await Supa.rpc('my_matches').catch(() => []);
+                    checkOfflineMatches(mat);
                 }
             }
         } catch (e) { console.error('Status error:', e); }
@@ -915,7 +1048,13 @@ const Feed = (() => {
     }
     function explainSlots() {
         TG.tap();
-        toast(`Слот занимает волна — взаимный лайк. Сейчас занято ${st.status.used} из ${st.status.max}. Лайкать можно сколько угодно, а освободить слот можно, завершив волну в разделе «Волны».`, 7000);
+        toast(`Слот занимает взаимная волна (${st.status.used} из ${st.status.max}). Лайкать можно сколько угодно, а освободить слот — в разделе «Волны».`, {
+            type: 'info',
+            icon: 'wave',
+            ms: 5600,
+            priority: 1,
+            onClick: () => openWaves()
+        });
     }
 
     /* ---------- очередь анкет ---------- */
@@ -1949,31 +2088,38 @@ const Feed = (() => {
                 Supa.rpc('send_wave', { p_to: targetId, p_message: msg || null }),
                 leaveP
             ]);
-            const text = {
-                sent: 'Лайк отправлен ♥',
-                matched: 'Взаимно! Началась волна 🌊 Она занимает слот',
-                liked_no_slot: 'Взаимно, но все ваши слоты заняты. Завершите волну в разделе «Волны» — и ответите взаимностью',
-                liked_target_full: 'Взаимно! Но у человека пока нет свободного слота — волна начнётся, когда он его освободит',
-                exists: '',
-                blocked: ''
-            }[res.result];
-            if (text === undefined) {
-                toast('Не получилось отправить лайк');
+            if (!['sent', 'matched', 'liked_no_slot', 'liked_target_full', 'exists', 'blocked'].includes(res.result)) {
+                toast('Не получилось отправить лайк', { type: 'error', priority: 1 });
                 if (onFail) onFail(); else restoreDeckCard();
             } else {
                 actedIds.add(String(targetId));
                 next();
                 if (res.result === 'matched') {
                     openMatchOverlay(partner, { res });
-                } else if (text) {
+                } else if (res.result === 'sent') {
+                    if (msg) {
+                        TG.ok();
+                        toast('Сообщение отправлено', { type: 'ok', icon: 'check', ms: 2400, priority: 0 });
+                    } else {
+                        TG.pick();
+                    }
+                } else if (res.result === 'liked_no_slot') {
                     TG.ok();
-                    toast(text, res.result === 'sent' ? 3000 : 5500);
+                    toast('Взаимно! Освободите слот в «Волнах», чтобы начать общение', {
+                        type: 'event', icon: 'wave', priority: 2, ms: 5400,
+                        onClick: () => openWaves()
+                    });
+                } else if (res.result === 'liked_target_full') {
+                    TG.ok();
+                    toast('Взаимно! У человека заняты все слоты — волна начнётся позже', {
+                        type: 'event', icon: 'wave', priority: 1, ms: 4800
+                    });
                 }
                 refreshStatus(res.result === 'matched');
             }
         } catch (e) {
             await leaveP;
-            console.error('Wave error:', e); TG.fail(); toast('Не удалось отправить лайк' + dbg(e));
+            console.error('Wave error:', e); TG.fail(); toast('Не удалось отправить лайк' + dbg(e), { type: 'error', priority: 1 });
             if (onFail) onFail(); else restoreDeckCard();
         }
         st.busy = false;
@@ -2412,18 +2558,23 @@ const Feed = (() => {
             if (res.result === 'matched') {
                 if (!openMatchOverlay(partner, { res })) {
                     TG.ok();
-                    toast('Взаимно! Началась волна 🌊', 4500);
+                    toast('Взаимно! Началась волна', { type: 'event', icon: 'wave', priority: 2, ms: 4500, onClick: () => openWaves() });
                 }
+            } else if (res.result === 'no_slots') {
+                toast('Все слоты заняты — освободите один в «Волнах»', {
+                    type: 'event', icon: 'wave', priority: 2, ms: 5000,
+                    onClick: () => openWaves()
+                });
+            } else if (res.result === 'declined') {
+                TG.pick();
             } else {
                 toast({
-                    declined: 'Отклонено',
-                    no_slots: 'Все ваши слоты заняты. Завершите одну из волн, чтобы ответить взаимностью',
                     target_full: 'У человека пока нет свободного слота. Попробуйте позже',
                     gone: 'Этот лайк уже неактуален',
                     blocked: 'Пользователь недоступен'
-                }[res.result] || 'Готово', 4500);
+                }[res.result] || 'Готово', { type: 'info', priority: 1, ms: 4200 });
             }
-        } catch (e) { console.error('Respond error:', e); toast('Не получилось ответить' + dbg(e)); }
+        } catch (e) { console.error('Respond error:', e); toast('Не получилось ответить' + dbg(e), { type: 'error', priority: 1 }); }
         if (typeof onDone === 'function') onDone();
         if (step === WAVES) loadWaves();
         refreshStatus(true);
@@ -2432,8 +2583,12 @@ const Feed = (() => {
         if (!(await ask(`Завершить волну с ${r.name}? Слот освободится у вас обоих, вернуть волну будет нельзя.`))) return;
         try {
             const res = await Supa.rpc('end_wave', { p_other: r.id });
-            toast(res.result === 'ended' ? 'Волна завершена. Слот свободен' : 'Эта волна уже завершена');
-        } catch (e) { console.error('End wave error:', e); toast('Не получилось завершить волну' + dbg(e)); }
+            toast(res.result === 'ended' ? 'Волна завершена · слот свободен' : 'Эта волна уже завершена', {
+                type: res.result === 'ended' ? 'ok' : 'info',
+                icon: 'wave',
+                ms: 3000
+            });
+        } catch (e) { console.error('End wave error:', e); toast('Не получилось завершить волну' + dbg(e), { type: 'error', priority: 1 }); }
         loadWaves();
     }
 
@@ -2453,11 +2608,6 @@ const Feed = (() => {
         }
         refreshStatus(n && (n.kind === 'match' || n.kind === 'ended'));
         const name = n.data && n.data.name ? n.data.name : '';
-        const msg = {
-            like: '💌 Вас лайкнули',
-            match: '🌊 Взаимно!' + (name ? ' Волна с ' + name : ' Началась волна'),
-            ended: 'Волна' + (name ? ' с ' + name : '') + ' завершена'
-        }[n.kind];
         if (n && n.kind === 'match' && dbOn() && !matchActive && !onboardActive && (Date.now() - lastMatchShown.at > 8000)) {
             const hintId = n.data && (n.data.from_user || n.data.user_id || n.data.other_id || n.data.id);
             Supa.rpc('my_matches').then((list) => {
@@ -2467,15 +2617,36 @@ const Feed = (() => {
                     || list[0]
                 );
                 if (found && !matchActive && !onboardActive) {
+                    if (n.id != null) Supa.rpc('mark_notifications_read', { p_ids: [n.id] }).catch(() => {});
                     openMatchOverlay(found);
-                } else if (msg && step !== NOTIFS) {
-                    TG.tap(); toast(msg, 4000);
+                } else if (step !== NOTIFS && step !== WAVES) {
+                    TG.tap();
+                    toast('Взаимно!' + (name ? ' Волна с ' + name : ' Началась волна'), {
+                        type: 'event', icon: 'wave', priority: 2, ms: 4600,
+                        onClick: () => openWaves()
+                    });
                 }
             }).catch(() => {
-                if (msg && step !== NOTIFS) { TG.tap(); toast(msg, 4000); }
+                if (step !== NOTIFS && step !== WAVES) {
+                    TG.tap();
+                    toast('Взаимно!' + (name ? ' Волна с ' + name : ' Началась волна'), {
+                        type: 'event', icon: 'wave', priority: 2, ms: 4600,
+                        onClick: () => openWaves()
+                    });
+                }
             });
-        } else if (msg && step !== NOTIFS) {
-            TG.tap(); toast(msg, 4000);   // на экране уведомлений список обновится сам
+        } else if (n && n.kind === 'like' && step !== NOTIFS) {
+            TG.tap();
+            toast('Вас лайкнули — посмотреть', {
+                type: 'event', icon: 'heart', priority: 2, ms: 4600,
+                onClick: () => { if (typeof Nav !== 'undefined') Nav.go('notifs'); }
+            });
+        } else if (n && n.kind === 'ended' && step !== WAVES) {
+            TG.tap();
+            toast('Волна' + (name ? ' с ' + name : '') + ' завершена · слот свободен', {
+                type: 'event', icon: 'wave', priority: 2, ms: 4600,
+                onClick: () => openWaves()
+            });
         }
         if (step === WAVES) loadWaves();
         document.dispatchEvent(new CustomEvent('wave:notification', { detail: n }));
@@ -2501,13 +2672,15 @@ const Feed = (() => {
     }
     function resetSession() {
         closeFeedOnboard(true);
+        hideToast();
+        offlineMatchChecked = false;
         localBlocked = [];
         Object.assign(prefs, { ageMode: 'peer', sameCity: false, isHidden: false, onlyWithBio: false });
         st.queue = []; st.cur = null; st.intent = null; st.sameCity = false; st.lastZone = null;
         st.seenInCity = 0; st.autoExpandedFromCity = false; st.cityExhaustedAfterSwipe = false;
         st.loading = false; st.busy = false; st.exhausted = false; st.err = ''; st.gen++;
         st.nameSent = false; st.rtStarted = false;
-        st.status = { used: 0, max: 3, incoming: 0, unread: 0 };
+        st.status = { used: 0, max: 3, incoming: 0, unread: 0, unread_events: 0 };
         st.newWaves = 0; st.matchesSynced = false; st.lastSyncedUsed = -1;
         seenWaves.clear();
         actedIds.clear();
