@@ -362,8 +362,8 @@ function submitIntents() {
 
 /* ---------- 6. фото ---------- */
 // Фото обрезается под вертикальную карточку 4:5 — именно так оно показывается в ленте.
-// Маленькие фото не увеличиваем, большие уменьшаем до 760 px по ширине и сжимаем до ~65–115 КБ для экономии трафика.
-const PHOTO_W = 760, PHOTO_MIN_W = 400, PHOTO_RATIO = 4 / 5, PHOTO_MAX_BYTES = 1.15e5;
+// Маленькие фото не увеличиваем, большие уменьшаем до 820 px по ширине и сжимаем до ~100–170 КБ (баланс чёткости и трафика).
+const PHOTO_W = 820, PHOTO_MIN_W = 400, PHOTO_RATIO = 4 / 5, PHOTO_MAX_BYTES = 1.7e5;
 function portraitCrop(w, h) {
     let cw, ch, sx = 0, sy = 0;
     if (w / h > PHOTO_RATIO) { ch = h; cw = h * PHOTO_RATIO; sx = (w - cw) / 2; }   // широкое — режем с боков по центру
@@ -393,8 +393,8 @@ async function toPortraitJpeg(file) {
     g.drawImage(img, sx, sy, cw, ch, 0, 0, outW, outH);
     if (img && typeof img.close === 'function') img.close();
     if (objUrl) URL.revokeObjectURL(objUrl);
-    let q = 0.78, url;
-    do { url = c.toDataURL('image/jpeg', q); q -= 0.06; } while (url.length * 0.75 > PHOTO_MAX_BYTES && q >= 0.48);
+    let q = 0.82, url;
+    do { url = c.toDataURL('image/jpeg', q); q -= 0.05; } while (url.length * 0.75 > PHOTO_MAX_BYTES && q >= 0.68);
     return url;
 }
 function paintPhoto() {
