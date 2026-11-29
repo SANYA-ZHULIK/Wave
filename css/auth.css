@@ -771,7 +771,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     gap: 3px;
 }
 .deck-name { font-size: 28px; font-weight: 800; line-height: 1.15; }
-.deck-city { font-size: 14px; opacity: 0.78; }
+.deck-city { font-size: 14px; color: rgba(255, 255, 255, 0.78); }
+.deck-seen { color: rgba(255, 255, 255, 0.68); }
+.deck-seen.is-live { color: #B5C680; font-weight: 600; }
 .deck-msg-btn {
     flex-shrink: 0;
     width: 48px;

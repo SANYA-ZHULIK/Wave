@@ -6,6 +6,8 @@ const Supa = (() => {
     let session = null;   // { token, tg_id, exp }
     let pending = null;   // идущий запрос входа (чтобы не слать несколько одновременно)
     let rt = null;        // подписка realtime
+    let lastSeenSentAt = 0;
+    let lastSeenDisabled = false;
 
     // В обычном браузере initData пустой — работаем только локально
     const initData = () => (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '';
@@ -150,6 +152,22 @@ const Supa = (() => {
             const s = await auth();
             await rest(`profiles?tg_id=eq.${s.tg_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tg_username: username }) });
         },
+        // Отмечает активность пользователя (не чаще раза в 5 минут) для сортировки ленты
+        async touchLastSeen(force = false) {
+            if (!enabled() || lastSeenDisabled) return;
+            const now = Date.now();
+            if (!force && now - lastSeenSentAt < 300000) return;
+            lastSeenSentAt = now;
+            try {
+                await this.rpc('touch_last_seen');
+            } catch (e) {
+                if (String((e && e.message) || '').includes('db 404')) {
+                    lastSeenDisabled = true;
+                } else {
+                    lastSeenSentAt = 0;
+                }
+            }
+        },
         // Уведомления в реальном времени (Supabase Realtime). Если библиотека не загрузилась —
         // просто возвращает false, приложение продолжает работать с периодическим опросом.
         async subscribeNotifications(onInsert) {
@@ -188,6 +206,7 @@ const Supa = (() => {
                     updated_at: new Date().toISOString()
                 })
             });
+            this.touchLastSeen(true).catch(() => {});
         },
         async resetPasses() {
             try {
@@ -243,6 +262,8 @@ const Supa = (() => {
                 try { rt.client.removeChannel(rt.channel); } catch (e) {}
                 rt = null;
             }
+            lastSeenSentAt = 0;
+            lastSeenDisabled = false;
             session = null;
         }
     };

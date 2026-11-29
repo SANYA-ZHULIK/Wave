@@ -1709,6 +1709,17 @@ const Feed = (() => {
         }
     }
 
+    function formatLastSeen(iso) {
+        if (!iso) return null;
+        const ts = Date.parse(iso);
+        if (!ts || Number.isNaN(ts)) return null;
+        const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+        if (diffMin <= 10) return { text: 'онлайн', live: true };
+        if (diffMin <= 60) return { text: 'недавно', live: false };
+        if (diffMin <= 24 * 60) return { text: 'сегодня', live: false };
+        return null;
+    }
+
     function renderDeck() {
         const deck = $('deck'), r = st.cur;
         deck.innerHTML = '';
@@ -1742,9 +1753,17 @@ const Feed = (() => {
         const info = el('div', 'deck-info');
         const headRow = el('div', 'deck-head-row');
         const headMain = el('div', 'deck-head-main');
+        const cityEl = el('div', 'deck-city');
+        const baseLoc = (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км' : '');
+        if (baseLoc) cityEl.appendChild(document.createTextNode(baseLoc));
+        const seen = formatLastSeen(r.last_seen_at);
+        if (seen) {
+            if (baseLoc) cityEl.appendChild(document.createTextNode(' · '));
+            cityEl.appendChild(el('span', 'deck-seen' + (seen.live ? ' is-live' : ''), seen.text));
+        }
         headMain.append(
             el('div', 'deck-name', `${r.name}, ${r.age}`),
-            el('div', 'deck-city', (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км от вас' : ''))
+            cityEl
         );
         const prompts = promptsFor(r);
         let promptIdx = 0;
@@ -2667,7 +2686,10 @@ const Feed = (() => {
         const prevIntent = st.intent;
         buildChips(); renderStatus();
         if (prevIntent !== st.intent) { resetDeck(); return; }
-        if (dbOn()) { refreshStatus(); askNotifyPermission(); startRealtime(); }
+        if (dbOn()) {
+            if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
+            refreshStatus(); askNotifyPermission(); startRealtime();
+        }
         if (!st.cur && !st.queue.length) { st.exhausted = false; loadQueue(); } else renderDeck();
     }
     function resetSession() {
@@ -2772,7 +2794,18 @@ const Feed = (() => {
             });
         }
         $('feedChips').addEventListener('click', onChip);
-        setInterval(() => { if (dbOn() && isComplete() && document.visibilityState === 'visible') refreshStatus(); }, 30000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && dbOn() && isComplete()) {
+                if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
+                refreshStatus();
+            }
+        });
+        setInterval(() => {
+            if (dbOn() && isComplete() && document.visibilityState === 'visible') {
+                if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
+                refreshStatus();
+            }
+        }, 30000);
     }
     init();
     return { open, openWaves, toast, hideToast, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard };
