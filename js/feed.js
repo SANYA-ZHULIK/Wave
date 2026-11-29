@@ -1032,7 +1032,9 @@ const Feed = (() => {
             console.warn('Offline match check error:', e);
         }
     }
+    let lastStatusAt = 0;
     async function refreshStatus(forceMatches = false) {
+        lastStatusAt = Date.now();
         try {
             st.status = await Supa.rpc('wave_status');
             const used = st.status.used || 0;
@@ -2669,11 +2671,18 @@ const Feed = (() => {
         if (step === WAVES) loadWaves();
         document.dispatchEvent(new CustomEvent('wave:notification', { detail: n }));
     }
+    let rtHideTimer = null;
     function startRealtime() {
-        if (st.rtStarted || !dbOn()) return;
+        clearTimeout(rtHideTimer);
+        if (st.rtStarted || !dbOn() || document.visibilityState === 'hidden') return;
         st.rtStarted = true;
         Supa.subscribeNotifications(onNotification).then((on) => { if (!on) st.rtStarted = false; })
             .catch((e) => { st.rtStarted = false; console.error('Realtime error:', e); });
+    }
+    function stopRealtime() {
+        clearTimeout(rtHideTimer);
+        st.rtStarted = false;
+        if (typeof Supa.unsubscribeNotifications === 'function') Supa.unsubscribeNotifications();
     }
 
     /* ---------- вход и привязка ---------- */
@@ -2694,7 +2703,9 @@ const Feed = (() => {
     function resetSession() {
         closeFeedOnboard(true);
         hideToast();
+        stopRealtime();
         offlineMatchChecked = false;
+        lastStatusAt = 0;
         localBlocked = [];
         Object.assign(prefs, { ageMode: 'peer', sameCity: false, isHidden: false, onlyWithBio: false });
         st.queue = []; st.cur = null; st.intent = null; st.sameCity = false; st.lastZone = null;
@@ -2794,16 +2805,27 @@ const Feed = (() => {
         }
         $('feedChips').addEventListener('click', onChip);
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && dbOn() && isComplete()) {
+            if (!dbOn() || !isComplete()) return;
+            if (document.visibilityState === 'visible') {
+                clearTimeout(rtHideTimer);
+                startRealtime();
                 if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
-                refreshStatus();
+                if (Date.now() - lastStatusAt > 8000) refreshStatus();
+            } else {
+                // Освобождаем Realtime-соединение, если приложение свернули больше чем на 10 сек
+                clearTimeout(rtHideTimer);
+                rtHideTimer = setTimeout(() => {
+                    if (document.visibilityState === 'hidden') stopRealtime();
+                }, 10000);
             }
         });
+        window.addEventListener('pagehide', () => stopRealtime());
         setInterval(() => {
-            if (dbOn() && isComplete() && document.visibilityState === 'visible') {
-                if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
-                refreshStatus();
-            }
+            if (!dbOn() || !isComplete() || document.visibilityState !== 'visible') return;
+            if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
+            const rtOn = typeof Supa.isRealtimeConnected === 'function' && Supa.isRealtimeConnected();
+            const pollGap = rtOn ? 120000 : 30000;
+            if (Date.now() - lastStatusAt >= pollGap) refreshStatus();
         }, 30000);
     }
     init();

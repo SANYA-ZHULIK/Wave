@@ -6,6 +6,8 @@ const Supa = (() => {
     let session = null;   // { token, tg_id, exp }
     let pending = null;   // идущий запрос входа (чтобы не слать несколько одновременно)
     let rt = null;        // подписка realtime
+    let rtStatus = 'CLOSED';
+    let rtSubscribing = null;
     let lastSeenSentAt = 0;
     let lastSeenDisabled = false;
     const signedUrlCache = new Map(); // path -> { url, exp }
@@ -207,23 +209,49 @@ const Supa = (() => {
         },
         // Уведомления в реальном времени (Supabase Realtime). Если библиотека не загрузилась —
         // просто возвращает false, приложение продолжает работать с периодическим опросом.
+        isRealtimeConnected() {
+            return !!(rt && rtStatus === 'SUBSCRIBED');
+        },
+        unsubscribeNotifications() {
+            rtStatus = 'CLOSED';
+            rtSubscribing = null;
+            if (!rt) return;
+            const cur = rt;
+            rt = null;
+            try { if (cur.client && cur.channel) cur.client.removeChannel(cur.channel); } catch (e) {}
+            try { if (cur.client && cur.client.realtime) cur.client.realtime.disconnect(); } catch (e) {}
+        },
         async subscribeNotifications(onInsert) {
             if (rt) return true;
+            if (rtSubscribing) return rtSubscribing;
             if (!window.supabase || !window.supabase.createClient) return false;
-            const s = await auth();
-            const client = window.supabase.createClient(SUPA_URL, SUPA_ANON, {
-                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-            });
-            client.realtime.setAuth(s.token);
-            const channel = client.channel('wave-notifications-' + s.tg_id)
-                .on('postgres_changes',
-                    { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${s.tg_id}` },
-                    (payload) => { try { onInsert(payload.new); } catch (e) { console.error('Realtime handler:', e); } })
-                .subscribe((status, err) => {
-                    if (status !== 'SUBSCRIBED') console.warn('Realtime:', status, err || '');
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+            rtSubscribing = (async () => {
+                const s = await auth();
+                if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+                const client = window.supabase.createClient(SUPA_URL, SUPA_ANON, {
+                    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
                 });
-            rt = { client, channel };
-            return true;
+                client.realtime.setAuth(s.token);
+                rtStatus = 'CONNECTING';
+                const channel = client.channel('wave-notifications-' + s.tg_id)
+                    .on('postgres_changes',
+                        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${s.tg_id}` },
+                        (payload) => { try { onInsert(payload.new); } catch (e) { console.error('Realtime handler:', e); } })
+                    .subscribe((status, err) => {
+                        if (status === 'SUBSCRIBED') {
+                            rtStatus = 'SUBSCRIBED';
+                        } else {
+                            if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                                rtStatus = 'CLOSED';
+                            }
+                            console.warn('Realtime:', status, err || '');
+                        }
+                    });
+                rt = { client, channel };
+                return true;
+            })().finally(() => { rtSubscribing = null; });
+            return rtSubscribing;
         },
         // Справочник городов (публичный, читается по anon-ключу — вход не нужен)
         async cities() {
@@ -295,10 +323,7 @@ const Supa = (() => {
                     headers: { Prefer: 'return=minimal' }
                 });
             }
-            if (rt && rt.client) {
-                try { rt.client.removeChannel(rt.channel); } catch (e) {}
-                rt = null;
-            }
+            this.unsubscribeNotifications();
             lastSeenSentAt = 0;
             lastSeenDisabled = false;
             signedUrlCache.clear();
