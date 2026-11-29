@@ -693,9 +693,27 @@ const Feed = (() => {
             imgCache.delete(oldest);
         }
     }
+    const URL_CACHE_TTL = 50 * 60 * 1000;
+    function getCachedUrl(path) {
+        if (!path) return '';
+        const item = urlCache.get(path);
+        if (!item) return '';
+        if (item.exp <= Date.now()) {
+            urlCache.delete(path);
+            return '';
+        }
+        return item.url;
+    }
+    function setCachedUrl(path, url) {
+        if (!path || !url) return;
+        urlCache.set(path, { url, exp: Date.now() + URL_CACHE_TTL });
+    }
     async function photoUrl(path) {
-        if (!urlCache.has(path)) urlCache.set(path, await Supa.signedUrl(path));
-        return urlCache.get(path);
+        const cached = getCachedUrl(path);
+        if (cached) return cached;
+        const url = await Supa.signedUrl(path);
+        setCachedUrl(path, url);
+        return url;
     }
     function preloadImage(path) {
         if (!path) return Promise.resolve();
@@ -716,11 +734,11 @@ const Feed = (() => {
     async function preloadPhotos(list, timeoutMs = 0) {
         const paths = [...new Set((list || []).map((r) => r && r.photo_path).filter(Boolean))];
         if (!paths.length) return;
-        const missing = paths.filter((p) => !urlCache.has(p));
+        const missing = paths.filter((p) => !getCachedUrl(p));
         const work = (async () => {
             if (missing.length && dbOn() && typeof Supa.signedUrls === 'function') {
                 const signed = await Supa.signedUrls(missing);
-                Object.keys(signed).forEach((k) => { if (signed[k]) urlCache.set(k, signed[k]); });
+                Object.keys(signed).forEach((k) => { if (signed[k]) setCachedUrl(k, signed[k]); });
             }
             await Promise.all(paths.map((p) => preloadImage(p)));
         })().catch(() => {});
@@ -931,7 +949,7 @@ const Feed = (() => {
                 });
             }
         };
-        const cached = urlCache.get(r.photo_path);
+        const cached = getCachedUrl(r.photo_path);
         if (cached) mount(cached);
         else photoUrl(r.photo_path).then(mount).catch(() => {});
         return a;
@@ -1116,18 +1134,18 @@ const Feed = (() => {
                     pageOffset += batch.length;
                 }
 
-                // Пакетно подписываем URL всех анкет пачки и заранее декодируем ближайшие фото
+                // Пакетно подписываем URL пачки, но байты фото предзагружаем только на 2 анкеты вперёд (экономия трафика)
                 if (added.length) {
-                    const missing = [...new Set(added.map((r) => r.photo_path).filter((p) => p && !urlCache.has(p)))];
+                    const missing = [...new Set(added.map((r) => r.photo_path).filter((p) => p && !getCachedUrl(p)))];
                     const batchSign = (missing.length && typeof Supa.signedUrls === 'function')
                         ? Supa.signedUrls(missing).then((signed) => {
-                            Object.keys(signed).forEach((k) => { if (signed[k]) urlCache.set(k, signed[k]); });
+                            Object.keys(signed).forEach((k) => { if (signed[k]) setCachedUrl(k, signed[k]); });
                         }).catch(() => {})
                         : Promise.resolve();
 
                     if (!st.cur && st.queue.length) {
                         const firstReady = batchSign.then(() => {
-                            st.queue.slice(1, 6).forEach((r) => preloadImage(r.photo_path));
+                            st.queue.slice(1, 3).forEach((r) => preloadImage(r.photo_path));
                             return preloadImage(st.queue[0].photo_path);
                         });
                         await Promise.all([
@@ -1136,7 +1154,7 @@ const Feed = (() => {
                         ]);
                     } else {
                         batchSign.then(() => {
-                            st.queue.slice(0, 6).forEach((r) => preloadImage(r.photo_path));
+                            st.queue.slice(0, 2).forEach((r) => preloadImage(r.photo_path));
                         });
                         await waitMin;
                     }
@@ -1194,7 +1212,7 @@ const Feed = (() => {
         if (st.cur && (st.cur.zone === 0 || st.sameCity)) st.seenInCity++;
         announceZone();
         renderDeck();
-        if (st.queue.length) preloadPhotos(st.queue.slice(0, 5));
+        if (st.queue.length) preloadPhotos(st.queue.slice(0, 2));
         if (st.cur && st.queue.length < 6) loadQueue();
     }
     function resetDeck() {
@@ -1942,7 +1960,7 @@ const Feed = (() => {
             return;
         }
         if (storagePath) {
-            const cached = urlCache.get(storagePath);
+            const cached = getCachedUrl(storagePath);
             if (cached) mount(cached);
             else photoUrl(storagePath).then(mount).catch(() => {});
         }

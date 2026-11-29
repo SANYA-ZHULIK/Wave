@@ -248,12 +248,31 @@ let cityList = [];                                                     // [{ nam
 const cityKey = (s) => (s || '').trim().toLowerCase().replace(/ё/g, 'е');   // так же, как _city_key в базе
 const findCity = (s) => cityList.find((c) => cityKey(c.name) === cityKey(s));
 
+const CITIES_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 async function loadCities() {
-    try { const cached = JSON.parse(localStorage.getItem('wave_cities')); if (cached && cached.length) cityList = cached; } catch (e) {}
+    let cacheFresh = false;
+    try {
+        const cached = JSON.parse(localStorage.getItem('wave_cities'));
+        const cachedTs = Number(localStorage.getItem('wave_cities_ts') || 0);
+        if (cached && cached.length) {
+            cityList = cached;
+            cacheFresh = cachedTs > 0 && (Date.now() - cachedTs) < CITIES_CACHE_TTL;
+        }
+    } catch (e) {}
     renderCities();
+    if (cacheFresh) {
+        validateCity();
+        return;
+    }
     try {
         const fresh = await Supa.cities();
-        if (fresh.length) { cityList = fresh; try { localStorage.setItem('wave_cities', JSON.stringify(fresh)); } catch (e) {} }
+        if (fresh.length) {
+            cityList = fresh;
+            try {
+                localStorage.setItem('wave_cities', JSON.stringify(fresh));
+                localStorage.setItem('wave_cities_ts', String(Date.now()));
+            } catch (e) {}
+        }
     } catch (e) { citiesFailed = true; console.error('Cities error:', e); }
     renderCities();
     validateCity();
@@ -343,8 +362,8 @@ function submitIntents() {
 
 /* ---------- 6. фото ---------- */
 // Фото обрезается под вертикальную карточку 4:5 — именно так оно показывается в ленте.
-// Маленькие фото не увеличиваем, большие уменьшаем до 1080 px по ширине (хватает для экранов с высокой плотностью).
-const PHOTO_W = 900, PHOTO_MIN_W = 400, PHOTO_RATIO = 4 / 5;
+// Маленькие фото не увеличиваем, большие уменьшаем до 760 px по ширине и сжимаем до ~65–115 КБ для экономии трафика.
+const PHOTO_W = 760, PHOTO_MIN_W = 400, PHOTO_RATIO = 4 / 5, PHOTO_MAX_BYTES = 1.15e5;
 function portraitCrop(w, h) {
     let cw, ch, sx = 0, sy = 0;
     if (w / h > PHOTO_RATIO) { ch = h; cw = h * PHOTO_RATIO; sx = (w - cw) / 2; }   // широкое — режем с боков по центру
@@ -362,15 +381,20 @@ async function toPortraitJpeg(file) {
         });
     }
     const { sx, sy, cw, ch, outW, outH } = portraitCrop(img.width, img.height);
-    if (cw < PHOTO_MIN_W) throw new Error('small');
+    if (cw < PHOTO_MIN_W) {
+        if (img && typeof img.close === 'function') img.close();
+        if (objUrl) URL.revokeObjectURL(objUrl);
+        throw new Error('small');
+    }
     const c = document.createElement('canvas');
     c.width = outW; c.height = outH;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(img, sx, sy, cw, ch, 0, 0, outW, outH);
+    if (img && typeof img.close === 'function') img.close();
     if (objUrl) URL.revokeObjectURL(objUrl);
-    let q = 0.82, url;
-    do { url = c.toDataURL('image/jpeg', q); q -= 0.08; } while (url.length * 0.75 > 4.5e5 && q > 0.5);
+    let q = 0.78, url;
+    do { url = c.toDataURL('image/jpeg', q); q -= 0.06; } while (url.length * 0.75 > PHOTO_MAX_BYTES && q >= 0.48);
     return url;
 }
 function paintPhoto() {

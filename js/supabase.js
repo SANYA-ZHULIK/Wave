@@ -8,6 +8,23 @@ const Supa = (() => {
     let rt = null;        // подписка realtime
     let lastSeenSentAt = 0;
     let lastSeenDisabled = false;
+    const signedUrlCache = new Map(); // path -> { url, exp }
+
+    function getSignedCache(path) {
+        if (!path) return '';
+        const item = signedUrlCache.get(path);
+        if (!item) return '';
+        if (item.exp <= Date.now()) {
+            signedUrlCache.delete(path);
+            return '';
+        }
+        return item.url;
+    }
+    function setSignedCache(path, url, expiresIn = 3600) {
+        if (!path || !url) return;
+        const ttlMs = Math.max(60, expiresIn - 300) * 1000;
+        signedUrlCache.set(path, { url, exp: Date.now() + ttlMs });
+    }
 
     // В обычном браузере initData пустой — работаем только локально
     const initData = () => (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '';
@@ -87,15 +104,24 @@ const Supa = (() => {
             try {
                 res = await fetch(`${SUPA_URL}/storage/v1/object/avatars/${path}`, {
                     method: 'POST',
-                    headers: { apikey: SUPA_ANON, Authorization: `Bearer ${s.token}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+                    headers: {
+                        apikey: SUPA_ANON,
+                        Authorization: `Bearer ${s.token}`,
+                        'Content-Type': 'image/jpeg',
+                        'x-upsert': 'true',
+                        'cache-control': '3600'
+                    },
                     body: blob
                 });
             } catch (e) { throw new Error('хранилище недоступно (' + e.message + ')'); }
             if (!res.ok) { const t = await errText(res); throw new Error('storage ' + res.status + (t ? ': ' + t : '')); }
+            signedUrlCache.delete(path);
             return path;
         },
-        // Временная ссылка на фото из приватного bucket (по умолчанию на 1 час)
+        // Временная ссылка на фото из приватного bucket (по умолчанию на 1 час, кэшируется в сессии)
         async signedUrl(path, expiresIn = 3600) {
+            const cached = getSignedCache(path);
+            if (cached) return cached;
             const s = await auth();
             let res;
             try {
@@ -107,27 +133,38 @@ const Supa = (() => {
             } catch (e) { throw new Error('хранилище недоступно (' + e.message + ')'); }
             if (!res.ok) { const t = await errText(res); throw new Error('storage ' + res.status + (t ? ': ' + t : '')); }
             const j = await res.json();
-            return `${SUPA_URL}/storage/v1${j.signedURL}`;
+            const url = `${SUPA_URL}/storage/v1${j.signedURL}`;
+            setSignedCache(path, url, expiresIn);
+            return url;
         },
-        // Пакетная генерация подписанных ссылок (1 запрос вместо N) — резко ускоряет загрузку ленты
+        // Пакетная генерация подписанных ссылок (1 запрос вместо N) с переиспользованием кэша
         async signedUrls(paths, expiresIn = 3600) {
             const unique = [...new Set((paths || []).filter(Boolean))];
             if (!unique.length) return {};
-            const s = await auth();
             const map = {};
+            const toFetch = [];
+            unique.forEach((p) => {
+                const cached = getSignedCache(p);
+                if (cached) map[p] = cached;
+                else toFetch.push(p);
+            });
+            if (!toFetch.length) return map;
+            const s = await auth();
             const norm = (u) => (u.startsWith('http') ? u : `${SUPA_URL}/storage/v1${u}`);
             try {
                 const res = await fetch(`${SUPA_URL}/storage/v1/object/sign/avatars`, {
                     method: 'POST',
                     headers: { apikey: SUPA_ANON, Authorization: `Bearer ${s.token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ expiresIn, paths: unique })
+                    body: JSON.stringify({ expiresIn, paths: toFetch })
                 });
                 if (res.ok) {
                     const arr = await res.json();
                     if (Array.isArray(arr)) {
                         arr.forEach((item) => {
                             if (item && item.path && item.signedURL) {
-                                map[item.path] = norm(item.signedURL);
+                                const url = norm(item.signedURL);
+                                map[item.path] = url;
+                                setSignedCache(item.path, url, expiresIn);
                             }
                         });
                     }
@@ -135,7 +172,7 @@ const Supa = (() => {
             } catch (e) {
                 console.warn('Batch sign fallback:', e);
             }
-            const restPaths = unique.filter((p) => !map[p]);
+            const restPaths = toFetch.filter((p) => !map[p]);
             if (restPaths.length) {
                 await Promise.all(restPaths.map((p) =>
                     this.signedUrl(p, expiresIn).then((u) => { map[p] = u; }).catch(() => {})
@@ -264,6 +301,7 @@ const Supa = (() => {
             }
             lastSeenSentAt = 0;
             lastSeenDisabled = false;
+            signedUrlCache.clear();
             session = null;
         }
     };
