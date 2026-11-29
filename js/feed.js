@@ -1727,17 +1727,6 @@ const Feed = (() => {
         }
     }
 
-    function formatLastSeen(iso) {
-        if (!iso) return null;
-        const ts = Date.parse(iso);
-        if (!ts || Number.isNaN(ts)) return null;
-        const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
-        if (diffMin <= 10) return { text: 'онлайн', live: true };
-        if (diffMin <= 60) return { text: 'недавно', live: false };
-        if (diffMin <= 24 * 60) return { text: 'сегодня', live: false };
-        return null;
-    }
-
     function renderDeck() {
         const deck = $('deck'), r = st.cur;
         deck.innerHTML = '';
@@ -1771,17 +1760,9 @@ const Feed = (() => {
         const info = el('div', 'deck-info');
         const headRow = el('div', 'deck-head-row');
         const headMain = el('div', 'deck-head-main');
-        const cityEl = el('div', 'deck-city');
-        const baseLoc = (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км' : '');
-        if (baseLoc) cityEl.appendChild(document.createTextNode(baseLoc));
-        const seen = formatLastSeen(r.last_seen_at);
-        if (seen) {
-            if (baseLoc) cityEl.appendChild(document.createTextNode(' · '));
-            cityEl.appendChild(el('span', 'deck-seen' + (seen.live ? ' is-live' : ''), seen.text));
-        }
         headMain.append(
             el('div', 'deck-name', `${r.name}, ${r.age}`),
-            cityEl
+            el('div', 'deck-city', (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км от вас' : ''))
         );
         const prompts = promptsFor(r);
         let promptIdx = 0;
