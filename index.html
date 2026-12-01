@@ -903,15 +903,14 @@
             <div class="set-section">
                 <div class="set-section-title">Интерфейс</div>
                 <div class="set-group">
-                    <div class="set-item set-item-stack">
+                    <div class="set-item set-toggle-row" id="setThemeRow">
                         <div class="set-item-text">
-                            <div class="set-title">Тема оформления</div>
-                            <p class="set-sub" id="setThemeNote">Тёмное оформление интерфейса</p>
+                            <div class="set-title">Светлая тема</div>
+                            <p class="set-sub" id="setThemeNote">Сейчас включено тёмное оформление</p>
                         </div>
-                        <div class="set-seg set-seg-grid" id="setThemeChips">
-                            <button type="button" class="chip sm selected" data-value="dark" aria-pressed="true">Тёмная</button>
-                            <button type="button" class="chip sm" data-value="light" aria-pressed="false">Светлая</button>
-                        </div>
+                        <button type="button" class="w-toggle" id="setThemeToggle" role="switch" aria-checked="false" aria-label="Светлая тема">
+                            <span class="w-toggle-thumb"></span>
+                        </button>
                     </div>
 
                     <div class="set-item set-toggle-row" id="setHapticRow">
@@ -1118,7 +1117,7 @@
 
     <script src="js/feed.js?v=79"></script>
 
-    <script src="js/nav.js?v=74"></script>
+    <script src="js/nav.js?v=75"></script>
 
 
     <script>

@@ -399,20 +399,17 @@ const Nav = (() => {
                 : 'Скрывать из ленты анкеты без описания';
         }
 
-        const themeGroup = $('setThemeChips');
-        const curTheme = typeof TG.theme === 'function' ? TG.theme() : 'dark';
-        if (themeGroup) {
-            themeGroup.querySelectorAll('.chip').forEach((c) => {
-                const isSel = c.dataset.value === curTheme;
-                c.classList.toggle('selected', isSel);
-                c.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-            });
+        const isLight = (typeof TG.theme === 'function' ? TG.theme() : 'dark') === 'light';
+        const themeToggle = $('setThemeToggle');
+        if (themeToggle) {
+            themeToggle.classList.toggle('on', isLight);
+            themeToggle.setAttribute('aria-checked', isLight ? 'true' : 'false');
         }
         const themeNote = $('setThemeNote');
         if (themeNote) {
-            themeNote.textContent = curTheme === 'light'
-                ? 'Светлое оформление интерфейса'
-                : 'Тёмное оформление интерфейса';
+            themeNote.textContent = isLight
+                ? 'Сейчас включено светлое оформление'
+                : 'Сейчас включено тёмное оформление';
         }
 
         const hapticToggle = $('setHapticToggle');
@@ -598,14 +595,11 @@ const Nav = (() => {
         }
     }
 
-    function onSetTheme(e) {
-        const chip = e.target.closest('.chip');
-        if (!chip) return;
-        const val = chip.dataset.value === 'light' ? 'light' : 'dark';
+    function onSetTheme() {
         const cur = typeof TG.theme === 'function' ? TG.theme() : 'dark';
-        if (val === cur) return;
+        const next = cur === 'light' ? 'dark' : 'light';
         TG.pick();
-        if (typeof TG.setTheme === 'function') TG.setTheme(val);
+        if (typeof TG.setTheme === 'function') TG.setTheme(next);
         renderSettings();
     }
 
@@ -925,7 +919,7 @@ const Nav = (() => {
         if ($('setVisRow')) $('setVisRow').addEventListener('click', onSetVis);
         if ($('setBioRow')) $('setBioRow').addEventListener('click', onSetBio);
         if ($('setResetPassesBtn')) $('setResetPassesBtn').addEventListener('click', onResetPasses);
-        if ($('setThemeChips')) $('setThemeChips').addEventListener('click', onSetTheme);
+        if ($('setThemeRow')) $('setThemeRow').addEventListener('click', onSetTheme);
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
         if ($('setReplayOnboardBtn')) $('setReplayOnboardBtn').addEventListener('click', () => {
             TG.tap();
