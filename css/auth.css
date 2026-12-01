@@ -14,7 +14,7 @@
     justify-content: center;
     background: #0C061B;
     z-index: 100;
-    padding: calc(30px + env(safe-area-inset-top, 0px)) 30px calc(30px + env(safe-area-inset-bottom, 0px));
+    padding: calc(24px + var(--safe-top)) 30px calc(28px + var(--safe-bottom));
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.4s ease;
@@ -303,12 +303,13 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 ========================================= */
 .feed-screen {
     position: fixed; inset: 0; z-index: 100; background: #0C061B;
-    display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px);
+    display: flex; flex-direction: column; padding-top: var(--safe-top);
     opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
 }
 .feed-screen.active { opacity: 1; pointer-events: all; }
 
 .feed-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; gap: 8px; }
+.is-fullscreen .feed-head { padding: 8px 16px 6px; }
 .feed-head h2 { font-size: 20px; font-weight: 800; color: #B5C680; }
 .feed-pill {
     position: relative;
@@ -353,7 +354,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .deck {
     flex: 1;
     min-height: 0;
-    margin: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    margin: 0 12px calc(12px + var(--safe-bottom));
     position: relative;
 }
 .deck-card {
@@ -963,7 +964,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .toast {
     position: fixed;
     left: 50%;
-    top: calc(68px + env(safe-area-inset-top, 0px));
+    top: calc(68px + var(--safe-top));
     transform: translateX(-50%);
     width: calc(100% - 44px);
     max-width: 360px;
@@ -1094,7 +1095,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .sheet { position: absolute; inset: 0; background: rgba(0,0,0,0.58); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: flex-end; z-index: 20; overscroll-behavior: contain; transition: background 0.22s ease; }
 .sheet-global { position: fixed; z-index: 250; }
-.sheet-box { width: 100%; padding: 14px 20px calc(22px + env(safe-area-inset-bottom, 0px)); background: #170d2b; border-top: 1px solid rgba(255,255,255,0.1); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 12px; animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); touch-action: none; will-change: transform; }
+.sheet-box { width: 100%; padding: 14px 20px calc(22px + var(--safe-bottom)); background: #170d2b; border-top: 1px solid rgba(255,255,255,0.1); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 12px; animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); touch-action: none; will-change: transform; }
 .sheet-box textarea.is-scrollable { touch-action: pan-y; }
 .sheet-box h3 { font-size: 18px; color: #B5C680; }
 .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); margin: 0 auto 2px; cursor: grab; transition: width 0.18s ease, background 0.18s ease; }
@@ -1167,7 +1168,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 .person-menu-cancel:active { transform: scale(0.98); background: rgba(255, 255, 255, 0.12); }
 
-.waves-body { position: relative; z-index: 2; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(28px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.waves-body { position: relative; z-index: 2; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px calc(28px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 12px; }
 .feed-empty { text-align: center; font-size: 14px; color: rgba(255, 255, 255, 0.6); padding: 36px 24px; line-height: 1.55; }
 .sec-title {
     font-size: 12px; font-weight: 700; color: rgba(181, 198, 128, 0.85);
@@ -1313,7 +1314,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .drawer {
     position: fixed; top: 0; bottom: 0; left: 0; width: min(300px, 84%); z-index: 200;
     background: #120a22; border-right: 1px solid rgba(255,255,255,0.08);
-    padding: calc(24px + env(safe-area-inset-top, 0px)) 14px 24px; display: flex; flex-direction: column; gap: 18px;
+    padding: calc(18px + var(--safe-top)) 14px calc(24px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 18px;
     transform: translateX(-100%); transition: transform 0.28s ease; overflow-y: auto;
     touch-action: pan-y; will-change: transform;
 }
@@ -1331,7 +1332,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .menu-item.active { background: rgba(181,198,128,0.15); color: #B5C680; }
 .menu-ico { width: 24px; text-align: center; font-size: 18px; }
 
-.profile-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 24px 24px 40px; gap: 4px; position: relative; z-index: 2; }
+.profile-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 24px 24px calc(40px + var(--safe-bottom)); gap: 4px; position: relative; z-index: 2; }
 .profile-body .auth-header { margin-bottom: 14px; }
 .profile-edit { max-width: 280px; margin-top: 24px; }
 
@@ -1367,7 +1368,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .profile-bg-top {
     position: absolute;
-    top: calc(36px + env(safe-area-inset-top, 0px));
+    top: calc(36px + var(--safe-top));
     left: 0;
     width: 100%;
     height: 240px;
@@ -1753,7 +1754,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 8px 8px calc(88px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 8px calc(88px + var(--safe-bottom));
     animation: emptyFadeIn 0.26s ease;
 }
 
@@ -1984,7 +1985,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     width: 100%;
     max-width: 540px;
     margin: 0 auto;
-    padding: 8px 16px calc(38px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 16px calc(38px + var(--safe-bottom));
     gap: 20px;
 }
 
@@ -2387,7 +2388,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     width: 100%;
     max-width: 540px;
     margin: 0 auto;
-    padding: 6px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 16px calc(36px + var(--safe-bottom));
     gap: 20px;
 }
 
@@ -3036,7 +3037,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: calc(64px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: calc(64px + var(--safe-top)) 16px calc(28px + var(--safe-bottom));
     transition: background 0.3s cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 0.3s ease, -webkit-backdrop-filter 0.3s ease;
 }
 
@@ -3052,7 +3053,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .photo-viewer-close {
     position: absolute;
-    top: calc(16px + env(safe-area-inset-top, 0px));
+    top: calc(12px + var(--safe-top));
     right: 16px;
     width: 40px;
     height: 40px;
@@ -3094,7 +3095,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .photo-viewer-img {
     max-width: 100%;
-    max-height: calc(100dvh - 150px);
+    max-height: calc(100% - 44px);
     object-fit: contain;
     border-radius: 20px;
     box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
@@ -3135,7 +3136,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: calc(28px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: calc(24px + var(--safe-top)) 24px calc(28px + var(--safe-bottom));
     overflow: hidden;
     opacity: 0;
     transition: opacity 0.28s ease;

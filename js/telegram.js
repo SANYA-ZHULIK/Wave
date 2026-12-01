@@ -16,11 +16,64 @@ if (tg) {
     if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); // чтобы свайп не закрывал приложение
 }
 
+let safeTopPx = 0;
+let safeBottomPx = 0;
+
+function syncSafeAreas() {
+    if (!tg) return;
+    const root = document.documentElement;
+    const sa = tg.safeAreaInset || {};
+    const csa = tg.contentSafeAreaInset || {};
+    const isFs = !!tg.isFullscreen;
+
+    const saTop = Math.max(0, Number(sa.top) || 0);
+    const saBottom = Math.max(0, Number(sa.bottom) || 0);
+    const saLeft = Math.max(0, Number(sa.left) || 0);
+    const saRight = Math.max(0, Number(sa.right) || 0);
+
+    let csaTop = Math.max(0, Number(csa.top) || 0);
+    const csaBottom = Math.max(0, Number(csa.bottom) || 0);
+    const csaLeft = Math.max(0, Number(csa.left) || 0);
+    const csaRight = Math.max(0, Number(csa.right) || 0);
+
+    // Если Telegram уже в полноэкранном режиме, но contentSafeAreaInset ещё не пришёл — даём запас под системные кнопки
+    if (isFs && csaTop === 0) csaTop = 46;
+
+    const prevTop = safeTopPx;
+    const prevBottom = safeBottomPx;
+    safeTopPx = saTop + csaTop;
+    safeBottomPx = saBottom + csaBottom;
+
+    root.classList.toggle('is-fullscreen', isFs);
+    root.style.setProperty('--safe-top', `calc(max(env(safe-area-inset-top, 0px), ${saTop}px) + ${csaTop}px)`);
+    root.style.setProperty('--safe-bottom', `calc(max(env(safe-area-inset-bottom, 0px), ${saBottom}px) + ${csaBottom}px)`);
+    root.style.setProperty('--safe-left', `calc(max(env(safe-area-inset-left, 0px), ${saLeft}px) + ${csaLeft}px)`);
+    root.style.setProperty('--safe-right', `calc(max(env(safe-area-inset-right, 0px), ${saRight}px) + ${csaRight}px)`);
+
+    if (prevTop !== safeTopPx || prevBottom !== safeBottomPx) {
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    }
+}
+
+if (tg) {
+    syncSafeAreas();
+    if (typeof tg.onEvent === 'function') {
+        tg.onEvent('safeAreaChanged', syncSafeAreas);
+        tg.onEvent('contentSafeAreaChanged', syncSafeAreas);
+        tg.onEvent('fullscreenChanged', syncSafeAreas);
+        tg.onEvent('viewportChanged', syncSafeAreas);
+    }
+}
+
 let haptics = true;
 try { haptics = localStorage.getItem('wave_haptics') !== '0'; } catch (e) {}
 
 const TG = {
     user: () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null,
+    isFullscreen: () => !!(tg && tg.isFullscreen),
+    safeTop: () => safeTopPx,
+    safeBottom: () => safeBottomPx,
+    syncSafeAreas,
     hapticsOn: () => haptics,
     setHaptics: (on) => {
         haptics = !!on;

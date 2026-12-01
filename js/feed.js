@@ -1533,21 +1533,22 @@ const Feed = (() => {
         const cardLeft = (vw - cardW) / 2;
         const deckCard = document.querySelector('#deck .deck-card');
         const deckBottom = deckCard ? deckCard.getBoundingClientRect().bottom : vh - 12;
+        const safeTop = Math.max(16, (typeof TG !== 'undefined' && TG.safeTop ? TG.safeTop() : 0) + 12);
         const safeBottom = Math.max(20, Math.round(vh - deckBottom + 10));
         const gap = 18;
         let cardTop;
         let caretMode = 'is-none';
 
         if (cur.placement === 'bottom') {
-            cardTop = Math.max(16, vh - cardH - safeBottom);
+            cardTop = Math.max(safeTop, vh - cardH - safeBottom);
             caretMode = 'is-none';
         } else if (cur.placement === 'below') {
             cardTop = sy + sh + gap;
-            if (cardTop + cardH > vh - safeBottom) cardTop = Math.max(16, vh - cardH - safeBottom);
+            if (cardTop + cardH > vh - safeBottom) cardTop = Math.max(safeTop, vh - cardH - safeBottom);
             caretMode = 'is-top';
         } else {
             cardTop = sy - cardH - gap;
-            if (cardTop < 16) {
+            if (cardTop < safeTop) {
                 cardTop = Math.min(vh - cardH - safeBottom, sy + sh + gap);
                 caretMode = 'is-top';
             } else {
