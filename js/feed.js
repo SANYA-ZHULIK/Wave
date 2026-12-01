@@ -148,19 +148,19 @@ const EMPTY_WAVE_SVG = `
 </svg>`;
 
 const PIN_ICON_SVG = `
-<svg viewBox="0 0 24 24" fill="none" stroke="#B5C680" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 21s-7-5.686-7-11a7 7 0 1 1 14 0c0 5.314-7 11-7 11z" />
     <circle cx="12" cy="10" r="2.5" />
 </svg>`;
 
 const GLOBE_PIN_SVG = `
 <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <circle cx="16" cy="19" r="11" stroke="#B5C680" stroke-width="1.7" />
-    <ellipse cx="16" cy="19" rx="5.2" ry="11" stroke="#B5C680" stroke-width="1.6" />
-    <path d="M5.5 16h19M5.5 22h19" stroke="#B5C680" stroke-width="1.5" stroke-linecap="round" />
+    <circle cx="16" cy="19" r="11" stroke="currentColor" stroke-width="1.7" />
+    <ellipse cx="16" cy="19" rx="5.2" ry="11" stroke="currentColor" stroke-width="1.6" />
+    <path d="M5.5 16h19M5.5 22h19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
     <path d="M25 6c-2.5 0-4.5 1.95-4.5 4.35 0 3.1 4.5 7.15 4.5 7.15s4.5-4.05 4.5-7.15C29.5 7.95 27.5 6 25 6z"
-          fill="#160B2A" stroke="#B5C680" stroke-width="1.7" stroke-linejoin="round" />
-    <circle cx="25" cy="10.3" r="1.4" fill="#B5C680" />
+          fill="var(--toast-svg-bg, #160B2A)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+    <circle cx="25" cy="10.3" r="1.4" fill="currentColor" />
 </svg>`;
 
 const TOAST_ICONS = {

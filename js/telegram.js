@@ -1,6 +1,44 @@
 /* Telegram WebApp bridge. Безопасно работает и в обычном браузере. */
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
+const THEME_STORAGE_KEY = 'wave_theme';
+const THEME_COLORS = {
+    dark: '#0C061B',
+    light: '#F6F4FA'
+};
+
+let currentTheme = 'dark';
+try {
+    if (localStorage.getItem(THEME_STORAGE_KEY) === 'light') currentTheme = 'light';
+} catch (e) {}
+
+function syncTelegramColors(mode) {
+    const bg = THEME_COLORS[mode] || THEME_COLORS.dark;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', bg);
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    if (metaScheme) metaScheme.setAttribute('content', mode === 'light' ? 'light' : 'dark');
+    if (!tg) return;
+    if (tg.setBackgroundColor) {
+        try { tg.setBackgroundColor(bg); } catch (e) {}
+    }
+    if (tg.setBottomBarColor) {
+        try { tg.setBottomBarColor(bg); } catch (e) {}
+    }
+    if (tg.setHeaderColor) {
+        try { tg.setHeaderColor(bg); } catch (e) { try { tg.setHeaderColor('bg_color'); } catch (err) {} }
+    }
+}
+
+function applyTheme(mode) {
+    currentTheme = mode === 'light' ? 'light' : 'dark';
+    const root = document.documentElement;
+    if (currentTheme === 'light') root.setAttribute('data-theme', 'light');
+    else root.removeAttribute('data-theme');
+    syncTelegramColors(currentTheme);
+    return currentTheme;
+}
+
 if (tg) {
     tg.ready();
     tg.expand();
@@ -17,16 +55,11 @@ if (tg) {
         } catch (e) {}
     }
 
-    // Синхронизируем цвета шапки и панелей под единую темную тему приложения (#0C061B),
-    // чтобы нативные кнопки Telegram на iOS не заливались белым цветом.
-    if (tg.setBackgroundColor) tg.setBackgroundColor('#0C061B');
-    if (tg.setBottomBarColor)  tg.setBottomBarColor('#0C061B');
-    if (tg.setHeaderColor) {
-        try { tg.setHeaderColor('#0C061B'); } catch (e) { tg.setHeaderColor('bg_color'); }
-    }
-
     if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); // чтобы свайп не закрывал приложение
 }
+
+// Применяем выбранную тему и синхронизируем цвета шапки и панелей Telegram
+applyTheme(currentTheme);
 
 let safeTopPx = 0;
 let safeBottomPx = 0;
@@ -92,6 +125,12 @@ const TG = {
     safeTop: () => safeTopPx,
     safeBottom: () => safeBottomPx,
     syncSafeAreas,
+    theme: () => currentTheme,
+    setTheme: (mode) => {
+        const next = applyTheme(mode);
+        try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch (e) {}
+        return next;
+    },
     hapticsOn: () => haptics,
     setHaptics: (on) => {
         haptics = !!on;

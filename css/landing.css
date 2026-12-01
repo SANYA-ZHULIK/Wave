@@ -246,3 +246,32 @@ h1 {
     }
 
 }
+
+/* =========================================
+   СВЕТЛАЯ ТЕМА (Landing)
+========================================= */
+[data-theme="light"] h1 {
+    color: #5B21B6;
+    text-shadow: 0 2px 12px rgba(109, 40, 217, 0.14);
+}
+
+[data-theme="light"] .subtitle {
+    color: #4F4568;
+    opacity: 1;
+}
+
+[data-theme="light"] .cta-button {
+    background: #B5C680;
+    color: #12051F;
+    border: 1px solid rgba(78, 100, 27, 0.22);
+    box-shadow: 0 8px 22px rgba(78, 100, 27, 0.2), 0 2px 6px rgba(22, 13, 43, 0.08);
+}
+
+[data-theme="light"] .cta-button:active {
+    box-shadow: 0 4px 16px rgba(78, 100, 27, 0.28);
+}
+
+[data-theme="light"] .footer {
+    color: #6D6485;
+    opacity: 1;
+}

@@ -286,3 +286,56 @@ img    { display: block; max-width: 100%; }
     52%  { opacity: 1; transform: scale(1.12); }
     100% { opacity: 0.85; transform: scale(1); }
 }
+
+/* =========================================
+   СВЕТЛАЯ ТЕМА (Base & Splash)
+========================================= */
+[data-theme="light"] body {
+    color: #160D2B;
+    background: #F6F4FA;
+}
+
+[data-theme="light"] :focus-visible {
+    outline-color: #5B7322;
+}
+
+[data-theme="light"] .app-splash {
+    background: #F6F4FA;
+}
+
+[data-theme="light"] .app-splash-glow {
+    background: radial-gradient(circle, rgba(124, 58, 237, 0.2) 0%, rgba(124, 58, 237, 0.06) 48%, transparent 72%);
+}
+
+[data-theme="light"] .app-splash-svg {
+    filter: drop-shadow(0 8px 22px rgba(109, 40, 217, 0.24));
+}
+
+[data-theme="light"] .app-splash-word {
+    color: #160D2B;
+    text-shadow: 0 4px 16px rgba(109, 40, 217, 0.16);
+}
+
+[data-theme="light"] .app-splash-word span {
+    background: linear-gradient(180deg, #160D2B 24%, #6D28D9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+[data-theme="light"] .app-splash-spark.s1 {
+    background: #7C3AED;
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+}
+[data-theme="light"] .app-splash-spark.s2 {
+    background: #657D27;
+    box-shadow: 0 0 9px rgba(101, 125, 39, 0.45);
+}
+[data-theme="light"] .app-splash-spark.s3 {
+    background: #9333EA;
+    box-shadow: 0 0 10px rgba(147, 51, 234, 0.4);
+}
+[data-theme="light"] .app-splash-spark.s4 {
+    background: #7C3AED;
+    box-shadow: 0 0 8px rgba(124, 58, 237, 0.35);
+}

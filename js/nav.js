@@ -399,6 +399,22 @@ const Nav = (() => {
                 : 'Скрывать из ленты анкеты без описания';
         }
 
+        const themeGroup = $('setThemeChips');
+        const curTheme = typeof TG.theme === 'function' ? TG.theme() : 'dark';
+        if (themeGroup) {
+            themeGroup.querySelectorAll('.chip').forEach((c) => {
+                const isSel = c.dataset.value === curTheme;
+                c.classList.toggle('selected', isSel);
+                c.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+            });
+        }
+        const themeNote = $('setThemeNote');
+        if (themeNote) {
+            themeNote.textContent = curTheme === 'light'
+                ? 'Светлое оформление интерфейса'
+                : 'Тёмное оформление интерфейса';
+        }
+
         const hapticToggle = $('setHapticToggle');
         if (hapticToggle) {
             const hOn = typeof TG.hapticsOn === 'function' ? TG.hapticsOn() : true;
@@ -580,6 +596,17 @@ const Nav = (() => {
         } finally {
             if (btn) btn.disabled = false;
         }
+    }
+
+    function onSetTheme(e) {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        const val = chip.dataset.value === 'light' ? 'light' : 'dark';
+        const cur = typeof TG.theme === 'function' ? TG.theme() : 'dark';
+        if (val === cur) return;
+        TG.pick();
+        if (typeof TG.setTheme === 'function') TG.setTheme(val);
+        renderSettings();
     }
 
     function onSetHaptic() {
@@ -898,6 +925,7 @@ const Nav = (() => {
         if ($('setVisRow')) $('setVisRow').addEventListener('click', onSetVis);
         if ($('setBioRow')) $('setBioRow').addEventListener('click', onSetBio);
         if ($('setResetPassesBtn')) $('setResetPassesBtn').addEventListener('click', onResetPasses);
+        if ($('setThemeChips')) $('setThemeChips').addEventListener('click', onSetTheme);
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
         if ($('setReplayOnboardBtn')) $('setReplayOnboardBtn').addEventListener('click', () => {
             TG.tap();

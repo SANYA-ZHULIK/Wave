@@ -118,3 +118,24 @@
 @keyframes networkAppearSm { from { opacity: 0; transform: scale(0.7); }  to { opacity: 1; transform: scale(0.82); } }
 @keyframes networkAppearXs { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: scale(0.68); } }
 .wave-network { animation-fill-mode: both; }
+
+/* СВЕТЛАЯ ТЕМА (Network) */
+[data-theme="light"] .network-orbit {
+    border-color: rgba(91, 33, 182, 0.2);
+}
+
+[data-theme="light"] .network-center {
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 10px 30px rgba(109, 40, 217, 0.22), 0 4px 12px rgba(22, 13, 43, 0.1);
+}
+
+[data-theme="light"] .network-item {
+    background: #FFFFFF;
+    border: 1.5px solid #FFFFFF;
+    box-shadow: 0 4px 14px rgba(22, 13, 43, 0.14);
+}
+
+[data-theme="light"] .network-dot {
+    background: #7C3AED;
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+}

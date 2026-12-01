@@ -17,6 +17,20 @@
 
     <meta name="color-scheme" content="dark">
 
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('wave_theme') === 'light') {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                    var mt = document.querySelector('meta[name="theme-color"]');
+                    if (mt) mt.setAttribute('content', '#F6F4FA');
+                    var ms = document.querySelector('meta[name="color-scheme"]');
+                    if (ms) ms.setAttribute('content', 'light');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <title>Wave</title>
 
 
@@ -68,22 +82,22 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=70"
+        href="css/base.css?v=71"
     >
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=64"
+        href="css/landing.css?v=65"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=63"
+        href="css/network.css?v=64"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=76"
+        href="css/auth.css?v=77"
     >
 
 </head>
@@ -889,6 +903,17 @@
             <div class="set-section">
                 <div class="set-section-title">Интерфейс</div>
                 <div class="set-group">
+                    <div class="set-item set-item-stack">
+                        <div class="set-item-text">
+                            <div class="set-title">Тема оформления</div>
+                            <p class="set-sub" id="setThemeNote">Тёмное оформление интерфейса</p>
+                        </div>
+                        <div class="set-seg set-seg-grid" id="setThemeChips">
+                            <button type="button" class="chip sm selected" data-value="dark" aria-pressed="true">Тёмная</button>
+                            <button type="button" class="chip sm" data-value="light" aria-pressed="false">Светлая</button>
+                        </div>
+                    </div>
+
                     <div class="set-item set-toggle-row" id="setHapticRow">
                         <div class="set-item-text">
                             <div class="set-title">Тактильный отклик</div>
@@ -1082,7 +1107,7 @@
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=65"></script>
+    <script src="js/telegram.js?v=66"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -1091,9 +1116,9 @@
 
     <script src="js/landing.js?v=67"></script>
 
-    <script src="js/feed.js?v=78"></script>
+    <script src="js/feed.js?v=79"></script>
 
-    <script src="js/nav.js?v=73"></script>
+    <script src="js/nav.js?v=74"></script>
 
 
     <script>
