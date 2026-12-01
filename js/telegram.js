@@ -5,6 +5,18 @@ if (tg) {
     tg.ready();
     tg.expand();
 
+    // Открываем в полноэкранном режиме на мобильных (iOS/Android), в том числе
+    // при запуске с inline-кнопки «Открыть Wave» и кнопки меню «Open» в чате бота.
+    const platform = String(tg.platform || '').toLowerCase();
+    const isMobileTg = platform === 'ios' || platform === 'android' || platform === 'android_x';
+    if (isMobileTg && typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
+        try {
+            if (!tg.isVersionAtLeast || tg.isVersionAtLeast('8.0')) {
+                tg.requestFullscreen();
+            }
+        } catch (e) {}
+    }
+
     // Синхронизируем цвета шапки и панелей под единую темную тему приложения (#0C061B),
     // чтобы нативные кнопки Telegram на iOS не заливались белым цветом.
     if (tg.setBackgroundColor) tg.setBackgroundColor('#0C061B');
@@ -57,10 +69,16 @@ function syncSafeAreas() {
 
 if (tg) {
     syncSafeAreas();
+    setTimeout(syncSafeAreas, 150);
+    setTimeout(syncSafeAreas, 450);
     if (typeof tg.onEvent === 'function') {
+        const onFsChanged = () => {
+            syncSafeAreas();
+            setTimeout(syncSafeAreas, 120);
+        };
         tg.onEvent('safeAreaChanged', syncSafeAreas);
         tg.onEvent('contentSafeAreaChanged', syncSafeAreas);
-        tg.onEvent('fullscreenChanged', syncSafeAreas);
+        tg.onEvent('fullscreenChanged', onFsChanged);
         tg.onEvent('viewportChanged', syncSafeAreas);
     }
 }
