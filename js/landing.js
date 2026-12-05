@@ -40,36 +40,36 @@ const WAVE_LOADER_SVG = `
             <feGaussianBlur stdDeviation="14" />
         </filter>
         <linearGradient id="wlGradMain" x1="10" y1="45" x2="210" y2="45" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-            <stop offset="25%" stop-color="#A855F7" />
-            <stop offset="60%" stop-color="#D9F99D" />
-            <stop offset="85%" stop-color="#B5C680" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+            <stop offset="25%" style="stop-color: var(--sec-bright)" />
+            <stop offset="60%" style="stop-color: var(--accent-glow)" />
+            <stop offset="85%" style="stop-color: var(--accent)" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="wlGradSub" x1="15" y1="50" x2="205" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#B5C680" stop-opacity="0" />
-            <stop offset="30%" stop-color="#B5C680" stop-opacity="0.6" />
-            <stop offset="70%" stop-color="#9333EA" stop-opacity="0.7" />
-            <stop offset="100%" stop-color="#7C3AED" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--accent)" stop-opacity="0" />
+            <stop offset="30%" style="stop-color: var(--accent)" stop-opacity="0.6" />
+            <stop offset="70%" style="stop-color: var(--sec)" stop-opacity="0.7" />
+            <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="wlGradDeep" x1="25" y1="45" x2="195" y2="45" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-            <stop offset="50%" stop-color="#C084FC" stop-opacity="0.4" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+            <stop offset="50%" style="stop-color: var(--sec-soft)" stop-opacity="0.4" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
     </defs>
-    <ellipse class="wl-glow-left" cx="78" cy="45" rx="46" ry="24" fill="#7C3AED" fill-opacity="0.32" filter="url(#wlAmbient)" />
-    <ellipse class="wl-glow-right" cx="142" cy="48" rx="46" ry="22" fill="#B5C680" fill-opacity="0.24" filter="url(#wlAmbient)" />
+    <ellipse class="wl-glow-left" cx="78" cy="45" rx="46" ry="24" style="fill: var(--sec)" fill-opacity="0.32" filter="url(#wlAmbient)" />
+    <ellipse class="wl-glow-right" cx="142" cy="48" rx="46" ry="22" style="fill: var(--accent)" fill-opacity="0.24" filter="url(#wlAmbient)" />
     <path class="wl-path wl-deep" d="M16 48 C 52 68, 86 22, 114 45 C 142 68, 174 26, 204 44"
           stroke="url(#wlGradDeep)" stroke-width="1.6" stroke-linecap="round" />
     <path class="wl-path wl-sub" d="M12 52 C 48 24, 82 68, 112 44 C 142 20, 176 64, 208 38"
           stroke="url(#wlGradSub)" stroke-width="2.2" stroke-linecap="round" />
     <path class="wl-path wl-main" d="M10 44 C 46 16, 78 72, 110 44 C 142 16, 174 70, 210 42"
           stroke="url(#wlGradMain)" stroke-width="3.6" stroke-linecap="round" filter="url(#wlGlow)" />
-    <circle class="wl-dot wl-dot-1" cx="52" cy="28" r="2.2" fill="#C084FC" />
-    <circle class="wl-dot wl-dot-2" cx="110" cy="44" r="2.6" fill="#D9F99D" />
-    <circle class="wl-dot wl-dot-3" cx="166" cy="30" r="2.2" fill="#B5C680" />
-    <circle class="wl-dot wl-dot-4" cx="138" cy="60" r="1.8" fill="#FEF08A" />
+    <circle class="wl-dot wl-dot-1" cx="52" cy="28" r="2.2" style="fill: var(--sec-soft)" />
+    <circle class="wl-dot wl-dot-2" cx="110" cy="44" r="2.6" style="fill: var(--accent-glow)" />
+    <circle class="wl-dot wl-dot-3" cx="166" cy="30" r="2.2" style="fill: var(--accent)" />
+    <circle class="wl-dot wl-dot-4" cx="138" cy="60" r="1.8" style="fill: var(--accent-hi)" />
 </svg>`;
 
 function waveLoader(text, sub) {

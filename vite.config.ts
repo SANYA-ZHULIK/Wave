@@ -5,6 +5,21 @@ import path from 'node:path';
 function copyClassicJs(): Plugin {
   return {
     name: 'copy-classic-js',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url && /^\/(js|css)\//.test(req.url)) {
+          const origSetHeader = res.setHeader.bind(res);
+          res.setHeader = (name: string, value: number | string | readonly string[]) => {
+            if (String(name).toLowerCase() === 'cache-control') {
+              return origSetHeader('Cache-Control', 'no-store');
+            }
+            return origSetHeader(name, value);
+          };
+          origSetHeader('Cache-Control', 'no-store');
+        }
+        next();
+      });
+    },
     closeBundle() {
       const srcDir = path.resolve(__dirname, 'js');
       const outDir = path.resolve(__dirname, 'dist', 'js');

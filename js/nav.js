@@ -17,7 +17,7 @@ const Nav = (() => {
         { go: 'rules',    label: 'Правила пользования' }
     ];
     const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, about: ABOUT, rules: RULES, settings: SETTINGS };
-    const BELL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+    const BELL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--sec-soft)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
     const EMPTY_NOTIF_BELL_SVG = `
     <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
@@ -32,34 +32,34 @@ const Nav = (() => {
                 <feGaussianBlur stdDeviation="20" />
             </filter>
             <linearGradient id="nbWaveGrad" x1="16" y1="100" x2="284" y2="100" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-                <stop offset="22%" stop-color="#A855F7" stop-opacity="0.88" />
-                <stop offset="52%" stop-color="#C084FC" stop-opacity="0.72" />
-                <stop offset="78%" stop-color="#D9F99D" stop-opacity="0.88" />
-                <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+                <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                <stop offset="22%" style="stop-color: var(--sec-bright)" stop-opacity="0.88" />
+                <stop offset="52%" style="stop-color: var(--sec-soft)" stop-opacity="0.72" />
+                <stop offset="78%" style="stop-color: var(--accent-glow)" stop-opacity="0.88" />
+                <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
             </linearGradient>
             <linearGradient id="nbWaveDim" x1="20" y1="108" x2="280" y2="102" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-                <stop offset="30%" stop-color="#9333EA" stop-opacity="0.34" />
-                <stop offset="70%" stop-color="#B5C680" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+                <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                <stop offset="30%" style="stop-color: var(--sec)" stop-opacity="0.34" />
+                <stop offset="70%" style="stop-color: var(--accent)" stop-opacity="0.34" />
+                <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
             </linearGradient>
             <linearGradient id="nbBellStroke" x1="92" y1="54" x2="196" y2="152" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#A855F7" />
-                <stop offset="38%" stop-color="#D8B4FE" />
-                <stop offset="72%" stop-color="#D9F99D" />
-                <stop offset="100%" stop-color="#B5C680" />
+                <stop offset="0%" style="stop-color: var(--sec-bright)" />
+                <stop offset="38%" style="stop-color: var(--sec-soft)" />
+                <stop offset="72%" style="stop-color: var(--accent-glow)" />
+                <stop offset="100%" style="stop-color: var(--accent)" />
             </linearGradient>
             <linearGradient id="nbBellFill" x1="100" y1="50" x2="195" y2="150" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.16" />
-                <stop offset="100%" stop-color="#B5C680" stop-opacity="0.1" />
+                <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0.16" />
+                <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0.1" />
             </linearGradient>
         </defs>
 
         <g transform="translate(0 -4)">
             <!-- Мягкое неоновое свечение за колокольчиком -->
-            <ellipse cx="122" cy="100" rx="58" ry="44" fill="#7C3AED" fill-opacity="0.28" filter="url(#nbSoft)" />
-            <ellipse cx="176" cy="108" rx="54" ry="40" fill="#B5C680" fill-opacity="0.22" filter="url(#nbSoft)" />
+            <ellipse cx="122" cy="100" rx="58" ry="44" style="fill: var(--sec)" fill-opacity="0.28" filter="url(#nbSoft)" />
+            <ellipse cx="176" cy="108" rx="54" ry="40" style="fill: var(--accent)" fill-opacity="0.22" filter="url(#nbSoft)" />
 
             <!-- Фоновые волны -->
             <path d="M18 112 C 48 134, 72 90, 108 108 C 146 126, 178 86, 214 114 C 244 136, 262 96, 286 106"
@@ -72,11 +72,11 @@ const Nav = (() => {
             <!-- Наклонённый неоновый колокольчик -->
             <g transform="rotate(14 150 100)">
                 <!-- Дуги звонка слева -->
-                <path d="M96 68 C 91 79, 91 91, 95 102" stroke="#C084FC" stroke-width="2.2" stroke-linecap="round" opacity="0.82" filter="url(#nbGlow)" />
-                <path d="M84 62 C 77 77, 77 95, 83 110" stroke="#A855F7" stroke-width="2" stroke-linecap="round" opacity="0.52" />
+                <path d="M96 68 C 91 79, 91 91, 95 102" style="stroke: var(--sec-soft)" stroke-width="2.2" stroke-linecap="round" opacity="0.82" filter="url(#nbGlow)" />
+                <path d="M84 62 C 77 77, 77 95, 83 110" style="stroke: var(--sec-bright)" stroke-width="2" stroke-linecap="round" opacity="0.52" />
                 <!-- Дуги звонка справа -->
-                <path d="M204 68 C 209 79, 209 91, 205 102" stroke="#D9F99D" stroke-width="2.2" stroke-linecap="round" opacity="0.85" filter="url(#nbGlow)" />
-                <path d="M216 62 C 223 77, 223 95, 217 110" stroke="#B5C680" stroke-width="2" stroke-linecap="round" opacity="0.52" />
+                <path d="M204 68 C 209 79, 209 91, 205 102" style="stroke: var(--accent-glow)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" filter="url(#nbGlow)" />
+                <path d="M216 62 C 223 77, 223 95, 217 110" style="stroke: var(--accent)" stroke-width="2" stroke-linecap="round" opacity="0.52" />
 
                 <!-- Верхнее колечко -->
                 <path d="M142 50 A 8 8 0 0 1 158 50" stroke="url(#nbBellStroke)" stroke-width="2.6" stroke-linecap="round" filter="url(#nbGlow)" />
@@ -93,7 +93,7 @@ const Nav = (() => {
                          C 188 69, 173 51, 150 51 Z"
                       fill="url(#nbBellFill)" stroke="url(#nbBellStroke)" stroke-width="3" stroke-linejoin="round" filter="url(#nbGlow)" />
                 <!-- Внутренний блик -->
-                <path d="M126 84 C 127 72, 134 64, 143 61" stroke="#F5D0FE" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+                <path d="M126 84 C 127 72, 134 64, 143 61" style="stroke: var(--sec-pale)" stroke-width="2" stroke-linecap="round" opacity="0.7" />
                 <!-- Нижняя кромка -->
                 <path d="M107 134 C 132 130, 168 130, 193 134" stroke="url(#nbBellStroke)" stroke-width="1.3" stroke-linecap="round" opacity="0.45" />
                 <!-- Язычок -->
@@ -102,12 +102,12 @@ const Nav = (() => {
             </g>
 
             <!-- Искры и звёздочки -->
-            <path d="M72 130 L74.2 135.8 L80 138 L74.2 140.2 L72 146 L69.8 140.2 L64 138 L69.8 135.8 Z" fill="#C084FC" opacity="0.9" filter="url(#nbGlow)" />
-            <path d="M235 66 L236.6 70.4 L241 72 L236.6 73.6 L235 78 L233.4 73.6 L229 72 L233.4 70.4 Z" fill="#D9F99D" opacity="0.88" filter="url(#nbGlow)" />
-            <circle cx="72"  cy="66"  r="2.2" fill="#C084FC" opacity="0.75" />
-            <circle cx="48"  cy="98"  r="1.4" fill="#E9D5FF" opacity="0.55" />
-            <circle cx="212" cy="148" r="2"   fill="#D9F99D" opacity="0.8" />
-            <circle cx="256" cy="118" r="1.4" fill="#B5C680" opacity="0.5" />
+            <path d="M72 130 L74.2 135.8 L80 138 L74.2 140.2 L72 146 L69.8 140.2 L64 138 L69.8 135.8 Z" style="fill: var(--sec-soft)" opacity="0.9" filter="url(#nbGlow)" />
+            <path d="M235 66 L236.6 70.4 L241 72 L236.6 73.6 L235 78 L233.4 73.6 L229 72 L233.4 70.4 Z" style="fill: var(--accent-glow)" opacity="0.88" filter="url(#nbGlow)" />
+            <circle cx="72"  cy="66"  r="2.2" style="fill: var(--sec-soft)" opacity="0.75" />
+            <circle cx="48"  cy="98"  r="1.4" style="fill: var(--sec-pale)" opacity="0.55" />
+            <circle cx="212" cy="148" r="2"   style="fill: var(--accent-glow)" opacity="0.8" />
+            <circle cx="256" cy="118" r="1.4" style="fill: var(--accent)" opacity="0.5" />
         </g>
     </svg>`;
     let notifAsked = false;
@@ -399,18 +399,7 @@ const Nav = (() => {
                 : 'Скрывать из ленты анкеты без описания';
         }
 
-        const isLight = (typeof TG.theme === 'function' ? TG.theme() : 'dark') === 'light';
-        const themeToggle = $('setThemeToggle');
-        if (themeToggle) {
-            themeToggle.classList.toggle('on', isLight);
-            themeToggle.setAttribute('aria-checked', isLight ? 'true' : 'false');
-        }
-        const themeNote = $('setThemeNote');
-        if (themeNote) {
-            themeNote.textContent = isLight
-                ? 'Сейчас включено светлое оформление'
-                : 'Сейчас включено тёмное оформление';
-        }
+        syncThemeUI();
 
         const hapticToggle = $('setHapticToggle');
         if (hapticToggle) {
@@ -421,6 +410,133 @@ const Nav = (() => {
 
         renderUsernameSetting();
         if (blacklistOpen) loadBlacklist();
+    }
+
+    const FALLBACK_PALETTES = [
+        { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',    darkBg: '#0C061B', lightBg: '#F6F4FA', accent: '#B5C680', sec: '#7C3AED' },
+        { id: 'ocean',   label: 'Океан',   pair: 'Коралл · Лазурь',  darkBg: '#06131F', lightBg: '#F2F7FB', accent: '#5CE1E6', sec: '#FB923C' },
+        { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',  darkBg: '#180916', lightBg: '#FCF4F7', accent: '#FF9E7D', sec: '#E879F9' },
+        { id: 'emerald', label: 'Изумруд', pair: 'Золото · Изумруд', darkBg: '#071611', lightBg: '#F2FAF6', accent: '#6EE7B7', sec: '#FACC15' },
+        { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь', darkBg: '#140E08', lightBg: '#FAF7F2', accent: '#F5C76B', sec: '#60A5FA' },
+        { id: 'mono',    label: 'Графит',  pair: 'Индиго · Циан',    darkBg: '#0D0F14', lightBg: '#F5F6F9', accent: '#67E8F9', sec: '#818CF8' }
+    ];
+    const PALETTE_CHECK_SVG = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+    function getPalettes() {
+        return typeof TG.palettes === 'function' ? TG.palettes() : FALLBACK_PALETTES;
+    }
+
+    function getCurrentPalette() {
+        if (typeof TG.palette === 'function') return TG.palette();
+        return document.documentElement.getAttribute('data-palette') || 'wave';
+    }
+
+    function applyPaletteFallback(id) {
+        if (typeof TG.setPalette === 'function') return TG.setPalette(id);
+        const list = getPalettes();
+        const pal = list.find((p) => p.id === id) || list[0];
+        const root = document.documentElement;
+        if (pal.id === 'wave') root.removeAttribute('data-palette');
+        else root.setAttribute('data-palette', pal.id);
+        try { localStorage.setItem('wave_palette', pal.id); } catch (e) {}
+        return pal.id;
+    }
+
+    function buildPaletteGrid(container) {
+        if (!container) return;
+        if (container.querySelector('.set-palette-opt')) return;
+        const list = getPalettes();
+        container.innerHTML = '';
+        list.forEach((p) => {
+            const btn = el('button', 'set-palette-opt');
+            btn.type = 'button';
+            btn.dataset.palette = p.id;
+            btn.setAttribute('role', 'radio');
+            btn.setAttribute('aria-checked', 'false');
+
+            const top = el('span', 'set-palette-top');
+            const swatch = el('span', 'set-palette-swatch');
+            swatch.setAttribute('aria-hidden', 'true');
+            swatch.style.setProperty('--sw-bg', p.darkBg);
+            swatch.style.setProperty('--sw-l-bg', p.lightBg);
+            swatch.style.setProperty('--sw-accent', p.accent);
+            swatch.style.setProperty('--sw-sec', p.sec);
+
+            const check = el('span', 'set-palette-check');
+            check.setAttribute('aria-hidden', 'true');
+            check.innerHTML = PALETTE_CHECK_SVG;
+
+            top.append(swatch, check);
+            const meta = el('span', 'set-palette-meta');
+            meta.appendChild(el('span', 'set-palette-name', p.label));
+            if (p.pair) meta.appendChild(el('span', 'set-palette-pair', p.pair));
+            btn.append(top, meta);
+            container.appendChild(btn);
+        });
+    }
+
+    function syncThemeUI() {
+        const isLight = (typeof TG.theme === 'function' ? TG.theme() : 'dark') === 'light';
+        const curPal = getCurrentPalette();
+        const palettes = getPalettes();
+        const activePal = palettes.find((p) => p.id === curPal);
+
+        const noteText = isLight
+            ? 'Сейчас включено светлое оформление'
+            : 'Сейчас включено тёмное оформление';
+
+        ['setThemeToggle', 'sheetThemeToggle'].forEach((id) => {
+            const t = $(id);
+            if (t) {
+                t.classList.toggle('on', isLight);
+                t.setAttribute('aria-checked', isLight ? 'true' : 'false');
+            }
+        });
+        ['setThemeNote', 'sheetThemeNote'].forEach((id) => {
+            const n = $(id);
+            if (n) n.textContent = noteText;
+        });
+
+        const summary = $('setPaletteSummary');
+        if (summary && activePal) summary.textContent = activePal.label;
+
+        ['setPaletteGrid', 'sheetPaletteGrid'].forEach((id) => {
+            const g = $(id);
+            if (!g) return;
+            g.querySelectorAll('.set-palette-opt').forEach((b) => {
+                const isSel = b.dataset.palette === curPal;
+                b.classList.toggle('selected', isSel);
+                b.setAttribute('aria-checked', isSel ? 'true' : 'false');
+            });
+        });
+    }
+
+    function onSetPalette(e) {
+        const btn = e.target.closest('.set-palette-opt');
+        if (!btn) return;
+        const id = btn.dataset.palette;
+        if (!id) return;
+        TG.pick();
+        applyPaletteFallback(id);
+        syncThemeUI();
+    }
+
+    function openThemeSheet() {
+        const sh = $('themeSheet');
+        if (!sh) return;
+        TG.tap();
+        syncThemeUI();
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+        sh.hidden = false;
+        TG.back(closeThemeSheet);
+    }
+
+    function closeThemeSheet() {
+        const sh = $('themeSheet');
+        if (!sh || sh.hidden) return;
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+        sh.hidden = true;
+        applyBack();
     }
 
     let blacklistOpen = false;
@@ -600,7 +716,7 @@ const Nav = (() => {
         const next = cur === 'light' ? 'dark' : 'light';
         TG.pick();
         if (typeof TG.setTheme === 'function') TG.setTheme(next);
-        renderSettings();
+        syncThemeUI();
     }
 
     function onSetHaptic() {
@@ -919,7 +1035,26 @@ const Nav = (() => {
         if ($('setVisRow')) $('setVisRow').addEventListener('click', onSetVis);
         if ($('setBioRow')) $('setBioRow').addEventListener('click', onSetBio);
         if ($('setResetPassesBtn')) $('setResetPassesBtn').addEventListener('click', onResetPasses);
+        buildPaletteGrid($('setPaletteGrid'));
+        buildPaletteGrid($('sheetPaletteGrid'));
+        syncThemeUI();
         if ($('setThemeRow')) $('setThemeRow').addEventListener('click', onSetTheme);
+        if ($('sheetThemeRow')) $('sheetThemeRow').addEventListener('click', onSetTheme);
+        if ($('setPaletteGrid')) $('setPaletteGrid').addEventListener('click', onSetPalette);
+        if ($('sheetPaletteGrid')) $('sheetPaletteGrid').addEventListener('click', onSetPalette);
+        if ($('landingThemeBtn')) $('landingThemeBtn').addEventListener('click', openThemeSheet);
+        if ($('themeSheetClose')) $('themeSheetClose').addEventListener('click', () => { TG.tap(); closeThemeSheet(); });
+        if ($('themeSheet')) {
+            $('themeSheet').addEventListener('click', (e) => {
+                if (e.target === $('themeSheet') && !$('themeSheet').classList.contains('is-closing')) closeThemeSheet();
+            });
+            if (typeof Feed !== 'undefined' && Feed.initSheetSwipe) {
+                Feed.initSheetSwipe($('themeSheet'), closeThemeSheet);
+            }
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && $('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
+        });
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
         if ($('setReplayOnboardBtn')) $('setReplayOnboardBtn').addEventListener('click', () => {
             TG.tap();
@@ -939,5 +1074,5 @@ const Nav = (() => {
         document.addEventListener('wave:notification', () => { if (step === NOTIFS) loadNotifs(); });
     }
     init();
-    return { renderDrawer, openNotifs, reloadNotifs: loadNotifs, go, renderSettings };
+    return { renderDrawer, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet };
 })();

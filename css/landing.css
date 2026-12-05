@@ -3,49 +3,58 @@
 ========================================= */
 
 .logo-area {
-
+    width: 100%;
     display: flex;
-
     flex-direction: column;
-
     align-items: center;
-
     flex-shrink: 0;
-
     padding-top: calc(44px + var(--safe-top));
-
+    position: relative;
     z-index: 20;
-
-    animation:
-        fadeInDown
-        0.8s
-        ease-out;
-
+    animation: fadeInDown 0.8s ease-out;
 }
-
 
 h1 {
-
     font-size: 32px;
-
     font-weight: 800;
-
     letter-spacing: 2px;
-
-    color: #B5C680;
-
-    text-shadow:
-        0 2px 10px
-        rgba(0, 0, 0, 0.3);
-
+    color: var(--accent);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    transition: color 0.25s ease;
 }
 
+/* Кнопка быстрого выбора темы на стартовом экране */
+.landing-theme-btn {
+    position: absolute;
+    top: calc(40px + var(--safe-top));
+    right: calc(18px + var(--safe-right));
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.landing-theme-btn svg {
+    width: 20px;
+    height: 20px;
+}
+.landing-theme-btn:active {
+    transform: scale(0.93);
+    background: rgba(var(--accent-rgb), 0.16);
+    border-color: rgba(var(--accent-rgb), 0.45);
+}
 
 /* =========================================
    CONTENT
 ========================================= */
-
-
 
 .content {
     width: 100%;
@@ -56,10 +65,9 @@ h1 {
     flex-shrink: 0;
     z-index: 20;
     padding-bottom: calc(36px + var(--safe-bottom));
-    margin-top: auto;  /* ← прижимает вниз */
+    margin-top: auto;
     animation: fadeInUp 0.8s ease-out 0.2s both;
 }
-
 
 /* =========================================
    SUBTITLE (под сеткой)
@@ -77,8 +85,6 @@ h1 {
     animation: fadeInUp 0.8s ease-out 0.2s both;
 }
 
-
-
 /* =========================================
    BUTTON
 ========================================= */
@@ -90,22 +96,22 @@ h1 {
     padding: 0 24px;
     border: none;
     border-radius: 14px;
-    background: #B5C680;
-    color: #12051f;
+    background: var(--accent);
+    color: var(--on-accent);
     font-size: 15px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 0 20px rgba(181, 198, 128, 0.3), 0 4px 15px rgba(0, 0, 0, 0.3);
-    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.3), 0 4px 15px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s, background-color 0.25s ease, color 0.25s ease;
     margin-bottom: 8px;
 }
 
 .cta-button:active {
     transform: scale(0.97);
-    box-shadow: 0 0 30px rgba(181, 198, 128, 0.5), 0 2px 10px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.5), 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 /* =========================================
@@ -120,158 +126,112 @@ h1 {
     animation: fadeInUp 0.8s ease-out 0.4s both;
 }
 
-
 /* =========================================
    ANIMATIONS
 ========================================= */
 
 @keyframes fadeInDown {
-
     from {
-
         opacity: 0;
-
-        transform:
-            translateY(-20px);
-
+        transform: translateY(-20px);
     }
-
     to {
-
         opacity: 1;
-
-        transform:
-            translateY(0);
-
+        transform: translateY(0);
     }
-
 }
-
 
 @keyframes fadeInUp {
-
     from {
-
         opacity: 0;
-
-        transform:
-            translateY(20px);
-
+        transform: translateY(20px);
     }
-
     to {
-
         opacity: 1;
-
-        transform:
-            translateY(0);
-
+        transform: translateY(0);
     }
-
 }
-
 
 /* =========================================
    RESPONSIVE
 ========================================= */
 
 @media (max-height: 700px) {
-
     .logo-area {
-
         padding-top: calc(28px + var(--safe-top));
-
     }
-
-
+    .landing-theme-btn {
+        top: calc(24px + var(--safe-top));
+    }
     h1 {
-
         font-size: 28px;
-
     }
-
-
     .content {
-
         gap: 18px;
-
     }
-
-
     .subtitle {
-
         font-size: 14px;
-
     }
-
-
     .footer {
-
         margin-top: 25px;
-
     }
-
 }
 
-
 @media (max-height: 600px) {
-
     .logo-area {
-
         padding-top: calc(18px + var(--safe-top));
-
     }
-
-
+    .landing-theme-btn {
+        top: calc(14px + var(--safe-top));
+    }
     h1 {
-
         font-size: 26px;
-
     }
-
-
     .subtitle {
-
         font-size: 14px;
-
         max-width: 240px;
-
     }
-
-
     .footer {
-
         margin-top: 15px;
-
     }
-
 }
 
 /* =========================================
    СВЕТЛАЯ ТЕМА (Landing)
 ========================================= */
 [data-theme="light"] h1 {
-    color: #5B21B6;
-    text-shadow: 0 2px 12px rgba(109, 40, 217, 0.14);
+    color: var(--l-brand);
+    text-shadow: 0 2px 12px rgba(var(--l-ink-rgb), 0.08);
+}
+
+[data-theme="light"] .landing-theme-btn {
+    background: #FFFFFF;
+    border-color: rgba(var(--l-ink-rgb), 0.1);
+    color: var(--l-accent-deep);
+    box-shadow: 0 2px 10px rgba(var(--l-ink-rgb), 0.06);
+}
+
+[data-theme="light"] .landing-theme-btn:active {
+    background: var(--l-surface);
 }
 
 [data-theme="light"] .subtitle {
-    color: #4F4568;
+    color: var(--l-ink-3);
     opacity: 1;
 }
 
 [data-theme="light"] .cta-button {
-    background: #B5C680;
-    color: #12051F;
-    border: 1px solid rgba(78, 100, 27, 0.22);
-    box-shadow: 0 8px 22px rgba(78, 100, 27, 0.2), 0 2px 6px rgba(22, 13, 43, 0.08);
+    background: var(--l-btn-bg);
+    color: var(--l-btn-ink);
+    border: 1px solid rgba(var(--l-accent-rgb), 0.24);
+    box-shadow: 0 8px 22px rgba(var(--l-accent-rgb), 0.2), 0 2px 6px rgba(var(--l-ink-rgb), 0.08);
 }
 
 [data-theme="light"] .cta-button:active {
-    box-shadow: 0 4px 16px rgba(78, 100, 27, 0.28);
+    box-shadow: 0 4px 16px rgba(var(--l-accent-rgb), 0.28);
 }
 
 [data-theme="light"] .footer {
-    color: #6D6485;
+    color: var(--l-subtle);
     opacity: 1;
 }

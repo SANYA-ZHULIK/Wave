@@ -2,18 +2,28 @@
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
 const THEME_STORAGE_KEY = 'wave_theme';
-const THEME_COLORS = {
-    dark: '#0C061B',
-    light: '#F6F4FA'
-};
+const PALETTE_STORAGE_KEY = 'wave_palette';
+const PALETTES = [
+    { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',    darkBg: '#0C061B', lightBg: '#F6F4FA', accent: '#B5C680', sec: '#7C3AED' },
+    { id: 'ocean',   label: 'Океан',   pair: 'Коралл · Лазурь',  darkBg: '#06131F', lightBg: '#F2F7FB', accent: '#5CE1E6', sec: '#FB923C' },
+    { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',  darkBg: '#180916', lightBg: '#FCF4F7', accent: '#FF9E7D', sec: '#E879F9' },
+    { id: 'emerald', label: 'Изумруд', pair: 'Золото · Изумруд', darkBg: '#071611', lightBg: '#F2FAF6', accent: '#6EE7B7', sec: '#FACC15' },
+    { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь', darkBg: '#140E08', lightBg: '#FAF7F2', accent: '#F5C76B', sec: '#60A5FA' },
+    { id: 'mono',    label: 'Графит',  pair: 'Индиго · Циан',    darkBg: '#0D0F14', lightBg: '#F5F6F9', accent: '#67E8F9', sec: '#818CF8' }
+];
+const PALETTE_MAP = PALETTES.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
 
 let currentTheme = 'dark';
+let currentPalette = 'wave';
 try {
     if (localStorage.getItem(THEME_STORAGE_KEY) === 'light') currentTheme = 'light';
+    const savedPal = localStorage.getItem(PALETTE_STORAGE_KEY);
+    if (savedPal && PALETTE_MAP[savedPal]) currentPalette = savedPal;
 } catch (e) {}
 
-function syncTelegramColors(mode) {
-    const bg = THEME_COLORS[mode] || THEME_COLORS.dark;
+function syncTelegramColors(mode, paletteId) {
+    const pal = PALETTE_MAP[paletteId] || PALETTE_MAP.wave;
+    const bg = mode === 'light' ? pal.lightBg : pal.darkBg;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', bg);
     const metaScheme = document.querySelector('meta[name="color-scheme"]');
@@ -35,8 +45,17 @@ function applyTheme(mode) {
     const root = document.documentElement;
     if (currentTheme === 'light') root.setAttribute('data-theme', 'light');
     else root.removeAttribute('data-theme');
-    syncTelegramColors(currentTheme);
+    syncTelegramColors(currentTheme, currentPalette);
     return currentTheme;
+}
+
+function applyPalette(paletteId) {
+    currentPalette = PALETTE_MAP[paletteId] ? paletteId : 'wave';
+    const root = document.documentElement;
+    if (currentPalette === 'wave') root.removeAttribute('data-palette');
+    else root.setAttribute('data-palette', currentPalette);
+    syncTelegramColors(currentTheme, currentPalette);
+    return currentPalette;
 }
 
 if (tg) {
@@ -58,7 +77,8 @@ if (tg) {
     if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); // чтобы свайп не закрывал приложение
 }
 
-// Применяем выбранную тему и синхронизируем цвета шапки и панелей Telegram
+// Применяем выбранную тему и палитру, синхронизируем цвета шапки и панелей Telegram
+applyPalette(currentPalette);
 applyTheme(currentTheme);
 
 let safeTopPx = 0;
@@ -129,6 +149,13 @@ const TG = {
     setTheme: (mode) => {
         const next = applyTheme(mode);
         try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch (e) {}
+        return next;
+    },
+    palettes: () => PALETTES,
+    palette: () => currentPalette,
+    setPalette: (paletteId) => {
+        const next = applyPalette(paletteId);
+        try { localStorage.setItem(PALETTE_STORAGE_KEY, next); } catch (e) {}
         return next;
     },
     hapticsOn: () => haptics,

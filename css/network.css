@@ -36,9 +36,9 @@
     transform: translate(-50%, -50%);
     border-radius: 24px;
     overflow: hidden;
-    background: linear-gradient(135deg, #7C3AED, #4C1D95);
+    background: linear-gradient(135deg, var(--sec), var(--sec-deep));
     border: 2px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 30px rgba(124, 58, 237, 0.25);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 30px rgba(var(--sec-rgb), 0.28);
     z-index: 5;
 }
 .network-center img { width: 100%; height: 100%; object-fit: cover; }
@@ -49,7 +49,7 @@
     width: 29px; height: 29px;
     overflow: hidden;
     border-radius: 8px;
-    background: #171025;
+    background: var(--bg-item);
     border: 1px solid rgba(255, 255, 255, 0.18);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     z-index: 6;
@@ -68,13 +68,13 @@
 .item-9  { left: 19px;  top: 118px;    animation-delay: -0.8s; }
 .item-10 { right: 85px; top: 137px;    animation-delay: -3.5s; }
 
-/* Purple dots */
+/* Accent dots */
 .network-dot {
     position: absolute;
     width: 8px; height: 8px;
     border-radius: 50%;
-    background: #7C3AED;
-    box-shadow: 0 0 12px rgba(124, 58, 237, 0.9);
+    background: var(--sec);
+    box-shadow: 0 0 12px rgba(var(--sec-rgb), 0.9);
     z-index: 3;
     animation: dotPulse 2.5s ease-in-out infinite;
 }
@@ -84,6 +84,11 @@
 .dot-4 { left: 91px;   bottom: 7px;  width: 6px; height: 6px; animation-delay: -1.8s; }
 .dot-5 { left: 184px;  bottom: 37px; width: 7px; height: 7px; animation-delay: -0.3s; }
 .dot-6 { left: 47px;   top: 105px;   width: 5px; height: 5px; animation-delay: -2.1s; }
+.network-dot.dot-2,
+.network-dot.dot-5 {
+    background: var(--accent-glow);
+    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.88);
+}
 
 /* Animations (transform вместо margin — не вызывает перерасчёт layout) */
 @keyframes networkAppear {
@@ -121,21 +126,27 @@
 
 /* СВЕТЛАЯ ТЕМА (Network) */
 [data-theme="light"] .network-orbit {
-    border-color: rgba(91, 33, 182, 0.2);
+    border-color: rgba(var(--l-sec-rgb), 0.22);
 }
 
 [data-theme="light"] .network-center {
     border: 3px solid #FFFFFF;
-    box-shadow: 0 10px 30px rgba(109, 40, 217, 0.22), 0 4px 12px rgba(22, 13, 43, 0.1);
+    box-shadow: 0 10px 30px rgba(var(--l-sec-rgb), 0.22), 0 4px 12px rgba(var(--l-ink-rgb), 0.1);
 }
 
 [data-theme="light"] .network-item {
     background: #FFFFFF;
     border: 1.5px solid #FFFFFF;
-    box-shadow: 0 4px 14px rgba(22, 13, 43, 0.14);
+    box-shadow: 0 4px 14px rgba(var(--l-ink-rgb), 0.14);
 }
 
 [data-theme="light"] .network-dot {
-    background: #7C3AED;
-    box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+    background: var(--l-sec);
+    box-shadow: 0 0 10px rgba(var(--l-sec-rgb), 0.45);
+}
+
+[data-theme="light"] .network-dot.dot-2,
+[data-theme="light"] .network-dot.dot-5 {
+    background: var(--l-accent-border);
+    box-shadow: 0 0 10px rgba(var(--l-accent-rgb), 0.42);
 }

@@ -20,13 +20,23 @@
     <script>
         (function () {
             try {
-                if (localStorage.getItem('wave_theme') === 'light') {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                    var mt = document.querySelector('meta[name="theme-color"]');
-                    if (mt) mt.setAttribute('content', '#F6F4FA');
-                    var ms = document.querySelector('meta[name="color-scheme"]');
-                    if (ms) ms.setAttribute('content', 'light');
-                }
+                var bgMap = {
+                    wave:    { dark: '#0C061B', light: '#F6F4FA' },
+                    ocean:   { dark: '#06131F', light: '#F2F7FB' },
+                    sunset:  { dark: '#180916', light: '#FCF4F7' },
+                    emerald: { dark: '#071611', light: '#F2FAF6' },
+                    amber:   { dark: '#140E08', light: '#FAF7F2' },
+                    mono:    { dark: '#0D0F14', light: '#F5F6F9' }
+                };
+                var isLight = localStorage.getItem('wave_theme') === 'light';
+                var pal = localStorage.getItem('wave_palette') || 'wave';
+                if (!bgMap[pal]) pal = 'wave';
+                if (pal !== 'wave') document.documentElement.setAttribute('data-palette', pal);
+                if (isLight) document.documentElement.setAttribute('data-theme', 'light');
+                var mt = document.querySelector('meta[name="theme-color"]');
+                if (mt) mt.setAttribute('content', bgMap[pal][isLight ? 'light' : 'dark']);
+                var ms = document.querySelector('meta[name="color-scheme"]');
+                if (ms) ms.setAttribute('content', isLight ? 'light' : 'dark');
             } catch (e) {}
         })();
     </script>
@@ -82,22 +92,22 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=71"
+        href="css/base.css?v=74"
     >
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=65"
+        href="css/landing.css?v=68"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=64"
+        href="css/network.css?v=67"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=77"
+        href="css/auth.css?v=80"
     >
 
 </head>
@@ -113,16 +123,16 @@
                 <svg class="app-splash-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
                     <defs>
                         <linearGradient id="waveCrestGrad" x1="16" y1="310" x2="640" y2="30" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#A56BFF" />
-                            <stop offset="38%" stop-color="#D2AEFF" />
-                            <stop offset="76%" stop-color="#EFE4FF" />
-                            <stop offset="100%" stop-color="#FCF9FF" />
+                            <stop offset="0%" style="stop-color: var(--sec-bright)" />
+                            <stop offset="42%" style="stop-color: var(--sec-soft)" />
+                            <stop offset="78%" style="stop-color: var(--accent-glow)" />
+                            <stop offset="100%" style="stop-color: var(--sec-tint)" />
                         </linearGradient>
                         <linearGradient id="waveUnderGrad" x1="395" y1="190" x2="710" y2="345" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#6B21FF" />
-                            <stop offset="48%" stop-color="#A66CFF" />
-                            <stop offset="86%" stop-color="#E4BFFF" />
-                            <stop offset="100%" stop-color="#F7E4FF" />
+                            <stop offset="0%" style="stop-color: var(--sec)" />
+                            <stop offset="48%" style="stop-color: var(--sec-bright)" />
+                            <stop offset="86%" style="stop-color: var(--sec-soft)" />
+                            <stop offset="100%" style="stop-color: var(--sec-pale)" />
                         </linearGradient>
                         <linearGradient id="waveSheenGrad" x1="0" y1="0" x2="1" y2="0">
                             <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
@@ -130,8 +140,8 @@
                             <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
                         </linearGradient>
                         <linearGradient id="splashTrailGrad" x1="0%" y1="60%" x2="100%" y2="25%">
-                            <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.2" />
-                            <stop offset="55%" stop-color="#EDE9FE" stop-opacity="0.95" />
+                            <stop offset="0%" style="stop-color: var(--sec-bright)" stop-opacity="0.2" />
+                            <stop offset="55%" style="stop-color: var(--sec-pale)" stop-opacity="0.95" />
                             <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1" />
                         </linearGradient>
                         <clipPath id="waveLogoClip">
@@ -189,6 +199,15 @@
     <header class="logo-area">
 
         <h1>WAVE</h1>
+        <button type="button" class="landing-theme-btn" id="landingThemeBtn" aria-label="Цветовая тема" title="Цветовая тема">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                <circle cx="17.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+                <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+                <circle cx="6.5" cy="12.5" r="1" fill="currentColor" stroke="none" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </svg>
+        </button>
 
     </header>
 
@@ -347,17 +366,17 @@
                         </feMerge>
                     </filter>
                     <linearGradient id="profWaveMain" x1="0" y1="130" x2="400" y2="130" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-                        <stop offset="20%" stop-color="#7C3AED" stop-opacity="0.75" />
-                        <stop offset="50%" stop-color="#B5C680" stop-opacity="0.55" />
-                        <stop offset="80%" stop-color="#7C3AED" stop-opacity="0.75" />
-                        <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+                        <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                        <stop offset="20%" style="stop-color: var(--sec)" stop-opacity="0.75" />
+                        <stop offset="50%" style="stop-color: var(--accent)" stop-opacity="0.55" />
+                        <stop offset="80%" style="stop-color: var(--sec)" stop-opacity="0.75" />
+                        <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
                     </linearGradient>
                     <linearGradient id="profWaveSub" x1="0" y1="150" x2="400" y2="150" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-                        <stop offset="30%" stop-color="#7C3AED" stop-opacity="0.35" />
-                        <stop offset="70%" stop-color="#B5C680" stop-opacity="0.35" />
-                        <stop offset="100%" stop-color="#7C3AED" stop-opacity="0" />
+                        <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                        <stop offset="30%" style="stop-color: var(--sec)" stop-opacity="0.35" />
+                        <stop offset="70%" style="stop-color: var(--accent)" stop-opacity="0.35" />
+                        <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
                     </linearGradient>
                 </defs>
                 <!-- Вторичная тонкая волна -->
@@ -367,10 +386,10 @@
                 <path d="M-10 138 C 65 96, 130 176, 200 148 C 270 120, 335 92, 410 132"
                       stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
                 <!-- Деликатные частицы, как в иллюстрации пустой ленты -->
-                <circle cx="52"  cy="108" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="96"  cy="162" r="2"   fill="#7C3AED" opacity="0.7" />
-                <circle cx="308" cy="102" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="348" cy="148" r="2"   fill="#7C3AED" opacity="0.7" />
+                <circle cx="52"  cy="108" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="96"  cy="162" r="2"   style="fill: var(--sec)" opacity="0.7" />
+                <circle cx="308" cy="102" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="348" cy="148" r="2"   style="fill: var(--sec)" opacity="0.7" />
             </svg>
 
             <svg class="profile-bg-bottom" viewBox="0 0 400 100" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -458,25 +477,25 @@
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M-10 142 C 70 182, 145 94, 220 132 C 295 170, 345 106, 410 136"
                       stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="64"  cy="152" r="1.8" fill="#7C3AED" opacity="0.7" />
-                <circle cx="176" cy="112" r="2"   fill="#B5C680" opacity="0.65" />
-                <circle cx="318" cy="144" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="356" cy="116" r="2"   fill="#7C3AED" opacity="0.7" />
+                <circle cx="64"  cy="152" r="1.8" style="fill: var(--sec)" opacity="0.7" />
+                <circle cx="176" cy="112" r="2"   style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="318" cy="144" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="356" cy="116" r="2"   style="fill: var(--sec)" opacity="0.7" />
             </svg>
             <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 96 C 85 52, 175 134, 265 88 C 330 56, 375 78, 410 68"
                       stroke="url(#profWaveSub)" stroke-width="1.4" stroke-linecap="round" />
-                <circle cx="122" cy="84"  r="1.6" fill="#B5C680" opacity="0.5" />
-                <circle cx="284" cy="78"  r="1.8" fill="#7C3AED" opacity="0.55" />
+                <circle cx="122" cy="84"  r="1.6" style="fill: var(--accent)" opacity="0.5" />
+                <circle cx="284" cy="78"  r="1.8" style="fill: var(--sec)" opacity="0.55" />
             </svg>
             <svg class="profile-bg-bottom notif-bg-bottom" viewBox="0 0 400 130" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 86 C 80 42, 165 112, 260 66 C 325 36, 368 48, 412 24"
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
                 <path d="M-10 78 C 72 118, 154 96, 226 60 C 292 28, 348 48, 412 86"
                       stroke="url(#profWaveMain)" stroke-width="2.4" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="88"  cy="74" r="2"   fill="#B5C680" opacity="0.6" />
-                <circle cx="298" cy="30" r="2.2" fill="#A855F7" opacity="0.65" />
-                <circle cx="332" cy="88" r="1.5" fill="#B5C680" opacity="0.45" />
+                <circle cx="88"  cy="74" r="2"   style="fill: var(--accent)" opacity="0.6" />
+                <circle cx="298" cy="30" r="2.2" style="fill: var(--sec-bright)" opacity="0.65" />
+                <circle cx="332" cy="88" r="1.5" style="fill: var(--accent)" opacity="0.45" />
             </svg>
         </div>
         <header class="feed-head">
@@ -494,25 +513,25 @@
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M-10 132 C 70 90, 150 170, 230 126 C 305 84, 355 146, 410 120"
                       stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="58"  cy="112" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="148" cy="154" r="2"   fill="#7C3AED" opacity="0.7" />
-                <circle cx="288" cy="106" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="352" cy="138" r="2"   fill="#7C3AED" opacity="0.7" />
+                <circle cx="58"  cy="112" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="148" cy="154" r="2"   style="fill: var(--sec)" opacity="0.7" />
+                <circle cx="288" cy="106" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="352" cy="138" r="2"   style="fill: var(--sec)" opacity="0.7" />
             </svg>
             <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 84 C 95 128, 185 48, 280 94 C 340 122, 378 82, 410 92"
                       stroke="url(#profWaveSub)" stroke-width="1.4" stroke-linecap="round" />
-                <circle cx="104" cy="96"  r="1.6" fill="#7C3AED" opacity="0.55" />
-                <circle cx="246" cy="76"  r="1.8" fill="#B5C680" opacity="0.5" />
+                <circle cx="104" cy="96"  r="1.6" style="fill: var(--sec)" opacity="0.55" />
+                <circle cx="246" cy="76"  r="1.8" style="fill: var(--accent)" opacity="0.5" />
             </svg>
             <svg class="profile-bg-bottom notif-bg-bottom" viewBox="0 0 400 130" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 86 C 80 42, 165 112, 260 66 C 325 36, 368 48, 412 24"
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
                 <path d="M-10 78 C 72 118, 154 96, 226 60 C 292 28, 348 48, 412 86"
                       stroke="url(#profWaveMain)" stroke-width="2.4" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="88"  cy="74" r="2"   fill="#B5C680" opacity="0.6" />
-                <circle cx="298" cy="30" r="2.2" fill="#A855F7" opacity="0.65" />
-                <circle cx="332" cy="88" r="1.5" fill="#B5C680" opacity="0.45" />
+                <circle cx="88"  cy="74" r="2"   style="fill: var(--accent)" opacity="0.6" />
+                <circle cx="298" cy="30" r="2.2" style="fill: var(--sec-bright)" opacity="0.65" />
+                <circle cx="332" cy="88" r="1.5" style="fill: var(--accent)" opacity="0.45" />
             </svg>
         </div>
         <header class="feed-head">
@@ -531,9 +550,9 @@
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M-10 138 C 75 88, 150 174, 225 130 C 295 90, 345 102, 410 132"
                       stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="62"  cy="108" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="156" cy="158" r="2"   fill="#7C3AED" opacity="0.7" />
-                <circle cx="312" cy="102" r="1.8" fill="#B5C680" opacity="0.65" />
+                <circle cx="62"  cy="108" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="156" cy="158" r="2"   style="fill: var(--sec)" opacity="0.7" />
+                <circle cx="312" cy="102" r="1.8" style="fill: var(--accent)" opacity="0.65" />
             </svg>
             <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 92 C 90 136, 185 52, 280 96 C 340 124, 378 82, 410 88"
@@ -555,14 +574,15 @@
                     <svg class="about-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
                         <defs>
                             <linearGradient id="aboutWaveCrest" x1="16" y1="310" x2="640" y2="30" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stop-color="#A56BFF" />
-                                <stop offset="42%" stop-color="#D2AEFF" />
-                                <stop offset="100%" stop-color="#FCF9FF" />
+                                <stop offset="0%" style="stop-color: var(--sec-bright)" />
+                                <stop offset="45%" style="stop-color: var(--sec-soft)" />
+                                <stop offset="82%" style="stop-color: var(--accent-glow)" />
+                                <stop offset="100%" style="stop-color: var(--sec-tint)" />
                             </linearGradient>
                             <linearGradient id="aboutWaveUnder" x1="395" y1="190" x2="710" y2="345" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stop-color="#6B21FF" />
-                                <stop offset="55%" stop-color="#A66CFF" />
-                                <stop offset="100%" stop-color="#F2D8FF" />
+                                <stop offset="0%" style="stop-color: var(--sec)" />
+                                <stop offset="55%" style="stop-color: var(--sec-bright)" />
+                                <stop offset="100%" style="stop-color: var(--sec-pale)" />
                             </linearGradient>
                         </defs>
                         <path fill="url(#aboutWaveUnder)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
@@ -650,9 +670,9 @@
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M-10 134 C 75 174, 150 90, 225 130 C 300 170, 350 100, 410 124"
                       stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="68"  cy="148" r="1.8" fill="#7C3AED" opacity="0.65" />
-                <circle cx="172" cy="108" r="2"   fill="#B5C680" opacity="0.65" />
-                <circle cx="324" cy="136" r="1.8" fill="#B5C680" opacity="0.65" />
+                <circle cx="68"  cy="148" r="1.8" style="fill: var(--sec)" opacity="0.65" />
+                <circle cx="172" cy="108" r="2"   style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="324" cy="136" r="1.8" style="fill: var(--accent)" opacity="0.65" />
             </svg>
             <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 88 C 90 48, 185 132, 280 86 C 340 58, 378 80, 410 72"
@@ -759,9 +779,9 @@
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M-10 136 C 72 90, 148 172, 224 128 C 296 88, 348 104, 410 132"
                       stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
-                <circle cx="60"  cy="110" r="1.8" fill="#B5C680" opacity="0.65" />
-                <circle cx="152" cy="156" r="2"   fill="#7C3AED" opacity="0.7" />
-                <circle cx="314" cy="104" r="1.8" fill="#B5C680" opacity="0.65" />
+                <circle cx="60"  cy="110" r="1.8" style="fill: var(--accent)" opacity="0.65" />
+                <circle cx="152" cy="156" r="2"   style="fill: var(--sec)" opacity="0.7" />
+                <circle cx="314" cy="104" r="1.8" style="fill: var(--accent)" opacity="0.65" />
             </svg>
             <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 90 C 90 134, 185 50, 280 94 C 340 122, 378 80, 410 88"
@@ -913,6 +933,78 @@
                         </button>
                     </div>
 
+                    <div class="set-item set-item-stack">
+                        <div class="set-palette-head">
+                            <div class="set-item-text">
+                                <div class="set-title">Цветовая палитра</div>
+                                <p class="set-sub">Меняет цвета акцентов и фона приложения</p>
+                            </div>
+                            <span class="set-age-cur" id="setPaletteSummary">Волна</span>
+                        </div>
+                        <div class="set-palette-grid" id="setPaletteGrid" role="radiogroup" aria-label="Цветовая палитра">
+                            <button type="button" class="set-palette-opt selected" data-palette="wave" role="radio" aria-checked="true">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0C061B;--sw-l-bg:#F6F4FA;--sw-accent:#B5C680;--sw-sec:#7C3AED"></span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Волна</span>
+                                    <span class="set-palette-pair">Фиолет · Лайм</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt" data-palette="ocean" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#06131F;--sw-l-bg:#F2F7FB;--sw-accent:#5CE1E6;--sw-sec:#FB923C"></span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Океан</span>
+                                    <span class="set-palette-pair">Коралл · Лазурь</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt" data-palette="sunset" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#180916;--sw-l-bg:#FCF4F7;--sw-accent:#FF9E7D;--sw-sec:#E879F9"></span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Закат</span>
+                                    <span class="set-palette-pair">Фуксия · Персик</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt" data-palette="emerald" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#071611;--sw-l-bg:#F2FAF6;--sw-accent:#6EE7B7;--sw-sec:#FACC15"></span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Изумруд</span>
+                                    <span class="set-palette-pair">Золото · Изумруд</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt" data-palette="amber" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#140E08;--sw-l-bg:#FAF7F2;--sw-accent:#F5C76B;--sw-sec:#60A5FA"></span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Янтарь</span>
+                                    <span class="set-palette-pair">Кобальт · Янтарь</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt" data-palette="mono" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0D0F14;--sw-l-bg:#F5F6F9;--sw-accent:#67E8F9;--sw-sec:#818CF8"></span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Графит</span>
+                                    <span class="set-palette-pair">Индиго · Циан</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="set-item set-toggle-row" id="setHapticRow">
                         <div class="set-item-text">
                             <div class="set-title">Тактильный отклик</div>
@@ -1041,6 +1133,89 @@
         </div>
     </div>
 
+    <div class="sheet sheet-global" id="themeSheet" hidden role="dialog" aria-modal="true" aria-label="Оформление приложения">
+        <div class="sheet-box theme-sheet-box">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="theme-sheet-head">
+                <h3>Оформление</h3>
+                <p class="theme-sheet-sub">Выберите режим и цветовую палитру</p>
+            </div>
+            <div class="theme-sheet-mode" id="sheetThemeRow">
+                <div class="set-item-text">
+                    <div class="set-title">Светлая тема</div>
+                    <p class="set-sub" id="sheetThemeNote">Сейчас включено тёмное оформление</p>
+                </div>
+                <button type="button" class="w-toggle" id="sheetThemeToggle" role="switch" aria-checked="false" aria-label="Светлая тема">
+                    <span class="w-toggle-thumb"></span>
+                </button>
+            </div>
+            <div class="theme-sheet-label">Цветовая палитра</div>
+            <div class="set-palette-grid" id="sheetPaletteGrid" role="radiogroup" aria-label="Цветовая палитра">
+                <button type="button" class="set-palette-opt selected" data-palette="wave" role="radio" aria-checked="true">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0C061B;--sw-l-bg:#F6F4FA;--sw-accent:#B5C680;--sw-sec:#7C3AED"></span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Волна</span>
+                        <span class="set-palette-pair">Фиолет · Лайм</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt" data-palette="ocean" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#06131F;--sw-l-bg:#F2F7FB;--sw-accent:#5CE1E6;--sw-sec:#FB923C"></span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Океан</span>
+                        <span class="set-palette-pair">Коралл · Лазурь</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt" data-palette="sunset" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#180916;--sw-l-bg:#FCF4F7;--sw-accent:#FF9E7D;--sw-sec:#E879F9"></span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Закат</span>
+                        <span class="set-palette-pair">Фуксия · Персик</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt" data-palette="emerald" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#071611;--sw-l-bg:#F2FAF6;--sw-accent:#6EE7B7;--sw-sec:#FACC15"></span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Изумруд</span>
+                        <span class="set-palette-pair">Золото · Изумруд</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt" data-palette="amber" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#140E08;--sw-l-bg:#FAF7F2;--sw-accent:#F5C76B;--sw-sec:#60A5FA"></span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Янтарь</span>
+                        <span class="set-palette-pair">Кобальт · Янтарь</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt" data-palette="mono" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0D0F14;--sw-l-bg:#F5F6F9;--sw-accent:#67E8F9;--sw-sec:#818CF8"></span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Графит</span>
+                        <span class="set-palette-pair">Индиго · Циан</span>
+                    </span>
+                </button>
+            </div>
+            <button type="button" class="theme-sheet-done" id="themeSheetClose">Готово</button>
+        </div>
+    </div>
+
     <div class="match-overlay" id="matchOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="matchTitle">
         <div class="match-backdrop" id="matchBackdrop"></div>
         <div class="match-aura match-aura-1" aria-hidden="true"></div>
@@ -1057,14 +1232,14 @@
                     <svg viewBox="0 0 740 388" fill="none">
                         <defs>
                             <linearGradient id="matchWaveCrest" x1="16" y1="310" x2="640" y2="30" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stop-color="#B583FF" />
-                                <stop offset="65%" stop-color="#EFE4FF" />
+                                <stop offset="0%" style="stop-color: var(--sec-bright)" />
+                                <stop offset="58%" style="stop-color: var(--accent-glow)" />
                                 <stop offset="100%" stop-color="#FFFFFF" />
                             </linearGradient>
                             <linearGradient id="matchWaveUnder" x1="395" y1="190" x2="710" y2="345" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stop-color="#6B21FF" />
-                                <stop offset="60%" stop-color="#A66CFF" />
-                                <stop offset="100%" stop-color="#F7E4FF" />
+                                <stop offset="0%" style="stop-color: var(--sec)" />
+                                <stop offset="60%" style="stop-color: var(--sec-bright)" />
+                                <stop offset="100%" style="stop-color: var(--sec-pale)" />
                             </linearGradient>
                         </defs>
                         <path fill="url(#matchWaveUnder)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
@@ -1106,18 +1281,18 @@
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=66"></script>
+    <script src="js/telegram.js?v=70"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
-    <script src="js/supabase.js?v=67"></script>
+    <script src="js/supabase.js?v=68"></script>
 
-    <script src="js/landing.js?v=68"></script>
+    <script src="js/landing.js?v=69"></script>
 
-    <script src="js/feed.js?v=80"></script>
+    <script src="js/feed.js?v=82"></script>
 
-    <script src="js/nav.js?v=76"></script>
+    <script src="js/nav.js?v=80"></script>
 
 
     <script>

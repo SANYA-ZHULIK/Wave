@@ -72,33 +72,33 @@ const EMPTY_WAVE_SVG = `
             <feGaussianBlur stdDeviation="18" />
         </filter>
         <linearGradient id="waveMainGrad" x1="20" y1="100" x2="300" y2="100" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-            <stop offset="22%" stop-color="#A855F7" />
-            <stop offset="58%" stop-color="#D9F99D" />
-            <stop offset="88%" stop-color="#B5C680" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+            <stop offset="22%" style="stop-color: var(--sec-bright)" />
+            <stop offset="58%" style="stop-color: var(--accent-glow)" />
+            <stop offset="88%" style="stop-color: var(--accent)" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="leftProfileGrad" x1="70" y1="30" x2="155" y2="125" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.15" />
-            <stop offset="45%" stop-color="#C084FC" />
-            <stop offset="100%" stop-color="#B5C680" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0.15" />
+            <stop offset="45%" style="stop-color: var(--sec-soft)" />
+            <stop offset="100%" style="stop-color: var(--accent)" />
         </linearGradient>
         <linearGradient id="rightProfileGrad" x1="190" y1="55" x2="275" y2="120" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FEF08A" />
-            <stop offset="55%" stop-color="#B5C680" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0.1" />
+            <stop offset="0%" style="stop-color: var(--accent-hi)" />
+            <stop offset="55%" style="stop-color: var(--accent)" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0.1" />
         </linearGradient>
         <linearGradient id="subWaveGrad" x1="40" y1="115" x2="285" y2="95" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-            <stop offset="35%" stop-color="#9333EA" stop-opacity="0.55" />
-            <stop offset="75%" stop-color="#B5C680" stop-opacity="0.5" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+            <stop offset="35%" style="stop-color: var(--sec)" stop-opacity="0.55" />
+            <stop offset="75%" style="stop-color: var(--accent)" stop-opacity="0.5" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
     </defs>
 
     <!-- Фоновое неоновое свечение -->
-    <ellipse cx="115" cy="92" rx="65" ry="42" fill="#7C3AED" fill-opacity="0.28" filter="url(#glowAmbient)" />
-    <ellipse cx="195" cy="110" rx="68" ry="36" fill="#B5C680" fill-opacity="0.22" filter="url(#glowAmbient)" />
+    <ellipse cx="115" cy="92" rx="65" ry="42" style="fill: var(--sec)" fill-opacity="0.28" filter="url(#glowAmbient)" />
+    <ellipse cx="195" cy="110" rx="68" ry="36" style="fill: var(--accent)" fill-opacity="0.22" filter="url(#glowAmbient)" />
 
     <!-- Вторичная полупрозрачная волна -->
     <path d="M22 118 C 68 86, 118 92, 156 116 C 188 136, 226 78, 296 92"
@@ -137,14 +137,14 @@ const EMPTY_WAVE_SVG = `
           stroke="url(#waveMainGrad)" stroke-width="4" stroke-linecap="round" filter="url(#glowStrong)" />
 
     <!-- Светящиеся частицы вокруг волны -->
-    <circle cx="48"  cy="84"  r="2"   fill="#FEF08A" opacity="0.85" />
-    <circle cx="84"  cy="118" r="2.5" fill="#C084FC" opacity="0.75" />
-    <circle cx="154" cy="36"  r="2.2" fill="#C084FC" opacity="0.7" />
-    <circle cx="186" cy="58"  r="1.8" fill="#D9F99D" opacity="0.8" />
-    <circle cx="168" cy="116" r="1.5" fill="#FEF08A" opacity="0.75" />
-    <circle cx="248" cy="52"  r="1.8" fill="#D9F99D" opacity="0.75" />
-    <circle cx="258" cy="114" r="2.4" fill="#A855F7" opacity="0.75" />
-    <circle cx="232" cy="136" r="1.4" fill="#FEF08A" opacity="0.6" />
+    <circle cx="48"  cy="84"  r="2"   style="fill: var(--accent-hi)" opacity="0.85" />
+    <circle cx="84"  cy="118" r="2.5" style="fill: var(--sec-soft)" opacity="0.75" />
+    <circle cx="154" cy="36"  r="2.2" style="fill: var(--sec-soft)" opacity="0.7" />
+    <circle cx="186" cy="58"  r="1.8" style="fill: var(--accent-glow)" opacity="0.8" />
+    <circle cx="168" cy="116" r="1.5" style="fill: var(--accent-hi)" opacity="0.75" />
+    <circle cx="248" cy="52"  r="1.8" style="fill: var(--accent-glow)" opacity="0.75" />
+    <circle cx="258" cy="114" r="2.4" style="fill: var(--sec-bright)" opacity="0.75" />
+    <circle cx="232" cy="136" r="1.4" style="fill: var(--accent-hi)" opacity="0.6" />
 </svg>`;
 
 const PIN_ICON_SVG = `
@@ -159,7 +159,7 @@ const GLOBE_PIN_SVG = `
     <ellipse cx="16" cy="19" rx="5.2" ry="11" stroke="currentColor" stroke-width="1.6" />
     <path d="M5.5 16h19M5.5 22h19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
     <path d="M25 6c-2.5 0-4.5 1.95-4.5 4.35 0 3.1 4.5 7.15 4.5 7.15s4.5-4.05 4.5-7.15C29.5 7.95 27.5 6 25 6z"
-          fill="var(--toast-svg-bg, #160B2A)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          style="fill: var(--toast-svg-bg, rgb(var(--bg-elev-rgb)))" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
     <circle cx="25" cy="10.3" r="1.4" fill="currentColor" />
 </svg>`;
 
@@ -211,43 +211,43 @@ const EMPTY_WAVES_SLOTS_SVG = `
             <feGaussianBlur stdDeviation="18" />
         </filter>
         <linearGradient id="wsSlotBorder" x1="68" y1="92" x2="232" y2="92" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#A855F7" />
-            <stop offset="50%" stop-color="#C084FC" />
-            <stop offset="100%" stop-color="#D9F99D" />
+            <stop offset="0%" style="stop-color: var(--sec-bright)" />
+            <stop offset="50%" style="stop-color: var(--sec-soft)" />
+            <stop offset="100%" style="stop-color: var(--accent-glow)" />
         </linearGradient>
         <linearGradient id="wsBarGrad" x1="80" y1="0" x2="175" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#9333EA" />
-            <stop offset="55%" stop-color="#C084FC" />
-            <stop offset="100%" stop-color="#D9F99D" />
+            <stop offset="0%" style="stop-color: var(--sec)" />
+            <stop offset="55%" style="stop-color: var(--sec-soft)" />
+            <stop offset="100%" style="stop-color: var(--accent-glow)" />
         </linearGradient>
         <linearGradient id="wsBarShort" x1="80" y1="0" x2="122" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#9333EA" />
-            <stop offset="100%" stop-color="#E9D5FF" />
+            <stop offset="0%" style="stop-color: var(--sec)" />
+            <stop offset="100%" style="stop-color: var(--sec-pale)" />
         </linearGradient>
         <linearGradient id="wsWaveGrad" x1="18" y1="96" x2="282" y2="96" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-            <stop offset="22%" stop-color="#A855F7" stop-opacity="0.9" />
-            <stop offset="52%" stop-color="#C084FC" stop-opacity="0.6" />
-            <stop offset="78%" stop-color="#D9F99D" stop-opacity="0.9" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+            <stop offset="22%" style="stop-color: var(--sec-bright)" stop-opacity="0.9" />
+            <stop offset="52%" style="stop-color: var(--sec-soft)" stop-opacity="0.6" />
+            <stop offset="78%" style="stop-color: var(--accent-glow)" stop-opacity="0.9" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="wsWaveDim" x1="20" y1="100" x2="280" y2="96" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
-            <stop offset="30%" stop-color="#9333EA" stop-opacity="0.34" />
-            <stop offset="70%" stop-color="#B5C680" stop-opacity="0.34" />
-            <stop offset="100%" stop-color="#B5C680" stop-opacity="0" />
+            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+            <stop offset="30%" style="stop-color: var(--sec)" stop-opacity="0.34" />
+            <stop offset="70%" style="stop-color: var(--accent)" stop-opacity="0.34" />
+            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="wsHeartGrad" x1="132" y1="78" x2="168" y2="112" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#E9D5FF" />
-            <stop offset="55%" stop-color="#F5D0FE" />
-            <stop offset="100%" stop-color="#D9F99D" />
+            <stop offset="0%" style="stop-color: var(--sec-pale)" />
+            <stop offset="55%" style="stop-color: var(--sec-soft)" />
+            <stop offset="100%" style="stop-color: var(--accent-glow)" />
         </linearGradient>
     </defs>
 
     <g transform="translate(0 2)">
         <!-- Фоновое неоновое свечение -->
-        <ellipse cx="118" cy="92" rx="64" ry="44" fill="#7C3AED" fill-opacity="0.26" filter="url(#wsSoft)" />
-        <ellipse cx="184" cy="96" rx="62" ry="42" fill="#B5C680" fill-opacity="0.2" filter="url(#wsSoft)" />
+        <ellipse cx="118" cy="92" rx="64" ry="44" style="fill: var(--sec)" fill-opacity="0.26" filter="url(#wsSoft)" />
+        <ellipse cx="184" cy="96" rx="62" ry="42" style="fill: var(--accent)" fill-opacity="0.2" filter="url(#wsSoft)" />
 
         <!-- Волны за слотами -->
         <path d="M18 98 C 52 124, 80 76, 122 96 C 166 116, 198 76, 232 104 C 254 120, 268 86, 286 96"
@@ -257,19 +257,19 @@ const EMPTY_WAVES_SLOTS_SVG = `
 
         <!-- Слот 1 (верхний) -->
         <rect x="68" y="34" width="164" height="28" rx="14"
-              fill="rgba(18, 10, 36, 0.56)" stroke="url(#wsSlotBorder)" stroke-width="1.7" stroke-dasharray="6 4.5" opacity="0.9" />
+              style="fill: rgba(var(--bg-elev-rgb), 0.56)" stroke="url(#wsSlotBorder)" stroke-width="1.7" stroke-dasharray="6 4.5" opacity="0.9" />
         <rect x="78" y="43" width="144" height="10" rx="5" fill="rgba(255, 255, 255, 0.08)" />
         <rect x="78" y="43" width="92" height="10" rx="5" fill="url(#wsBarGrad)" filter="url(#wsGlow)" />
 
         <!-- Слот 2 (средний с неоновым сердцем) -->
         <rect x="68" y="78" width="164" height="28" rx="14"
-              fill="rgba(18, 10, 36, 0.56)" stroke="url(#wsSlotBorder)" stroke-width="1.7" stroke-dasharray="6 4.5" opacity="0.9" />
+              style="fill: rgba(var(--bg-elev-rgb), 0.56)" stroke="url(#wsSlotBorder)" stroke-width="1.7" stroke-dasharray="6 4.5" opacity="0.9" />
         <rect x="78" y="87" width="144" height="10" rx="5" fill="rgba(255, 255, 255, 0.08)" />
         <rect x="78" y="87" width="40" height="10" rx="5" fill="url(#wsBarShort)" filter="url(#wsGlow)" />
 
         <!-- Слот 3 (нижний) -->
         <rect x="68" y="122" width="164" height="28" rx="14"
-              fill="rgba(18, 10, 36, 0.56)" stroke="url(#wsSlotBorder)" stroke-width="1.7" stroke-dasharray="6 4.5" opacity="0.9" />
+              style="fill: rgba(var(--bg-elev-rgb), 0.56)" stroke="url(#wsSlotBorder)" stroke-width="1.7" stroke-dasharray="6 4.5" opacity="0.9" />
         <rect x="78" y="131" width="144" height="10" rx="5" fill="rgba(255, 255, 255, 0.08)" />
         <rect x="78" y="131" width="92" height="10" rx="5" fill="url(#wsBarGrad)" filter="url(#wsGlow)" />
 
@@ -281,15 +281,15 @@ const EMPTY_WAVES_SLOTS_SVG = `
                  C 152.2 77.2, 155.6 75, 159.6 75
                  C 165.2 75, 170 79.2, 170 85.2
                  C 170 97.5, 150 109.5, 150 109.5 Z"
-              fill="rgba(18, 10, 36, 0.78)" stroke="url(#wsHeartGrad)" stroke-width="2.6" stroke-linejoin="round" filter="url(#wsGlow)" />
+              style="fill: rgba(var(--bg-elev-rgb), 0.78)" stroke="url(#wsHeartGrad)" stroke-width="2.6" stroke-linejoin="round" filter="url(#wsGlow)" />
 
         <!-- Звёздочки и искры -->
-        <path d="M52 122 L54 127.5 L59.5 129.5 L54 131.5 L52 137 L50 131.5 L44.5 129.5 L50 127.5 Z" fill="#A855F7" opacity="0.9" filter="url(#wsGlow)" />
-        <path d="M248 58 L249.6 62.2 L253.8 63.8 L249.6 65.4 L248 69.6 L246.4 65.4 L242.2 63.8 L246.4 62.2 Z" fill="#D9F99D" opacity="0.88" filter="url(#wsGlow)" />
-        <circle cx="58"  cy="50"  r="2"   fill="#C084FC" opacity="0.72" />
-        <circle cx="38"  cy="82"  r="1.4" fill="#E9D5FF" opacity="0.52" />
-        <circle cx="246" cy="134" r="2"   fill="#D9F99D" opacity="0.78" />
-        <circle cx="212" cy="24"  r="1.4" fill="#B5C680" opacity="0.55" />
+        <path d="M52 122 L54 127.5 L59.5 129.5 L54 131.5 L52 137 L50 131.5 L44.5 129.5 L50 127.5 Z" style="fill: var(--sec-bright)" opacity="0.9" filter="url(#wsGlow)" />
+        <path d="M248 58 L249.6 62.2 L253.8 63.8 L249.6 65.4 L248 69.6 L246.4 65.4 L242.2 63.8 L246.4 62.2 Z" style="fill: var(--accent-glow)" opacity="0.88" filter="url(#wsGlow)" />
+        <circle cx="58"  cy="50"  r="2"   style="fill: var(--sec-soft)" opacity="0.72" />
+        <circle cx="38"  cy="82"  r="1.4" style="fill: var(--sec-pale)" opacity="0.52" />
+        <circle cx="246" cy="134" r="2"   style="fill: var(--accent-glow)" opacity="0.78" />
+        <circle cx="212" cy="24"  r="1.4" style="fill: var(--accent)" opacity="0.55" />
     </g>
 </svg>`;
 
@@ -891,7 +891,7 @@ const Feed = (() => {
             const progress = Math.min(1, Math.abs(dy) / 220);
             const scale = Math.max(0.76, 1 - progress * 0.22);
             img.style.transform = `translate3d(0, ${dy}px, 0) scale(${scale})`;
-            viewer.style.background = `rgba(8, 4, 18, ${(0.94 * (1 - progress * 0.72)).toFixed(2)})`;
+            viewer.style.background = `rgba(var(--bg-deep-rgb), ${(0.94 * (1 - progress * 0.72)).toFixed(2)})`;
         });
 
         function onEnd(e) {
@@ -1361,7 +1361,7 @@ const Feed = (() => {
                     badgeLike.classList.toggle('is-ready', isReady);
                 }
                 if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
-                card.style.boxShadow = `0 0 0 1.5px rgba(181, 198, 128, ${(eased * 0.72).toFixed(2)}), 0 18px 42px rgba(0,0,0,0.48), 0 0 36px rgba(181, 198, 128, ${(eased * 0.24).toFixed(2)})`;
+                card.style.boxShadow = `0 0 0 1.5px rgba(var(--accent-rgb), ${(eased * 0.72).toFixed(2)}), 0 18px 42px rgba(0,0,0,0.48), 0 0 36px rgba(var(--accent-rgb), ${(eased * 0.24).toFixed(2)})`;
             } else {
                 if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
                 else if (!isReady && readyDir === 'left') readyDir = null;
@@ -1952,7 +1952,16 @@ const Feed = (() => {
     function spawnMatchConfetti(container) {
         if (!container) return;
         container.innerHTML = '';
-        const palette = ['#B5C680', '#D9F99D', '#A78BFA', '#C4B5FD', '#F3E8FF', '#FFFFFF'];
+        const cs = getComputedStyle(document.documentElement);
+        const pick = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+        const palette = [
+            pick('--accent', '#B5C680'),
+            pick('--accent-glow', '#D9F99D'),
+            pick('--sec-bright', '#A855F7'),
+            pick('--sec-soft', '#C4B5FD'),
+            pick('--sec-pale', '#E9D5FF'),
+            '#FFFFFF'
+        ];
         const count = 18;
         for (let i = 0; i < count; i++) {
             const dot = el('span', 'match-dot');
@@ -2838,7 +2847,7 @@ const Feed = (() => {
         }, 30000);
     }
     init();
-    return { open, openWaves, toast, hideToast, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard };
+    return { open, openWaves, toast, hideToast, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её
