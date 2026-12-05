@@ -654,7 +654,11 @@ const Nav = (() => {
 
     async function onUnblockUser(b) {
         TG.tap();
-        if (!(await ask(`Разблокировать ${b.name || 'пользователя'}?`))) return;
+        if (!(await ask({
+            title: 'Разблокировать пользователя?',
+            text: `${b.name || 'Пользователь'} снова сможет появляться в вашей ленте.`,
+            okText: 'Разблокировать'
+        }))) return;
         try {
             if (dbOn() && typeof Supa.unblockUser === 'function') {
                 await Supa.unblockUser(b.id).catch((e) => console.error('Unblock error:', e));
@@ -687,10 +691,19 @@ const Nav = (() => {
 
     async function onDeleteAccount() {
         TG.tap();
-        if (!(await ask('Вы уверены, что хотите удалить анкету? Все активные волны, лайки, уведомления и фото будут удалены навсегда.'))) return;
-        if (!(await ask('Подтвердите окончательное удаление профиля Wave. Это действие нельзя отменить.'))) return;
+        const ok = await ask({
+            title: 'Удалить анкету навсегда?',
+            text: 'Профиль, фото, активные волны, лайки и уведомления будут удалены без возможности восстановления.',
+            okText: 'Удалить навсегда',
+            danger: true
+        });
+        if (!ok) return;
         const btn = $('setDeleteAccountBtn');
-        if (btn) btn.disabled = true;
+        const prevLabel = btn ? btn.textContent : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Удаляем анкету…';
+        }
         try {
             if (dbOn() && typeof Supa.deleteAccount === 'function') {
                 await Supa.deleteAccount(profile.photo_path);
@@ -701,13 +714,18 @@ const Nav = (() => {
             if (typeof Feed !== 'undefined' && Feed.resetSession) Feed.resetSession();
             if (typeof resetLocalAccount === 'function') resetLocalAccount();
             TG.ok();
-            if (typeof Feed !== 'undefined') Feed.toast('Ваша анкета удалена', 4000);
+            if (typeof Feed !== 'undefined') Feed.toast('Ваша анкета удалена', { type: 'ok', ms: 4000 });
         } catch (e) {
             console.error('Delete account error:', e);
             TG.fail();
-            if (typeof Feed !== 'undefined') Feed.toast('Не удалось удалить анкету' + (DEBUG ? ' (' + e.message + ')' : ''));
+            const raw = (e && e.message) ? String(e.message).replace(/^db\s+\d+:\s*/i, '').trim() : '';
+            const detail = raw ? ': ' + raw.slice(0, 120) : '';
+            if (typeof Feed !== 'undefined') Feed.toast('Не удалось удалить анкету' + detail, { type: 'error', ms: 5500 });
         } finally {
-            if (btn) btn.disabled = false;
+            if (btn) {
+                btn.disabled = false;
+                if (prevLabel) btn.textContent = prevLabel;
+            }
         }
     }
 
@@ -854,11 +872,11 @@ const Nav = (() => {
         return d.getDate() + ' ' + months[d.getMonth()];
     }
 
-    function ask(msg) {
-        return new Promise((res) => {
-            try { if (tg && tg.showConfirm) return tg.showConfirm(msg, (ok) => res(!!ok)); } catch (e) {}
-            res(window.confirm(msg));
-        });
+    function ask(opts) {
+        if (typeof Feed !== 'undefined' && typeof Feed.confirm === 'function') {
+            return Feed.confirm(opts);
+        }
+        return Promise.resolve(true);
     }
 
     async function onClearEvents() {

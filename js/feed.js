@@ -2253,7 +2253,12 @@ const Feed = (() => {
     async function blockPerson(r, fromWaves) {
         if (!r || st.busy) return;
         TG.tap();
-        const ok = await ask(`Заблокировать ${r.name}? Вы больше не увидите друг друга в ленте и волнах.`);
+        const ok = await ask({
+            title: 'Добавить в чёрный список?',
+            text: `Вы и ${r.name || 'пользователь'} больше не увидите друг друга в ленте и волнах.`,
+            okText: 'Заблокировать',
+            danger: true
+        });
         if (!ok) return;
         st.busy = true;
         try {
@@ -2509,11 +2514,42 @@ const Feed = (() => {
         btns.append(ok, no); body.appendChild(btns);
         return card;
     }
-    function ask(msg) {
-        return new Promise((res) => {
-            try { if (tg && tg.showConfirm) return tg.showConfirm(msg, (ok) => res(!!ok)); } catch (e) {}
-            res(window.confirm(msg));
-        });
+    let confirmResolver = null;
+    function resolveConfirm(ok) {
+        const sh = $('confirmSheet');
+        if (sh) {
+            resetSheetState(sh);
+            sh.hidden = true;
+        }
+        const fn = confirmResolver;
+        confirmResolver = null;
+        if (fn) fn(!!ok);
+    }
+    function openConfirmSheet(opts) {
+        const cfg = typeof opts === 'string' ? { text: opts } : (opts || {});
+        const sh = $('confirmSheet');
+        const box = $('confirmSheetBox');
+        const titleEl = $('confirmTitle');
+        const textEl = $('confirmText');
+        const okBtn = $('confirmOkBtn');
+        const cancelBtn = $('confirmCancelBtn');
+        if (!sh || !okBtn || !cancelBtn) return Promise.resolve(true);
+        if (confirmResolver) resolveConfirm(false);
+        hideToast();
+        const isDanger = !!cfg.danger;
+        if (box) box.classList.toggle('is-danger', isDanger);
+        if (titleEl) titleEl.textContent = cfg.title || 'Подтверждение';
+        if (textEl) textEl.textContent = cfg.text || '';
+        okBtn.textContent = cfg.okText || 'Подтвердить';
+        okBtn.classList.toggle('danger', isDanger);
+        okBtn.classList.toggle('ok', !isDanger);
+        cancelBtn.textContent = cfg.cancelText || 'Отмена';
+        resetSheetState(sh);
+        sh.hidden = false;
+        return new Promise((res) => { confirmResolver = res; });
+    }
+    function ask(opts) {
+        return openConfirmSheet(opts);
     }
     function activeCard(r) {
         const { card, body } = personCard(r);
@@ -2618,7 +2654,12 @@ const Feed = (() => {
         refreshStatus(true);
     }
     async function endWave(r) {
-        if (!(await ask(`Завершить волну с ${r.name}? Слот освободится у вас обоих, вернуть волну будет нельзя.`))) return;
+        if (!(await ask({
+            title: 'Завершить волну?',
+            text: `Волна с ${r.name || 'пользователем'} завершится, слот освободится у вас обоих. Вернуть её будет нельзя.`,
+            okText: 'Завершить волну',
+            danger: true
+        }))) return;
         try {
             const res = await Supa.rpc('end_wave', { p_other: r.id });
             toast(res.result === 'ended' ? 'Волна завершена · слот свободен' : 'Эта волна уже завершена', {
@@ -2633,9 +2674,11 @@ const Feed = (() => {
     // Один раз предлагаем разрешить боту писать — иначе push-уведомления не дойдут
     function askNotifyPermission() {
         const u = TG.user();
-        if (!tg || !tg.requestWriteAccess || !tg.showConfirm || !u || u.allows_write_to_pm) return;
+        if (!dbOn() || !tg || !tg.requestWriteAccess || !tg.showConfirm || !(tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) || !u || u.allows_write_to_pm) return;
         try { if (localStorage.getItem('wave_wa')) return; localStorage.setItem('wave_wa', '1'); } catch (e) { return; }
-        setTimeout(() => tg.showConfirm('Присылать уведомления о лайках и волнах в Telegram?', (ok) => { if (ok) tg.requestWriteAccess(() => {}); }), 1800);
+        setTimeout(() => {
+            try { tg.showConfirm('Присылать уведомления о лайках и волнах в Telegram?', (ok) => { if (ok) tg.requestWriteAccess(() => {}); }); } catch (e) {}
+        }, 1800);
     }
 
     /* ---------- уведомления в реальном времени ---------- */
@@ -2719,6 +2762,7 @@ const Feed = (() => {
         if (!st.cur && !st.queue.length) { st.exhausted = false; loadQueue(); } else renderDeck();
     }
     function resetSession() {
+        if (confirmResolver) resolveConfirm(false);
         closeFeedOnboard(true);
         hideToast();
         stopRealtime();
@@ -2788,6 +2832,17 @@ const Feed = (() => {
             $('reportSheet').addEventListener('click', (e) => { if (e.target === $('reportSheet') && !$('reportSheet').classList.contains('is-closing')) closeReportSheet(); });
             initSheetSwipe($('reportSheet'), closeReportSheet);
         }
+        if ($('confirmOkBtn')) $('confirmOkBtn').addEventListener('click', () => { TG.tap(); resolveConfirm(true); });
+        if ($('confirmCancelBtn')) $('confirmCancelBtn').addEventListener('click', () => { TG.pick(); resolveConfirm(false); });
+        if ($('confirmSheet')) {
+            $('confirmSheet').addEventListener('click', (e) => {
+                if (e.target === $('confirmSheet') && !$('confirmSheet').classList.contains('is-closing')) {
+                    TG.pick();
+                    resolveConfirm(false);
+                }
+            });
+            initSheetSwipe($('confirmSheet'), () => resolveConfirm(false));
+        }
         if ($('matchWriteBtn')) $('matchWriteBtn').addEventListener('click', onMatchWriteClick);
         if ($('matchCloseBtn')) $('matchCloseBtn').addEventListener('click', () => { TG.tap(); closeMatchOverlay(); });
         if ($('matchBackdrop')) $('matchBackdrop').addEventListener('click', () => closeMatchOverlay());
@@ -2797,6 +2852,10 @@ const Feed = (() => {
                 if (e.target === $('photoViewer') || e.target === $('photoViewerStage')) closePhotoViewer();
             });
             document.addEventListener('keydown', (e) => {
+                if ($('confirmSheet') && !$('confirmSheet').hidden) {
+                    if (e.key === 'Escape') resolveConfirm(false);
+                    return;
+                }
                 if (matchActive) {
                     if (e.key === 'Escape') closeMatchOverlay();
                     return;
@@ -2847,7 +2906,7 @@ const Feed = (() => {
         }, 30000);
     }
     init();
-    return { open, openWaves, toast, hideToast, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState };
+    return { open, openWaves, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

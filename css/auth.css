@@ -4876,3 +4876,56 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     color: var(--l-btn-ink);
     box-shadow: 0 6px 18px rgba(var(--l-accent-rgb), 0.22);
 }
+
+/* Шторка подтверждения действий (#confirmSheet) */
+.confirm-sheet-box {
+    gap: 12px;
+}
+
+.confirm-sheet-box h3 {
+    font-size: 18.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #ffffff;
+    text-wrap: balance;
+}
+
+.confirm-sheet-box.is-danger h3 {
+    color: #ff8585;
+}
+
+.confirm-sheet-sub {
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: -2px;
+    margin-bottom: 4px;
+}
+
+.confirm-sheet-box .w-btn.danger.report-submit-btn {
+    background: rgba(255, 107, 107, 0.16);
+    border-color: rgba(255, 107, 107, 0.34);
+    color: #ff8585;
+}
+
+.confirm-sheet-box .w-btn.danger.report-submit-btn:active {
+    background: rgba(255, 107, 107, 0.24);
+}
+
+[data-theme="light"] .confirm-sheet-box h3 {
+    color: var(--l-ink);
+}
+
+[data-theme="light"] .confirm-sheet-box.is-danger h3 {
+    color: #DC2626;
+}
+
+[data-theme="light"] .confirm-sheet-sub {
+    color: var(--l-muted);
+}
+
+[data-theme="light"] .confirm-sheet-box .w-btn.danger.report-submit-btn {
+    background: rgba(220, 38, 38, 0.1);
+    border-color: rgba(220, 38, 38, 0.28);
+    color: #DC2626;
+}

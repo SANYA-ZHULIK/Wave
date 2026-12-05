@@ -329,12 +329,22 @@ const Supa = (() => {
             // Сначала удаляем профиль и связанные записи в БД, чтобы при сбое не оставить живой профиль без фото
             try {
                 await this.rpc('delete_my_account');
-            } catch (e) {
-                // Фолбэк, если RPC ещё не создана
-                await rest(`profiles?tg_id=eq.${tgId}`, {
+            } catch (rpcErr) {
+                const msg = (rpcErr && rpcErr.message) ? String(rpcErr.message) : '';
+                const isMissingRpc = /^db\s+404\b/i.test(msg) || msg.includes('PGRST202');
+                if (!isMissingRpc) throw rpcErr;
+                // Фолбэк только если RPC delete_my_account вообще отсутствует в БД
+                const delRes = await rest(`profiles?tg_id=eq.${tgId}`, {
                     method: 'DELETE',
-                    headers: { Prefer: 'return=minimal' }
+                    headers: { Prefer: 'return=representation' }
                 });
+                const deletedRows = await delRes.json().catch(() => []);
+                if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+                    const stillExists = await this.loadProfile().catch(() => null);
+                    if (stillExists) {
+                        throw new Error('в БД не настроена функция delete_my_account');
+                    }
+                }
             }
             // После успешного удаления в БД подчищаем аватар (и legacy avatar.jpg) в приватном хранилище
             const toRemove = new Set();

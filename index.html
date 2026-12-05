@@ -107,7 +107,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=80"
+        href="css/auth.css?v=81"
     >
 
 </head>
@@ -1133,6 +1133,16 @@
         </div>
     </div>
 
+    <div class="sheet sheet-global" id="confirmSheet" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+        <div class="sheet-box confirm-sheet-box" id="confirmSheetBox">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <h3 id="confirmTitle">Подтверждение</h3>
+            <p class="report-sub confirm-sheet-sub" id="confirmText"></p>
+            <button type="button" class="w-btn ok report-submit-btn" id="confirmOkBtn">Подтвердить</button>
+            <button type="button" class="person-menu-cancel" id="confirmCancelBtn">Отмена</button>
+        </div>
+    </div>
+
     <div class="sheet sheet-global" id="themeSheet" hidden role="dialog" aria-modal="true" aria-label="Оформление приложения">
         <div class="sheet-box theme-sheet-box">
             <div class="sheet-handle" aria-hidden="true"></div>
@@ -1286,13 +1296,13 @@
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
-    <script src="js/supabase.js?v=68"></script>
+    <script src="js/supabase.js?v=69"></script>
 
     <script src="js/landing.js?v=69"></script>
 
-    <script src="js/feed.js?v=82"></script>
+    <script src="js/feed.js?v=83"></script>
 
-    <script src="js/nav.js?v=80"></script>
+    <script src="js/nav.js?v=81"></script>
 
 
     <script>
