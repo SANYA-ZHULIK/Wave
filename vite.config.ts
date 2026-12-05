@@ -21,10 +21,12 @@ function copyClassicJs(): Plugin {
       });
     },
     closeBundle() {
-      const srcDir = path.resolve(__dirname, 'js');
-      const outDir = path.resolve(__dirname, 'dist', 'js');
-      if (fs.existsSync(srcDir)) {
-        fs.cpSync(srcDir, outDir, { recursive: true });
+      for (const dir of ['js', 'images']) {
+        const srcDir = path.resolve(__dirname, dir);
+        const outDir = path.resolve(__dirname, 'dist', dir);
+        if (fs.existsSync(srcDir)) {
+          fs.cpSync(srcDir, outDir, { recursive: true });
+        }
       }
     },
   };

@@ -4929,3 +4929,294 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     border-color: rgba(220, 38, 38, 0.28);
     color: #DC2626;
 }
+
+/* Подсказка под превью фото в анкете */
+.photo-pick-hint {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: center;
+    margin-top: -8px;
+}
+
+[data-theme="light"] .photo-pick-hint {
+    color: var(--l-muted);
+}
+
+/* =========================================
+   РУЧНОЕ КАДРИРОВАНИЕ ФОТО 4:5 (#photoCropModal)
+========================================= */
+.crop-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 320;
+    background: rgb(var(--bg-deep-rgb));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(12px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));
+    overscroll-behavior: none;
+    touch-action: none;
+    animation: emptyFadeIn 0.2s ease;
+}
+
+.crop-head {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+}
+
+.crop-head-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.crop-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.crop-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.56);
+}
+
+.crop-top-btn {
+    min-width: 68px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.14s ease, background 0.18s ease;
+}
+
+.crop-top-btn.is-muted {
+    color: var(--accent);
+}
+
+.crop-top-btn:active {
+    transform: scale(0.96);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.crop-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 6px;
+    overflow: hidden;
+}
+
+.crop-frame {
+    position: relative;
+    width: min(100%, 312px, calc((100dvh - 250px - var(--safe-top) - var(--safe-bottom)) * 0.8));
+    aspect-ratio: 4 / 5;
+    border-radius: 26px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.82);
+    box-shadow:
+        0 0 0 999vmax rgba(0, 0, 0, 0.58),
+        0 18px 46px rgba(0, 0, 0, 0.55);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.crop-frame.is-interacting {
+    cursor: grabbing;
+    border-color: var(--accent);
+}
+
+.crop-img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    max-width: none;
+    transform-origin: center center;
+    will-change: transform;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.crop-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.24;
+    transition: opacity 0.18s ease;
+}
+
+.crop-frame.is-interacting .crop-grid {
+    opacity: 0.68;
+}
+
+.crop-grid-v,
+.crop-grid-h {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+}
+
+.crop-grid-v {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+}
+.crop-grid-v.v1 { left: 33.333%; }
+.crop-grid-v.v2 { left: 66.666%; }
+
+.crop-grid-h {
+    left: 0;
+    right: 0;
+    height: 1px;
+}
+.crop-grid-h.h1 { top: 33.333%; }
+.crop-grid-h.h2 { top: 66.666%; }
+
+.crop-controls {
+    position: relative;
+    z-index: 5;
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.crop-zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.crop-zoom-btn {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.18s ease;
+}
+
+.crop-zoom-btn:active {
+    transform: scale(0.94);
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.crop-zoom-range {
+    flex: 1;
+    height: 6px;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    outline: none;
+    touch-action: pan-x;
+}
+
+.crop-zoom-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+}
+
+.crop-zoom-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+}
+
+.crop-apply-btn {
+    margin-top: 0;
+}
+
+[data-theme="light"] .crop-modal {
+    background: var(--l-bg);
+}
+
+[data-theme="light"] .crop-title {
+    color: var(--l-ink);
+}
+
+[data-theme="light"] .crop-sub {
+    color: var(--l-muted);
+}
+
+[data-theme="light"] .crop-top-btn {
+    background: #FFFFFF;
+    border-color: rgba(var(--l-ink-rgb), 0.12);
+    color: var(--l-ink-2);
+}
+
+[data-theme="light"] .crop-top-btn.is-muted {
+    color: var(--l-accent-deep);
+}
+
+[data-theme="light"] .crop-frame {
+    box-shadow:
+        0 0 0 999vmax rgba(var(--l-bg-rgb), 0.78),
+        0 18px 40px rgba(var(--l-ink-rgb), 0.22);
+    border-color: #FFFFFF;
+}
+
+[data-theme="light"] .crop-frame.is-interacting {
+    border-color: var(--l-accent-border);
+}
+
+[data-theme="light"] .crop-zoom-btn {
+    background: #FFFFFF;
+    border-color: rgba(var(--l-ink-rgb), 0.12);
+    color: var(--l-ink);
+}
+
+[data-theme="light"] .crop-zoom-range {
+    background: rgba(var(--l-ink-rgb), 0.16);
+}
+
+[data-theme="light"] .crop-zoom-range::-webkit-slider-thumb {
+    background: var(--l-accent-border);
+}
+
+[data-theme="light"] .crop-zoom-range::-moz-range-thumb {
+    background: var(--l-accent-border);
+}

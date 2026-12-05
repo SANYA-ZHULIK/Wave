@@ -360,55 +360,322 @@ function submitIntents() {
     TG.tap(); show(6);
 }
 
-/* ---------- 6. фото ---------- */
+/* ---------- 6. фото и ручное кадрирование 4:5 ---------- */
 // Фото обрезается под вертикальную карточку 4:5 — именно так оно показывается в ленте.
 // Маленькие фото не увеличиваем, большие уменьшаем до 820 px по ширине и сжимаем до ~100–170 КБ (баланс чёткости и трафика).
 const PHOTO_W = 820, PHOTO_MIN_W = 400, PHOTO_RATIO = 4 / 5, PHOTO_MAX_BYTES = 1.7e5;
-function portraitCrop(w, h) {
-    let cw, ch, sx = 0, sy = 0;
-    if (w / h > PHOTO_RATIO) { ch = h; cw = h * PHOTO_RATIO; sx = (w - cw) / 2; }   // широкое — режем с боков по центру
-    else { cw = w; ch = w / PHOTO_RATIO; sy = (h - ch) * 0.35; }                     // высокое — лицо обычно выше центра
-    const outW = Math.round(Math.min(PHOTO_W, cw));
-    return { sx, sy, cw, ch, outW, outH: Math.round(outW / PHOTO_RATIO) };
+
+const cropState = {
+    active: false,
+    natW: 0,
+    natH: 0,
+    frameW: 260,
+    frameH: 325,
+    baseScale: 1,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    previewUrl: '',
+    resolve: null,
+    pointers: new Map(),
+    pinchDist: 0,
+    pinchZoom: 1,
+    pinchMidX: 0,
+    pinchMidY: 0,
+    lastX: 0,
+    lastY: 0
+};
+
+function measureCropFrame() {
+    const frame = $('cropFrame');
+    const img = $('cropImg');
+    if (!frame || !img || !cropState.natW || !cropState.natH) return;
+    const rect = frame.getBoundingClientRect();
+    cropState.frameW = Math.max(160, rect.width || 260);
+    cropState.frameH = Math.max(200, rect.height || cropState.frameW / PHOTO_RATIO);
+    cropState.baseScale = Math.max(cropState.frameW / cropState.natW, cropState.frameH / cropState.natH);
+    img.style.width = (cropState.natW * cropState.baseScale).toFixed(2) + 'px';
+    img.style.height = (cropState.natH * cropState.baseScale).toFixed(2) + 'px';
 }
-async function toPortraitJpeg(file) {
-    let img, objUrl;
-    try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-    catch (e) {
-        img = await new Promise((res, rej) => {
-            const i = new Image(); i.onload = () => res(i); i.onerror = rej;
-            objUrl = URL.createObjectURL(file); i.src = objUrl;
-        });
+
+function clampCropState() {
+    const scaledW = cropState.natW * cropState.baseScale * cropState.zoom;
+    const scaledH = cropState.natH * cropState.baseScale * cropState.zoom;
+    const maxX = Math.max(0, (scaledW - cropState.frameW) / 2);
+    const maxY = Math.max(0, (scaledH - cropState.frameH) / 2);
+    cropState.panX = Math.min(maxX, Math.max(-maxX, cropState.panX));
+    cropState.panY = Math.min(maxY, Math.max(-maxY, cropState.panY));
+}
+
+function renderCropState() {
+    const img = $('cropImg');
+    if (!img) return;
+    clampCropState();
+    img.style.transform = `translate3d(calc(-50% + ${cropState.panX.toFixed(2)}px), calc(-50% + ${cropState.panY.toFixed(2)}px), 0) scale(${cropState.zoom.toFixed(4)})`;
+    const range = $('cropZoomRange');
+    if (range) range.value = String(cropState.zoom);
+}
+
+function resetCropView() {
+    cropState.zoom = 1;
+    cropState.panX = 0;
+    const scaledH = cropState.natH * cropState.baseScale;
+    const maxY = Math.max(0, (scaledH - cropState.frameH) / 2);
+    // Слегка приподнимаем кадр на вертикальных снимках, чтобы лицо сразу попадало выше центра
+    cropState.panY = cropState.natW / cropState.natH < PHOTO_RATIO ? maxY * 0.3 : 0;
+    renderCropState();
+}
+
+function setCropZoom(nextZoom, anchorX = 0, anchorY = 0) {
+    const clamped = Math.min(3, Math.max(1, nextZoom));
+    const ratio = clamped / (cropState.zoom || 1);
+    cropState.panX = anchorX - (anchorX - cropState.panX) * ratio;
+    cropState.panY = anchorY - (anchorY - cropState.panY) * ratio;
+    cropState.zoom = clamped;
+    renderCropState();
+}
+
+function closeCropModal(resultUrl = null) {
+    const modal = $('photoCropModal');
+    const frame = $('cropFrame');
+    const img = $('cropImg');
+    cropState.active = false;
+    cropState.pointers.clear();
+    if (frame) frame.classList.remove('is-interacting');
+    if (modal) modal.hidden = true;
+    if (img) img.removeAttribute('src');
+    if (cropState.previewUrl) {
+        URL.revokeObjectURL(cropState.previewUrl);
+        cropState.previewUrl = '';
     }
-    const { sx, sy, cw, ch, outW, outH } = portraitCrop(img.width, img.height);
-    if (cw < PHOTO_MIN_W) {
-        if (img && typeof img.close === 'function') img.close();
-        if (objUrl) URL.revokeObjectURL(objUrl);
+    applyBack();
+    const done = cropState.resolve;
+    cropState.resolve = null;
+    if (done) done(resultUrl);
+}
+
+function confirmCropModal() {
+    if (!cropState.active) return;
+    const img = $('cropImg');
+    if (!img || !cropState.natW || !cropState.natH) {
+        closeCropModal(null);
+        return;
+    }
+    TG.tap();
+    const totalScale = cropState.baseScale * cropState.zoom;
+    const sw = Math.min(cropState.natW, cropState.frameW / totalScale);
+    const sh = Math.min(cropState.natH, cropState.frameH / totalScale);
+    const cx = cropState.natW / 2 - cropState.panX / totalScale;
+    const cy = cropState.natH / 2 - cropState.panY / totalScale;
+    const sx = Math.max(0, Math.min(cropState.natW - sw, cx - sw / 2));
+    const sy = Math.max(0, Math.min(cropState.natH - sh, cy - sh / 2));
+
+    const outW = Math.round(Math.min(PHOTO_W, sw));
+    const outH = Math.round(outW / PHOTO_RATIO);
+    const c = document.createElement('canvas');
+    c.width = outW;
+    c.height = outH;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+
+    let q = 0.82, url;
+    do {
+        url = c.toDataURL('image/jpeg', q);
+        q -= 0.05;
+    } while (url.length * 0.75 > PHOTO_MAX_BYTES && q >= 0.68);
+    closeCropModal(url);
+}
+
+async function cropPhotoInteractive(file) {
+    const modal = $('photoCropModal');
+    const img = $('cropImg');
+    if (!modal || !img) throw new Error('crop-unavailable');
+    if (cropState.active) closeCropModal(null);
+
+    const previewUrl = URL.createObjectURL(file);
+    try {
+        await new Promise((res, rej) => {
+            img.onload = () => res();
+            img.onerror = () => rej(new Error('decode'));
+            img.src = previewUrl;
+        });
+    } catch (err) {
+        URL.revokeObjectURL(previewUrl);
+        throw err;
+    }
+
+    const natW = img.naturalWidth || img.width;
+    const natH = img.naturalHeight || img.height;
+    if (Math.min(natW, natH * PHOTO_RATIO) < PHOTO_MIN_W) {
+        img.removeAttribute('src');
+        URL.revokeObjectURL(previewUrl);
         throw new Error('small');
     }
-    const c = document.createElement('canvas');
-    c.width = outW; c.height = outH;
-    const g = c.getContext('2d');
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(img, sx, sy, cw, ch, 0, 0, outW, outH);
-    if (img && typeof img.close === 'function') img.close();
-    if (objUrl) URL.revokeObjectURL(objUrl);
-    let q = 0.82, url;
-    do { url = c.toDataURL('image/jpeg', q); q -= 0.05; } while (url.length * 0.75 > PHOTO_MAX_BYTES && q >= 0.68);
-    return url;
+
+    cropState.active = true;
+    cropState.natW = natW;
+    cropState.natH = natH;
+    cropState.previewUrl = previewUrl;
+    cropState.pointers.clear();
+
+    modal.hidden = false;
+    await new Promise((r) => requestAnimationFrame(r));
+    measureCropFrame();
+    resetCropView();
+    TG.back(() => { TG.pick(); closeCropModal(null); });
+
+    return new Promise((res) => {
+        cropState.resolve = res;
+    });
 }
+
+function initPhotoCropper() {
+    const frame = $('cropFrame');
+    const range = $('cropZoomRange');
+    if (!frame) return;
+
+    const getTwoPoints = () => {
+        const pts = [...cropState.pointers.values()];
+        const rect = frame.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+        const midX = (pts[0].x + pts[1].x) / 2 - cx;
+        const midY = (pts[0].y + pts[1].y) / 2 - cy;
+        return { dist, midX, midY };
+    };
+
+    frame.addEventListener('pointerdown', (e) => {
+        if (!cropState.active) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+        cropState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        frame.classList.add('is-interacting');
+        if (cropState.pointers.size === 1) {
+            cropState.lastX = e.clientX;
+            cropState.lastY = e.clientY;
+        } else if (cropState.pointers.size === 2) {
+            const p = getTwoPoints();
+            cropState.pinchDist = p.dist;
+            cropState.pinchZoom = cropState.zoom;
+            cropState.pinchMidX = p.midX;
+            cropState.pinchMidY = p.midY;
+        }
+    });
+
+    frame.addEventListener('pointermove', (e) => {
+        if (!cropState.active || !cropState.pointers.has(e.pointerId)) return;
+        e.preventDefault();
+        cropState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (cropState.pointers.size === 1) {
+            cropState.panX += e.clientX - cropState.lastX;
+            cropState.panY += e.clientY - cropState.lastY;
+            cropState.lastX = e.clientX;
+            cropState.lastY = e.clientY;
+            renderCropState();
+        } else if (cropState.pointers.size >= 2) {
+            const p = getTwoPoints();
+            const nextZoom = Math.min(3, Math.max(1, cropState.pinchZoom * (p.dist / cropState.pinchDist)));
+            const ratio = nextZoom / (cropState.zoom || 1);
+            cropState.panX = p.midX - (cropState.pinchMidX - cropState.panX) * ratio;
+            cropState.panY = p.midY - (cropState.pinchMidY - cropState.panY) * ratio;
+            cropState.zoom = nextZoom;
+            cropState.pinchMidX = p.midX;
+            cropState.pinchMidY = p.midY;
+            renderCropState();
+        }
+    });
+
+    const onPointerEnd = (e) => {
+        if (!cropState.pointers.has(e.pointerId)) return;
+        cropState.pointers.delete(e.pointerId);
+        try { frame.releasePointerCapture(e.pointerId); } catch (err) {}
+        if (cropState.pointers.size === 1) {
+            const rem = [...cropState.pointers.values()][0];
+            cropState.lastX = rem.x;
+            cropState.lastY = rem.y;
+        } else if (cropState.pointers.size === 0) {
+            frame.classList.remove('is-interacting');
+        }
+    };
+    frame.addEventListener('pointerup', onPointerEnd);
+    frame.addEventListener('pointercancel', onPointerEnd);
+
+    frame.addEventListener('wheel', (e) => {
+        if (!cropState.active) return;
+        e.preventDefault();
+        const rect = frame.getBoundingClientRect();
+        const ax = e.clientX - (rect.left + rect.width / 2);
+        const ay = e.clientY - (rect.top + rect.height / 2);
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        setCropZoom(cropState.zoom * factor, ax, ay);
+    }, { passive: false });
+
+    if (range) {
+        range.addEventListener('input', () => {
+            if (!cropState.active) return;
+            setCropZoom(parseFloat(range.value) || 1, 0, 0);
+        });
+    }
+    if ($('cropZoomOut')) $('cropZoomOut').addEventListener('click', () => {
+        if (!cropState.active) return;
+        TG.pick();
+        setCropZoom(cropState.zoom - 0.25, 0, 0);
+    });
+    if ($('cropZoomIn')) $('cropZoomIn').addEventListener('click', () => {
+        if (!cropState.active) return;
+        TG.pick();
+        setCropZoom(cropState.zoom + 0.25, 0, 0);
+    });
+    if ($('cropResetBtn')) $('cropResetBtn').addEventListener('click', () => {
+        if (!cropState.active) return;
+        TG.pick();
+        resetCropView();
+    });
+    if ($('cropCancelBtn')) $('cropCancelBtn').addEventListener('click', () => {
+        TG.pick();
+        closeCropModal(null);
+    });
+    if ($('cropConfirmBtn')) $('cropConfirmBtn').addEventListener('click', confirmCropModal);
+
+    window.addEventListener('resize', () => {
+        if (!cropState.active) return;
+        measureCropFrame();
+        renderCropState();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (cropState.active && e.key === 'Escape') {
+            e.preventDefault();
+            closeCropModal(null);
+        }
+    });
+}
+
 function paintPhoto() {
     const has = !!profile.photo_url;
     $('avatarImg').hidden = !has;
     $('avatarPlus').hidden = has;
+    if ($('photoPickHint')) $('photoPickHint').hidden = !has;
     if (has) $('avatarImg').src = profile.photo_url;
 }
 async function onPhotoChosen(e) {
-    const file = e.target.files && e.target.files[0];
+    const input = e.target;
+    const file = input.files && input.files[0];
+    input.value = '';
     if (!file) return;
     clearErr('photoError');
-    try { profile.photo_url = await toPortraitJpeg(file); paintPhoto(); TG.pick(); }
-    catch (err) { fail(null, $('photoError'), err.message === 'small' ? 'Фото слишком маленькое — выберите фото получше' : 'Не удалось открыть фото. Попробуйте другое'); }
+    try {
+        const cropped = await cropPhotoInteractive(file);
+        if (!cropped) return;
+        profile.photo_url = cropped;
+        paintPhoto();
+        TG.ok();
+    } catch (err) {
+        fail(null, $('photoError'), err.message === 'small' ? 'Фото слишком маленькое — выберите фото получше' : 'Не удалось открыть фото. Попробуйте другое');
+    }
 }
 
 // Фото обязательно: без него дальше не пускаем
@@ -433,7 +700,7 @@ async function onProfilePhotoChosen(e) {
 
     let dataUrl;
     try {
-        dataUrl = await toPortraitJpeg(file);
+        dataUrl = await cropPhotoInteractive(file);
     } catch (err) {
         TG.fail();
         notify(err.message === 'small'
@@ -441,6 +708,7 @@ async function onProfilePhotoChosen(e) {
             : 'Не удалось открыть фото. Попробуйте другое');
         return;
     }
+    if (!dataUrl) return;
 
     const prevUrl = profile.photo_url;
     const prevPath = profile.photo_path;
@@ -650,9 +918,53 @@ function bindDebugToggle() {
     paint();
 }
 
+function bindLandingDeck() {
+    const deck = $('landingDeck');
+    if (!deck) return;
+    const flip = () => {
+        const cards = deck.querySelectorAll('.landing-card');
+        if (cards.length < 2) return;
+        TG.pick();
+        cards.forEach((c) => {
+            const wasFront = c.classList.contains('is-front');
+            c.classList.toggle('is-front', !wasFront);
+            c.classList.toggle('is-back', wasFront);
+        });
+    };
+    let sx = 0, sy = 0, swiped = false;
+    deck.addEventListener('pointerdown', (e) => {
+        sx = e.clientX;
+        sy = e.clientY;
+        swiped = false;
+    });
+    deck.addEventListener('pointermove', (e) => {
+        if (!sx || swiped) return;
+        const dx = e.clientX - sx;
+        const dy = e.clientY - sy;
+        if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) {
+            swiped = true;
+            flip();
+        }
+    });
+    deck.addEventListener('pointerup', () => { sx = 0; sy = 0; });
+    deck.addEventListener('pointercancel', () => { sx = 0; sy = 0; });
+    deck.addEventListener('click', () => {
+        if (!swiped) flip();
+        swiped = false;
+    });
+    deck.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            flip();
+        }
+    });
+}
+
 function init() {
     buildDots();
     bindDebugToggle();
+    bindLandingDeck();
+    initPhotoCropper();
     buildAgeWheel();
     $('intentChips').innerHTML = Object.entries(INTENTS)
         .map(([k, v]) => `<button type="button" class="chip sm" data-value="${k}">${v}</button>`).join('');

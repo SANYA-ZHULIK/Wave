@@ -97,17 +97,17 @@
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=68"
+        href="css/landing.css?v=69"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=67"
+        href="css/network.css?v=68"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=81"
+        href="css/auth.css?v=82"
     >
 
 </head>
@@ -214,49 +214,74 @@
 
 
     <!-- =================================
-         СЕТКА ЗНАКОМСТВ
+         ПЕРВЫЙ ЭКРАН (HERO)
     ================================== -->
+    <section class="landing-hero" id="landingHero">
+        <div class="landing-stage">
+            <svg class="landing-ribbons" viewBox="0 0 360 280" fill="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="landWaveA" x1="0" y1="140" x2="360" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                        <stop offset="28%" style="stop-color: var(--sec-bright)" stop-opacity="0.72" />
+                        <stop offset="72%" style="stop-color: var(--accent-glow)" stop-opacity="0.72" />
+                        <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="landWaveB" x1="20" y1="180" x2="340" y2="100" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" style="stop-color: var(--accent)" stop-opacity="0" />
+                        <stop offset="50%" style="stop-color: var(--sec-soft)" stop-opacity="0.38" />
+                        <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d="M-12 172 C 58 108, 128 214, 198 146 C 258 88, 314 118, 372 156" stroke="url(#landWaveA)" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M-8 196 C 72 150, 148 222, 224 166 C 284 122, 326 138, 368 172" stroke="url(#landWaveB)" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
 
-        <!-- ===== NETWORK ===== -->
-    <section class="wave-network">
+            <div class="landing-deck" id="landingDeck" role="button" tabindex="0" aria-label="Переключить пример анкеты">
+                <article class="landing-card is-back" data-card="1">
+                    <img src="images/landing-artem.jpg" alt="Артём, 24 — Петербург" referrerpolicy="no-referrer" draggable="false">
+                    <div class="landing-card-scrim">
+                        <div class="landing-card-head">
+                            <span class="landing-card-name">Артём, 24</span>
+                            <span class="landing-card-sep" aria-hidden="true">·</span>
+                            <span class="landing-card-city">Петербург</span>
+                        </div>
+                        <div class="landing-card-tags">Ночные покатушки · Музыка</div>
+                    </div>
+                </article>
 
-        <!-- Orbits -->
-        <div class="network-orbit inner"></div>
-        <div class="network-orbit outer"></div>
+                <article class="landing-card is-front" data-card="0">
+                    <img src="images/landing-alina.jpg" alt="Алина, 22 — Москва" referrerpolicy="no-referrer" draggable="false">
+                    <div class="landing-card-scrim">
+                        <div class="landing-card-head">
+                            <span class="landing-card-name">Алина, 22</span>
+                            <span class="landing-card-sep" aria-hidden="true">·</span>
+                            <span class="landing-card-city">Москва</span>
+                        </div>
+                        <div class="landing-card-tags">Путешествия · Вечерний кофе</div>
+                    </div>
+                </article>
+            </div>
 
-        <!-- Purple dots -->
-        <div class="network-dot dot-1"></div>
-        <div class="network-dot dot-2"></div>
-        <div class="network-dot dot-3"></div>
-        <div class="network-dot dot-4"></div>
-        <div class="network-dot dot-5"></div>
-        <div class="network-dot dot-6"></div>
-
-        <!-- Surrounding photos -->
-        <div class="network-item item-1"><img loading="lazy" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80" alt=""></div>
-        <div class="network-item item-2"><img loading="lazy" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80" alt=""></div>
-        <div class="network-item item-3"><img loading="lazy" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80" alt=""></div>
-        <div class="network-item item-4"><img loading="lazy" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&q=80" alt=""></div>
-        <div class="network-item item-5"><img loading="lazy" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=100&q=80" alt=""></div>
-        <div class="network-item item-6"><img loading="lazy" src="https://images.unsplash.com/photo-1504593811423-6dd665756598?w=100&q=80" alt=""></div>
-        <div class="network-item item-7"><img loading="lazy" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&q=80" alt=""></div>
-        <div class="network-item item-8"><img loading="lazy" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80" alt=""></div>
-        <div class="network-item item-9"><img loading="lazy" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=100&q=80" alt=""></div>
-        <div class="network-item item-10"><img loading="lazy" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&q=80" alt=""></div>
-
-        <!-- Center photo -->
-        <div class="network-center">
-            <img loading="lazy" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=300&q=85" alt="">
+            <div class="landing-slot-note" aria-hidden="true">
+                <span class="landing-slot-bars">
+                    <i class="is-on"></i>
+                    <i></i>
+                    <i></i>
+                </span>
+                <span class="landing-slot-text">Волна 1 из 3 · только живые диалоги</span>
+            </div>
         </div>
 
+        <div class="landing-copy">
+            <h2 class="landing-title">Знакомства, которые переходят в общение</h2>
+            <p class="subtitle">Максимум 3 взаимные волны одновременно — без бесконечных свайпов и забытых чатов.</p>
+        </div>
     </section>
 
-    <!-- ===== SUBTITLE (под сеткой) ===== -->
-    <p class="subtitle">Лови свою волну прямо сейчас</p>
-
-    <!-- ===== CONTENT (кнопка и футер внизу) ===== -->
+    <!-- ===== CONTENT (кнопка и подпись внизу) ===== -->
     <main class="content">
-        <button class="cta-button" id="startButton">Начать</button>
+        <button class="cta-button" id="startButton" type="button">Создать анкету</button>
+        <p class="landing-footnote">Бесплатно в Telegram · 18+</p>
     </main>
     <!-- =================================
          FOOTER
@@ -335,6 +360,7 @@
             <button class="avatar-pick" id="avatarPick" type="button" aria-label="Выбрать фото">
                 <span id="avatarPlus">＋</span><img id="avatarImg" alt="" hidden>
             </button>
+            <p class="photo-pick-hint" id="photoPickHint" hidden>Нажмите на карточку, чтобы выбрать другое фото</p>
             <input type="file" id="photoFile" accept="image/*" hidden>
             <div class="auth-error" id="photoError" role="alert"></div>
             <button class="auth-button" id="photoNext">Далее</button>
@@ -1143,6 +1169,36 @@
         </div>
     </div>
 
+    <div class="crop-modal" id="photoCropModal" hidden role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+        <div class="crop-head">
+            <button type="button" class="crop-top-btn" id="cropCancelBtn">Отмена</button>
+            <div class="crop-head-meta">
+                <div class="crop-title" id="cropTitle">Кадрирование</div>
+                <div class="crop-sub">Сдвиньте и приблизьте фото</div>
+            </div>
+            <button type="button" class="crop-top-btn is-muted" id="cropResetBtn">Сброс</button>
+        </div>
+        <div class="crop-stage" id="cropStage">
+            <div class="crop-frame" id="cropFrame">
+                <img class="crop-img" id="cropImg" alt="" draggable="false">
+                <div class="crop-grid" aria-hidden="true">
+                    <span class="crop-grid-v v1"></span>
+                    <span class="crop-grid-v v2"></span>
+                    <span class="crop-grid-h h1"></span>
+                    <span class="crop-grid-h h2"></span>
+                </div>
+            </div>
+        </div>
+        <div class="crop-controls">
+            <div class="crop-zoom-row">
+                <button type="button" class="crop-zoom-btn" id="cropZoomOut" aria-label="Отдалить">−</button>
+                <input type="range" class="crop-zoom-range" id="cropZoomRange" min="1" max="3" step="0.01" value="1" aria-label="Масштаб фото">
+                <button type="button" class="crop-zoom-btn" id="cropZoomIn" aria-label="Приблизить">＋</button>
+            </div>
+            <button type="button" class="auth-button crop-apply-btn" id="cropConfirmBtn">Готово</button>
+        </div>
+    </div>
+
     <div class="sheet sheet-global" id="themeSheet" hidden role="dialog" aria-modal="true" aria-label="Оформление приложения">
         <div class="sheet-box theme-sheet-box">
             <div class="sheet-handle" aria-hidden="true"></div>
@@ -1298,7 +1354,7 @@
 
     <script src="js/supabase.js?v=70"></script>
 
-    <script src="js/landing.js?v=70"></script>
+    <script src="js/landing.js?v=71"></script>
 
     <script src="js/feed.js?v=83"></script>
 

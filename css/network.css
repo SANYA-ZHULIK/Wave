@@ -1,152 +1,285 @@
-/* WAVE NETWORK */
-.wave-network {
+/* =========================================
+   LANDING STAGE — ИНТЕРАКТИВНЫЙ СТЕК КАРТОЧЕК И СЛОТЫ ВОЛН
+========================================= */
+
+.landing-stage {
     position: relative;
-    width: 310px;
-    height: 290px;
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
     flex-shrink: 0;
-    margin: 45px 0 20px;
-    z-index: 1;
-    animation: networkAppear 1s ease-out 0.15s both;
+    animation: stageReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 
-/* Orbits */
-.network-orbit {
+.landing-stage::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 260px;
+    height: 240px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(var(--sec-rgb), 0.32) 0%,
+        rgba(var(--accent-rgb), 0.14) 48%,
+        transparent 74%
+    );
+    filter: blur(18px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.landing-ribbons {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 356px;
+    height: 260px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;
+    overflow: visible;
+}
+
+/* Интерактивная колода из двух карточек 4:5 */
+.landing-deck {
+    position: relative;
+    width: 228px;
+    height: 268px;
+    z-index: 3;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.landing-deck:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
+    border-radius: 26px;
+}
+
+.landing-card {
     position: absolute;
     left: 50%;
     top: 50%;
-    border: 1px dashed rgba(255, 255, 255, 0.2);
-    pointer-events: none;
-}
-.network-orbit.inner {
-    width: 185px; height: 150px;
-    border-radius: 48% 52% 45% 55%;
-    transform: translate(-50%, -50%) rotate(-8deg);
-}
-.network-orbit.outer {
-    width: 275px; height: 220px;
-    border-radius: 50%;
-    transform: translate(-50%, -50%) rotate(8deg);
-}
-
-/* Center */
-.network-center {
-    position: absolute;
-    width: 90px; height: 90px;
-    left: 50%; top: 50%;
-    transform: translate(-50%, -50%);
+    width: 192px;
+    aspect-ratio: 4 / 5;
     border-radius: 24px;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--sec), var(--sec-deep));
-    border: 2px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), 0 0 30px rgba(var(--sec-rgb), 0.28);
-    z-index: 5;
+    background: linear-gradient(155deg, rgba(var(--sec-rgb), 0.42), rgb(var(--bg-elev-rgb)) 68%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    will-change: transform, opacity;
+    transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.34s ease,
+        box-shadow 0.34s ease,
+        border-color 0.3s ease;
 }
-.network-center img { width: 100%; height: 100%; object-fit: cover; }
 
-/* Small photos */
-.network-item {
+.landing-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.landing-card.is-front {
+    z-index: 4;
+    opacity: 1;
+    transform: translate3d(-44%, -50%, 0) rotate(3deg) scale(1);
+    box-shadow:
+        0 20px 44px rgba(0, 0, 0, 0.48),
+        0 0 28px rgba(var(--sec-rgb), 0.22);
+}
+
+.landing-card.is-back {
+    z-index: 2;
+    opacity: 0.78;
+    transform: translate3d(-62%, -49%, 0) rotate(-7.5deg) scale(0.91);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+}
+
+.landing-deck:active .landing-card.is-front {
+    transform: translate3d(-44%, -50%, 0) rotate(2deg) scale(0.98);
+}
+
+.landing-card-scrim {
     position: absolute;
-    width: 29px; height: 29px;
+    inset: auto 0 0 0;
+    padding: 36px 14px 13px;
+    background: linear-gradient(
+        to top,
+        rgba(8, 4, 20, 0.92) 0%,
+        rgba(8, 4, 20, 0.56) 56%,
+        transparent 100%
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+}
+
+.landing-card-head {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    color: #ffffff;
+    white-space: nowrap;
     overflow: hidden;
-    border-radius: 8px;
-    background: var(--bg-item);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-    z-index: 6;
-    animation: floating 4s ease-in-out infinite;
-}
-.network-item img { width: 100%; height: 100%; object-fit: cover; }
-
-.item-1  { left: 42px;  top: 47px;     animation-delay: -1.2s; }
-.item-2  { left: 93px;  top: 24px;     animation-delay: -2s; }
-.item-3  { left: 144px; top: 48px;     animation-delay: -0.5s; }
-.item-4  { right: 51px; top: 43px;     animation-delay: -2.8s; }
-.item-5  { right: 25px; top: 101px;    animation-delay: -1.7s; }
-.item-6  { right: 51px; bottom: 52px;  animation-delay: -3.2s; }
-.item-7  { left: 112px; bottom: 28px;  animation-delay: -1.5s; }
-.item-8  { left: 55px;  bottom: 48px;  animation-delay: -2.4s; }
-.item-9  { left: 19px;  top: 118px;    animation-delay: -0.8s; }
-.item-10 { right: 85px; top: 137px;    animation-delay: -3.5s; }
-
-/* Accent dots */
-.network-dot {
-    position: absolute;
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--sec);
-    box-shadow: 0 0 12px rgba(var(--sec-rgb), 0.9);
-    z-index: 3;
-    animation: dotPulse 2.5s ease-in-out infinite;
-}
-.dot-1 { top: 4px;     left: 148px; }
-.dot-2 { top: 58px;    right: 85px;  width: 6px; height: 6px; animation-delay: -0.6s; }
-.dot-3 { right: 3px;   top: 103px;   width: 7px; height: 7px; animation-delay: -1.2s; }
-.dot-4 { left: 91px;   bottom: 7px;  width: 6px; height: 6px; animation-delay: -1.8s; }
-.dot-5 { left: 184px;  bottom: 37px; width: 7px; height: 7px; animation-delay: -0.3s; }
-.dot-6 { left: 47px;   top: 105px;   width: 5px; height: 5px; animation-delay: -2.1s; }
-.network-dot.dot-2,
-.network-dot.dot-5 {
-    background: var(--accent-glow);
-    box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.88);
 }
 
-/* Animations (transform вместо margin — не вызывает перерасчёт layout) */
-@keyframes networkAppear {
-    from { opacity: 0; transform: scale(0.85); }
-    to   { opacity: 1; transform: scale(1); }
-}
-@keyframes floating {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-5px); }
-}
-@keyframes dotPulse {
-    0%, 100% { opacity: 0.35; transform: scale(0.8); }
-    50%      { opacity: 1;    transform: scale(1.15); }
+.landing-card-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
 }
 
-/* Small screens: масштабируем сетку и компенсируем освободившееся место */
-@media (max-height: 700px) {
-    .wave-network {
-        transform-origin: top center;
-        margin-top: 20px;
-        margin-bottom: -35px;
+.landing-card-sep {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.48);
+}
+
+.landing-card-city {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.landing-card-tags {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-hi);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Индикатор механики 3 слотов под карточками */
+.landing-slot-note {
+    position: relative;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.76);
+    font-variant-numeric: tabular-nums;
+}
+
+.landing-slot-bars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.landing-slot-bars i {
+    display: block;
+    width: 14px;
+    height: 4.5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.landing-slot-bars i.is-on {
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.65);
+}
+
+@keyframes stageReveal {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.95);
     }
-    .wave-network { animation-name: networkAppearSm; }
-}
-@media (max-height: 600px) {
-    .wave-network {
-        margin-top: 10px;
-        margin-bottom: -75px;
-        animation-name: networkAppearXs;
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
     }
 }
-@keyframes networkAppearSm { from { opacity: 0; transform: scale(0.7); }  to { opacity: 1; transform: scale(0.82); } }
-@keyframes networkAppearXs { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: scale(0.68); } }
-.wave-network { animation-fill-mode: both; }
 
-/* СВЕТЛАЯ ТЕМА (Network) */
-[data-theme="light"] .network-orbit {
-    border-color: rgba(var(--l-sec-rgb), 0.22);
+/* Компактные экраны по высоте */
+@media (max-height: 730px) {
+    .landing-stage {
+        gap: 10px;
+    }
+    .landing-deck {
+        width: 204px;
+        height: 232px;
+    }
+    .landing-card {
+        width: 168px;
+        border-radius: 21px;
+    }
 }
 
-[data-theme="light"] .network-center {
-    border: 3px solid #FFFFFF;
-    box-shadow: 0 10px 30px rgba(var(--l-sec-rgb), 0.22), 0 4px 12px rgba(var(--l-ink-rgb), 0.1);
+@media (max-height: 620px) {
+    .landing-deck {
+        width: 176px;
+        height: 194px;
+    }
+    .landing-card {
+        width: 142px;
+        border-radius: 18px;
+    }
+    .landing-card-scrim {
+        padding: 26px 11px 10px;
+    }
+    .landing-card-name {
+        font-size: 13.5px;
+    }
+    .landing-card-tags {
+        font-size: 10.5px;
+    }
 }
 
-[data-theme="light"] .network-item {
-    background: #FFFFFF;
-    border: 1.5px solid #FFFFFF;
-    box-shadow: 0 4px 14px rgba(var(--l-ink-rgb), 0.14);
+/* =========================================
+   СВЕТЛАЯ ТЕМА (Landing Stage)
+========================================= */
+
+[data-theme="light"] .landing-stage::before {
+    background: radial-gradient(
+        circle,
+        rgba(var(--l-sec-rgb), 0.18) 0%,
+        rgba(var(--l-accent-fill-rgb), 0.14) 50%,
+        transparent 74%
+    );
 }
 
-[data-theme="light"] .network-dot {
-    background: var(--l-sec);
-    box-shadow: 0 0 10px rgba(var(--l-sec-rgb), 0.45);
+[data-theme="light"] .landing-card {
+    border: 2px solid #FFFFFF;
 }
 
-[data-theme="light"] .network-dot.dot-2,
-[data-theme="light"] .network-dot.dot-5 {
+[data-theme="light"] .landing-card.is-front {
+    box-shadow:
+        0 18px 38px rgba(var(--l-ink-rgb), 0.18),
+        0 4px 14px rgba(var(--l-sec-rgb), 0.14);
+}
+
+[data-theme="light"] .landing-card.is-back {
+    box-shadow: 0 10px 24px rgba(var(--l-ink-rgb), 0.12);
+}
+
+[data-theme="light"] .landing-slot-note {
+    color: var(--l-ink-2);
+}
+
+[data-theme="light"] .landing-slot-bars i {
+    background: rgba(var(--l-ink-rgb), 0.14);
+}
+
+[data-theme="light"] .landing-slot-bars i.is-on {
     background: var(--l-accent-border);
-    box-shadow: 0 0 10px rgba(var(--l-accent-rgb), 0.42);
+    box-shadow: 0 0 8px rgba(var(--l-accent-rgb), 0.32);
 }
