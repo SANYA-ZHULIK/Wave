@@ -32,13 +32,13 @@
 
 | Таблица | Назначение | Основные поля |
 |---|---|---|
-| **`profiles`** | Анкеты пользователей | `tg_id` (PK, bigint), `name`, `age`, `gender`, `looking`, `city`, `city_key` (нормализованный ключ города), `lat`, `lon`, `intents` (`text[]`), `bio`, `photo_path`, `tg_username`, `is_hidden` (bool), `last_seen_at` (timestamptz), `created_at`, `updated_at` |
-| **`cities`** | Публичный справочник городов (доступен по `anon`) | `name`, `region`, `population`, координаты `lat`/`lon` (на клиенте кэшируется в `localStorage` на 7 дней) |
-| **`waves`** | Лайки и активные взаимные волны | `id`, `from_id`, `to_id`, `status` (`pending` / `matched` / `declined` / `ended`), `message`, `created_at`, `updated_at`. Лимит: **максимум 3 активных слота** (`matched`) на пользователя |
-| **`passes`** | Пропущенные в ленте анкеты | `user_id`, `target_id`, `created_at` |
-| **`notifications`** | Внутренние и push-уведомления (включён **Realtime**) | `id`, `user_id`, `kind` (`like` / `match` / `ended`), `data` (jsonb), `read_at`, `pushed_at` (timestamptz — отметка отправки Telegram push), `created_at` |
-| **`blocks`** | Чёрный список пользователей | `blocker_id`, `blocked_id`, `created_at` |
-| **`reports`** | Жалобы на анкеты | `reporter_id`, `target_id`, `reason`, `details`, `created_at` |
+| **`profiles`** | Анкеты пользователей | `tg_id` (PK, bigint), `name`, `age` (18–99), `gender`, `looking`, `city`, `city_key`, `lat`, `lon`, `intents` (`text[]`, ≤ 5), `bio`, `photo_path`, `tg_username`, `is_hidden` (bool), `last_seen_at` (timestamptz), `created_at`, `updated_at`. Защищено RLS (только своя строка), `CHECK`-ограничениями и триггером `profiles_city_guard` (`_profile_city_guard()`) |
+| **`cities`** | Публичный справочник городов (доступен по `anon`) | `key`, `name`, `region`, `population`, координаты `lat`/`lon` (на клиенте кэшируется в `localStorage` на 7 дней) |
+| **`waves`** | Лайки и активные взаимные волны | `id`, `from_id`, `to_id`, `status` (`pending` / `matched` / `declined` / `ended`), `message`, `created_at`, `resolved_at`. При взаимной симпатии обе направленные строки (`A→B` и `B→A`) имеют статус `matched`; лимит **максимум 3 активных слота** защищён транзакционными advisory-блокировками `pg_advisory_xact_lock(least/greatest)` |
+| **`passes`** | Пропущенные в ленте анкеты (TTL 2 дня) | `user_id`, `target_id`, `created_at` |
+| **`notifications`** | Внутренние и push-уведомления (включён **Realtime**) | `id`, `user_id`, `kind` (`like` / `match` / `ended`), `data` (jsonb), `read_at` (в `my_notifications` отдаётся булево `is_read`), `pushed_at` (timestamptz — отметка отправки Telegram push), `created_at` |
+| **`blocks`** | Чёрный список пользователей | `user_id`, `target_id`, `created_at` |
+| **`reports`** | Жалобы на анкеты | `from_user`, `target_id`, `reason`, `details`, `created_at` |
 
 ### Индексы и оптимизация БД
 - Настроен набор из 15+ индексов (в т.ч. по `profiles(city_key)`, `profiles(lat, lon)`, `profiles(last_seen_at)`, `waves`, `passes`, `blocks`, `notifications(user_id, created_at)` и частичные индексы для неотправленных пушей `pushed_at IS NULL`).
@@ -76,7 +76,7 @@
 ### Безопасность и аккаунт
 - **`block_user(p_target)`**, **`unblock_user(p_target)`**, **`my_blocked_users()`** — управление чёрным списком.
 - **`report_user(p_target, p_reason, p_details)`** — отправка жалобы.
-- **`delete_my_account()`** — каскадное удаление профиля и связанных данных (перед вызовом клиент также удаляет `{tg_id}/avatar.jpg` из Storage).
+- **`delete_my_account()`** — каскадное удаление профиля и связанных данных (после успешного RPC клиент удаляет текущий файл аватара и legacy `{tg_id}/avatar.jpg` из Storage).
 
 ### Прямые REST-запросы к таблицам (через RLS)
 - `GET /rest/v1/profiles?tg_id=eq.{tg_id}` — загрузка своего профиля (`Supa.loadProfile()`).
@@ -126,7 +126,7 @@
 ## 7. Supabase Storage
 
 - **Bucket:** `avatars` (**приватный**).
-- **Путь файла:** `{tg_id}/avatar.jpg` (`x-upsert: true`, `Content-Type: image/jpeg`, `Cache-Control: 3600`).
+- **Путь файла:** `{tg_id}/{uuid}.jpg` (случайное имя закрывает перебор по `tg_id` и кэширование старого фото; старый файл удаляется после успешного `saveProfile`, политика Storage проверяет папку `(storage.foldername(name))[1] = sub`). `Content-Type: image/jpeg`, `Cache-Control: 3600`.
 - **Доступ к фото:** только через временные подписанные ссылки (**Signed URLs**, срок 1 час):
   - `Supa.signedUrl(path)` — одиночная ссылка.
   - `Supa.signedUrls(paths)` — пакетный запрос (`POST /storage/v1/object/sign/avatars`) за 1 HTTP-вызов с fallback на одиночные.

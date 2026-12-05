@@ -98,10 +98,13 @@ const Supa = (() => {
             const rows = await res.json();
             return rows[0] || null;
         },
-        // Загружает JPEG-аватарку в приватный bucket avatars/{tg_id}/avatar.jpg, возвращает путь
+        // Загружает JPEG-аватарку в приватный bucket avatars/{tg_id}/{id}.jpg, возвращает путь
         async uploadAvatar(blob) {
             const s = await auth();
-            const path = `${s.tg_id}/avatar.jpg`;
+            const randId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+                ? crypto.randomUUID()
+                : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+            const path = `${s.tg_id}/${randId}.jpg`;
             let res;
             try {
                 res = await fetch(`${SUPA_URL}/storage/v1/object/avatars/${path}`, {
@@ -119,6 +122,20 @@ const Supa = (() => {
             if (!res.ok) { const t = await errText(res); throw new Error('storage ' + res.status + (t ? ': ' + t : '')); }
             signedUrlCache.delete(path);
             return path;
+        },
+        // Удаляет файл аватарки из своей папки {tg_id}/ в приватном bucket
+        async deleteAvatar(path, tokenOverride, tgIdOverride) {
+            if (!path) return;
+            const s = tokenOverride ? { token: tokenOverride, tg_id: tgIdOverride } : await auth();
+            const prefix = `${s.tg_id}/`;
+            if (!String(path).startsWith(prefix)) return;
+            signedUrlCache.delete(path);
+            try {
+                await fetch(`${SUPA_URL}/storage/v1/object/avatars/${path}`, {
+                    method: 'DELETE',
+                    headers: { apikey: SUPA_ANON, Authorization: `Bearer ${s.token}` }
+                });
+            } catch (e) {}
         },
         // Временная ссылка на фото из приватного bucket (по умолчанию на 1 час, кэшируется в сессии)
         async signedUrl(path, expiresIn = 3600) {
@@ -305,24 +322,25 @@ const Supa = (() => {
                 p_details: details || null
             });
         },
-        async deleteAccount() {
+        async deleteAccount(photoPath) {
             const s = await auth();
-            // Удаляем аватар из приватного хранилища (если есть)
-            try {
-                await fetch(`${SUPA_URL}/storage/v1/object/avatars/${s.tg_id}/avatar.jpg`, {
-                    method: 'DELETE',
-                    headers: { apikey: SUPA_ANON, Authorization: `Bearer ${s.token}` }
-                });
-            } catch (e) {}
+            const token = s.token;
+            const tgId = s.tg_id;
+            // Сначала удаляем профиль и связанные записи в БД, чтобы при сбое не оставить живой профиль без фото
             try {
                 await this.rpc('delete_my_account');
             } catch (e) {
                 // Фолбэк, если RPC ещё не создана
-                await rest(`profiles?tg_id=eq.${s.tg_id}`, {
+                await rest(`profiles?tg_id=eq.${tgId}`, {
                     method: 'DELETE',
                     headers: { Prefer: 'return=minimal' }
                 });
             }
+            // После успешного удаления в БД подчищаем аватар (и legacy avatar.jpg) в приватном хранилище
+            const toRemove = new Set();
+            if (photoPath && String(photoPath).startsWith(`${tgId}/`)) toRemove.add(photoPath);
+            toRemove.add(`${tgId}/avatar.jpg`);
+            await Promise.all([...toRemove].map((p) => this.deleteAvatar(p, token, tgId)));
             this.unsubscribeNotifications();
             lastSeenSentAt = 0;
             lastSeenDisabled = false;

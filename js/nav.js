@@ -577,7 +577,7 @@ const Nav = (() => {
         if (btn) btn.disabled = true;
         try {
             if (dbOn() && typeof Supa.deleteAccount === 'function') {
-                await Supa.deleteAccount();
+                await Supa.deleteAccount(profile.photo_path);
             }
             blacklistOpen = false;
             blockedList = [];

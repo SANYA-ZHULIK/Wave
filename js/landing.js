@@ -453,13 +453,18 @@ async function onProfilePhotoChosen(e) {
     paintPhoto();
     renderDone();
 
+    let uploadedPath = '';
     try {
         if (dbOn()) {
             const blob = await (await fetch(dataUrl)).blob();
-            profile.photo_path = await Supa.uploadAvatar(blob);
+            uploadedPath = await Supa.uploadAvatar(blob);
+            profile.photo_path = uploadedPath;
             const tu = TG.user();
             if (tu && tu.username) profile.tg_username = tu.username;
             await Supa.saveProfile(profile);
+            if (prevPath && prevPath !== uploadedPath && typeof Supa.deleteAvatar === 'function') {
+                Supa.deleteAvatar(prevPath).catch(() => {});
+            }
             try {
                 const freshUrl = await Supa.signedUrl(profile.photo_path);
                 if (freshUrl) {
@@ -485,6 +490,9 @@ async function onProfilePhotoChosen(e) {
         notify('Фото профиля обновлено');
     } catch (err) {
         console.error('Profile photo update error:', err);
+        if (uploadedPath && uploadedPath !== prevPath && typeof Supa.deleteAvatar === 'function') {
+            Supa.deleteAvatar(uploadedPath).catch(() => {});
+        }
         profile.photo_url = prevUrl;
         profile.photo_path = prevPath;
         paintPhoto();
@@ -507,14 +515,28 @@ function onBioInput() {
 
 /* ---------- сохранение ---------- */
 async function pushRemote() {
+    const prevPath = profile.photo_path;
+    let uploadedPath = '';
     if (profile.photo_url.startsWith('data:')) {
         const blob = await (await fetch(profile.photo_url)).blob();
-        profile.photo_path = await Supa.uploadAvatar(blob);
+        uploadedPath = await Supa.uploadAvatar(blob);
+        profile.photo_path = uploadedPath;
         profile.photo_url = '';
     }
     const tu = TG.user();
     profile.tg_username = (tu && tu.username) || null;   // виден другим только после мэтча
-    await Supa.saveProfile(profile);
+    try {
+        await Supa.saveProfile(profile);
+    } catch (err) {
+        if (uploadedPath && uploadedPath !== prevPath && typeof Supa.deleteAvatar === 'function') {
+            Supa.deleteAvatar(uploadedPath).catch(() => {});
+        }
+        profile.photo_path = prevPath;
+        throw err;
+    }
+    if (uploadedPath && prevPath && prevPath !== uploadedPath && typeof Supa.deleteAvatar === 'function') {
+        Supa.deleteAvatar(prevPath).catch(() => {});
+    }
     await refreshPhoto();
 }
 

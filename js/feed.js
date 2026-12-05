@@ -2463,7 +2463,15 @@ const Feed = (() => {
     /* ---------- экран «Волны» ---------- */
     function openChat(username) {
         const url = 'https://t.me/' + encodeURIComponent(username);
-        if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank');
+        if (tg && tg.openTelegramLink) {
+            tg.openTelegramLink(url);
+        } else {
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.click();
+        }
     }
     function personCard(r) {
         const card = el('article', 'card');
