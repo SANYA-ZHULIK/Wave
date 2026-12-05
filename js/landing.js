@@ -717,7 +717,12 @@ function init() {
                 setSync(true);
                 refreshPhoto();
             } else if (saved && isComplete()) {
-                await pushRemote(); saveProfile(); setSync(true);
+                if (saved.photo_url && saved.photo_url.startsWith('data:')) {
+                    await pushRemote(); saveProfile(); setSync(true);
+                } else {
+                    if (typeof Feed !== 'undefined' && Feed.resetSession) Feed.resetSession();
+                    resetLocalAccount();
+                }
             }
         }).catch((e) => { console.error('Sync error:', e); setSync(false, e.message); });
     }

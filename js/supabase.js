@@ -35,15 +35,31 @@ const Supa = (() => {
     // Достаёт текст ошибки из ответа сервера
     async function errText(res) {
         try {
-            const j = await res.json();
-            return j.error || j.message || j.msg || '';
+            const raw = await res.text();
+            if (!raw) return '';
+            try {
+                const j = JSON.parse(raw);
+                return j.error || j.message || j.msg || j.details || '';
+            } catch (e) {
+                return raw.trim().slice(0, 160);
+            }
         } catch (e) { return ''; }
+    }
+
+    async function parseJsonSafe(res) {
+        if (!res || res.status === 204) return null;
+        const text = await res.text();
+        if (!text || !text.trim()) return null;
+        return JSON.parse(text);
     }
 
     // Срок действия токена (мс). Токен живёт час — без обновления через час все запросы перестали бы проходить.
     const jwtExp = (t) => {
-        try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; }
-        catch (e) { return 0; }
+        try {
+            const b64 = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+            return JSON.parse(atob(pad)).exp * 1000;
+        } catch (e) { return 0; }
     };
 
     async function login() {
@@ -95,7 +111,7 @@ const Supa = (() => {
         async loadProfile() {
             const s = await auth();
             const res = await rest(`profiles?tg_id=eq.${s.tg_id}&select=name,age,gender,looking,city,intents,bio,photo_path,is_hidden,tg_username`);
-            const rows = await res.json();
+            const rows = (await parseJsonSafe(res)) || [];
             return rows[0] || null;
         },
         // Загружает JPEG-аватарку в приватный bucket avatars/{tg_id}/{id}.jpg, возвращает путь
@@ -199,10 +215,10 @@ const Supa = (() => {
             }
             return map;
         },
-        // Вызов SQL-функции (RPC): подбор анкет, волны, слоты, мэтчи
+        // Вызов SQL-функции (RPC): подбор анкет, волны, слоты, мэтчи (учитывает 204 No Content для void-функций в iOS WebKit)
         async rpc(fn, args = {}) {
             const res = await rest('rpc/' + fn, { method: 'POST', body: JSON.stringify(args) });
-            return res.json();
+            return parseJsonSafe(res);
         },
         async setUsername(username) {
             const s = await auth();
@@ -338,7 +354,7 @@ const Supa = (() => {
                     method: 'DELETE',
                     headers: { Prefer: 'return=representation' }
                 });
-                const deletedRows = await delRes.json().catch(() => []);
+                const deletedRows = (await parseJsonSafe(delRes).catch(() => [])) || [];
                 if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
                     const stillExists = await this.loadProfile().catch(() => null);
                     if (stillExists) {
