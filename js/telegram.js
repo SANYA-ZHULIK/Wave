@@ -59,11 +59,11 @@ function applyPalette(paletteId) {
 }
 
 if (tg) {
-    tg.ready();
-    tg.expand();
+    try { tg.ready(); } catch (e) {}
+    try { tg.expand(); } catch (e) {}
 
     // Открываем в полноэкранном режиме на мобильных (iOS/Android), в том числе
-    // при запуске с inline-кнопки «Открыть Wave» и кнопки меню «Open» в чате бота.
+    // при запуске с кнопки «ОТКРЫТЬ» в списке чатов, inline-кнопки и кнопки меню.
     const platform = String(tg.platform || '').toLowerCase();
     const isMobileTg = platform === 'ios' || platform === 'android' || platform === 'android_x';
     if (isMobileTg && typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
@@ -74,7 +74,9 @@ if (tg) {
         } catch (e) {}
     }
 
-    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); // чтобы свайп не закрывал приложение
+    if (tg.disableVerticalSwipes) {
+        try { tg.disableVerticalSwipes(); } catch (e) {} // чтобы свайп не закрывал приложение
+    }
 }
 
 // Применяем выбранную тему и палитру, синхронизируем цвета шапки и панелей Telegram
