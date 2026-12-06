@@ -153,6 +153,14 @@ const PIN_ICON_SVG = `
     <circle cx="12" cy="10" r="2.5" />
 </svg>`;
 
+const INVITE_ICON_SVG = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <line x1="19" y1="8" x2="19" y2="14" />
+    <line x1="22" y1="11" x2="16" y2="11" />
+</svg>`;
+
 const GLOBE_PIN_SVG = `
 <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <circle cx="16" cy="19" r="11" stroke="currentColor" stroke-width="1.7" />
@@ -1258,6 +1266,8 @@ const Feed = (() => {
         refreshBtn.addEventListener('click', () => { TG.tap(); resetDeck(); });
         main.appendChild(refreshBtn);
 
+        const secActions = el('div', 'empty-secondary-actions');
+
         const cityBtn = el('button', 'empty-city-btn');
         cityBtn.type = 'button';
         cityBtn.innerHTML = PIN_ICON_SVG;
@@ -1267,7 +1277,20 @@ const Feed = (() => {
             if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
             else show(4);
         });
-        main.appendChild(cityBtn);
+        secActions.appendChild(cityBtn);
+
+        if (!st.err) {
+            const inviteBtn = el('button', 'empty-city-btn');
+            inviteBtn.type = 'button';
+            inviteBtn.innerHTML = INVITE_ICON_SVG;
+            inviteBtn.appendChild(el('span', '', 'Пригласить друзей'));
+            inviteBtn.addEventListener('click', () => {
+                if (typeof Nav !== 'undefined' && Nav.openInvite) Nav.openInvite();
+            });
+            secActions.appendChild(inviteBtn);
+        }
+
+        main.appendChild(secActions);
 
         wrap.appendChild(main);
         deck.appendChild(wrap);

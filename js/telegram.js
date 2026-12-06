@@ -4,12 +4,12 @@ const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : 
 const THEME_STORAGE_KEY = 'wave_theme';
 const PALETTE_STORAGE_KEY = 'wave_palette';
 const PALETTES = [
-    { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',    darkBg: '#0C061B', lightBg: '#F6F4FA', accent: '#B5C680', sec: '#7C3AED' },
-    { id: 'ocean',   label: 'Океан',   pair: 'Коралл · Лазурь',  darkBg: '#06131F', lightBg: '#F2F7FB', accent: '#5CE1E6', sec: '#FB923C' },
-    { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',  darkBg: '#180916', lightBg: '#FCF4F7', accent: '#FF9E7D', sec: '#E879F9' },
-    { id: 'emerald', label: 'Изумруд', pair: 'Золото · Изумруд', darkBg: '#071611', lightBg: '#F2FAF6', accent: '#6EE7B7', sec: '#FACC15' },
-    { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь', darkBg: '#140E08', lightBg: '#FAF7F2', accent: '#F5C76B', sec: '#60A5FA' },
-    { id: 'mono',    label: 'Графит',  pair: 'Индиго · Циан',    darkBg: '#0D0F14', lightBg: '#F5F6F9', accent: '#67E8F9', sec: '#818CF8' }
+    { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',     darkBg: '#0C061B', lightBg: '#E6E1F2', accent: '#B5C680', sec: '#7C3AED' },
+    { id: 'ocean',   label: 'Океан',   pair: 'Лазурь · Коралл',   darkBg: '#061523', lightBg: '#DCEAF4', accent: '#FF8B6A', sec: '#38BDF8' },
+    { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',   darkBg: '#18081C', lightBg: '#EEE0EA', accent: '#FFB36B', sec: '#E879F9' },
+    { id: 'emerald', label: 'Изумруд', pair: 'Изумруд · Шампань', darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
+    { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
+    { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' }
 ];
 const PALETTE_MAP = PALETTES.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
 

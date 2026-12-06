@@ -5,6 +5,7 @@
 ========================================= */
 const Nav = (() => {
     const SUPPORT_TG_URL = 'https://t.me/zhul1nsky'; // Замените на ваш @username поддержки или бота
+    const APP_BOT_USERNAME = ''; // Укажите @username вашего бота (например, 'wave_dating_bot'), чтобы ссылка вела прямо в Telegram-бота
     const MENU = [
         { go: 'feed',     label: 'Анкеты' },
         { go: 'waves',    label: 'Волны', badge: 'waves' },
@@ -13,6 +14,7 @@ const Nav = (() => {
         { go: 'edit',     label: 'Изменить анкету' },
         { go: 'settings', label: 'Настройки' },
         { sep: true },
+        { go: 'invite',   label: 'Пригласить друзей' },
         { go: 'about',    label: 'О нас' },
         { go: 'rules',    label: 'Правила пользования' }
     ];
@@ -307,6 +309,7 @@ const Nav = (() => {
         else if (key === 'profile') { renderDone(); show(DONE); }
         else if (key === 'edit') editProfile();
         else if (key === 'settings') { TG.tap(); renderSettings(); show(SETTINGS); $('settingsBody').scrollTop = 0; }
+        else if (key === 'invite') openInviteSheet();
         else if (key === 'about') { TG.tap(); show(ABOUT); $('aboutBody').scrollTop = 0; }
         else if (key === 'rules') { TG.tap(); show(RULES); $('rulesBody').scrollTop = 0; }
     }
@@ -413,12 +416,12 @@ const Nav = (() => {
     }
 
     const FALLBACK_PALETTES = [
-        { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',    darkBg: '#0C061B', lightBg: '#F6F4FA', accent: '#B5C680', sec: '#7C3AED' },
-        { id: 'ocean',   label: 'Океан',   pair: 'Коралл · Лазурь',  darkBg: '#06131F', lightBg: '#F2F7FB', accent: '#5CE1E6', sec: '#FB923C' },
-        { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',  darkBg: '#180916', lightBg: '#FCF4F7', accent: '#FF9E7D', sec: '#E879F9' },
-        { id: 'emerald', label: 'Изумруд', pair: 'Золото · Изумруд', darkBg: '#071611', lightBg: '#F2FAF6', accent: '#6EE7B7', sec: '#FACC15' },
-        { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь', darkBg: '#140E08', lightBg: '#FAF7F2', accent: '#F5C76B', sec: '#60A5FA' },
-        { id: 'mono',    label: 'Графит',  pair: 'Индиго · Циан',    darkBg: '#0D0F14', lightBg: '#F5F6F9', accent: '#67E8F9', sec: '#818CF8' }
+        { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',     darkBg: '#0C061B', lightBg: '#E6E1F2', accent: '#B5C680', sec: '#7C3AED' },
+        { id: 'ocean',   label: 'Океан',   pair: 'Лазурь · Коралл',   darkBg: '#061523', lightBg: '#DCEAF4', accent: '#FF8B6A', sec: '#38BDF8' },
+        { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',   darkBg: '#18081C', lightBg: '#EEE0EA', accent: '#FFB36B', sec: '#E879F9' },
+        { id: 'emerald', label: 'Изумруд', pair: 'Изумруд · Шампань', darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
+        { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
+        { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' }
     ];
     const PALETTE_CHECK_SVG = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -537,6 +540,99 @@ const Nav = (() => {
         if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
         sh.hidden = true;
         applyBack();
+    }
+
+    function getInviteUrl() {
+        const bot = String(APP_BOT_USERNAME || '').trim().replace(/^@/, '');
+        const u = TG.user();
+        const refId = (u && u.id) ? String(u.id) : '';
+        if (bot) {
+            return 'https://t.me/' + encodeURIComponent(bot) + (refId ? ('?startapp=ref_' + encodeURIComponent(refId)) : '');
+        }
+        return window.location.origin + window.location.pathname;
+    }
+
+    function getInviteText() {
+        return 'Заходи в Wave — знакомства и люди на одной волне прямо в Telegram';
+    }
+
+    function openInviteSheet() {
+        const sh = $('inviteSheet');
+        if (!sh) return;
+        TG.tap();
+        const linkEl = $('inviteLinkText');
+        if (linkEl) linkEl.textContent = getInviteUrl();
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+        sh.hidden = false;
+        TG.back(closeInviteSheet);
+    }
+
+    function closeInviteSheet() {
+        const sh = $('inviteSheet');
+        if (!sh || sh.hidden) return;
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+        sh.hidden = true;
+        applyBack();
+    }
+
+    async function shareInviteTelegram() {
+        TG.tap();
+        const url = getInviteUrl();
+        const text = getInviteText();
+        const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+        closeInviteSheet();
+        if (tg && tg.openTelegramLink) {
+            try {
+                tg.openTelegramLink(shareUrl);
+                return;
+            } catch (e) {}
+        }
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: 'Wave', text, url });
+                return;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+        }
+        const a = document.createElement('a');
+        a.href = shareUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.click();
+    }
+
+    async function copyInviteLink() {
+        TG.tap();
+        const url = getInviteUrl();
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(url);
+                copied = true;
+            } catch (e) {}
+        }
+        if (!copied) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, url.length);
+                copied = document.execCommand('copy');
+                ta.remove();
+            } catch (e) {}
+        }
+        closeInviteSheet();
+        if (copied) {
+            TG.ok();
+            if (typeof Feed !== 'undefined') Feed.toast('Ссылка-приглашение скопирована', { type: 'ok' });
+        } else {
+            TG.fail();
+            if (typeof Feed !== 'undefined') Feed.toast('Не удалось скопировать ссылку', { type: 'error' });
+        }
     }
 
     let blacklistOpen = false;
@@ -1070,8 +1166,23 @@ const Nav = (() => {
                 Feed.initSheetSwipe($('themeSheet'), closeThemeSheet);
             }
         }
+        if ($('setInviteBtn')) $('setInviteBtn').addEventListener('click', openInviteSheet);
+        if ($('inviteTelegramBtn')) $('inviteTelegramBtn').addEventListener('click', shareInviteTelegram);
+        if ($('inviteCopyBtn')) $('inviteCopyBtn').addEventListener('click', copyInviteLink);
+        if ($('inviteCancelBtn')) $('inviteCancelBtn').addEventListener('click', () => { TG.tap(); closeInviteSheet(); });
+        if ($('inviteSheet')) {
+            $('inviteSheet').addEventListener('click', (e) => {
+                if (e.target === $('inviteSheet') && !$('inviteSheet').classList.contains('is-closing')) closeInviteSheet();
+            });
+            if (typeof Feed !== 'undefined' && Feed.initSheetSwipe) {
+                Feed.initSheetSwipe($('inviteSheet'), closeInviteSheet);
+            }
+        }
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && $('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
+            if (e.key === 'Escape') {
+                if ($('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
+                if ($('inviteSheet') && !$('inviteSheet').hidden) closeInviteSheet();
+            }
         });
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
         if ($('setReplayOnboardBtn')) $('setReplayOnboardBtn').addEventListener('click', () => {
@@ -1092,5 +1203,5 @@ const Nav = (() => {
         document.addEventListener('wave:notification', () => { if (step === NOTIFS) loadNotifs(); });
     }
     init();
-    return { renderDrawer, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet };
+    return { renderDrawer, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet };
 })();

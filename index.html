@@ -21,12 +21,12 @@
         (function () {
             try {
                 var bgMap = {
-                    wave:    { dark: '#0C061B', light: '#F6F4FA' },
-                    ocean:   { dark: '#06131F', light: '#F2F7FB' },
-                    sunset:  { dark: '#180916', light: '#FCF4F7' },
-                    emerald: { dark: '#071611', light: '#F2FAF6' },
-                    amber:   { dark: '#140E08', light: '#FAF7F2' },
-                    mono:    { dark: '#0D0F14', light: '#F5F6F9' }
+                    wave:    { dark: '#0C061B', light: '#E6E1F2' },
+                    ocean:   { dark: '#061523', light: '#DCEAF4' },
+                    sunset:  { dark: '#18081C', light: '#EEE0EA' },
+                    emerald: { dark: '#061712', light: '#DCEBE4' },
+                    amber:   { dark: '#081126', light: '#DFE6F4' },
+                    mono:    { dark: '#0D1015', light: '#E2E5EB' }
                 };
                 var isLight = localStorage.getItem('wave_theme') === 'light';
                 var pal = localStorage.getItem('wave_palette') || 'wave';
@@ -92,22 +92,22 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=75"
+        href="css/base.css?v=77"
     >
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=69"
+        href="css/landing.css?v=70"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=68"
+        href="css/network.css?v=70"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=82"
+        href="css/auth.css?v=85"
     >
 
 </head>
@@ -117,46 +117,14 @@
 
     <!-- Стартовая анимация при открытии приложения -->
     <div class="app-splash" id="appSplash" aria-hidden="true">
-        <div class="app-splash-glow"></div>
         <div class="app-splash-stage">
             <div class="app-splash-mark">
                 <svg class="app-splash-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="waveCrestGrad" x1="16" y1="310" x2="640" y2="30" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" style="stop-color: var(--sec-bright)" />
-                            <stop offset="42%" style="stop-color: var(--sec-soft)" />
-                            <stop offset="78%" style="stop-color: var(--accent-glow)" />
-                            <stop offset="100%" style="stop-color: var(--sec-tint)" />
-                        </linearGradient>
-                        <linearGradient id="waveUnderGrad" x1="395" y1="190" x2="710" y2="345" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" style="stop-color: var(--sec)" />
-                            <stop offset="48%" style="stop-color: var(--sec-bright)" />
-                            <stop offset="86%" style="stop-color: var(--sec-soft)" />
-                            <stop offset="100%" style="stop-color: var(--sec-pale)" />
-                        </linearGradient>
-                        <linearGradient id="waveSheenGrad" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
-                            <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.72" />
-                            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
-                        </linearGradient>
-                        <linearGradient id="splashTrailGrad" x1="0%" y1="60%" x2="100%" y2="25%">
-                            <stop offset="0%" style="stop-color: var(--sec-bright)" stop-opacity="0.2" />
-                            <stop offset="55%" style="stop-color: var(--sec-pale)" stop-opacity="0.95" />
-                            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1" />
-                        </linearGradient>
-                        <clipPath id="waveLogoClip">
-                            <path d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                            <path d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-                        </clipPath>
-                    </defs>
                     <g class="app-splash-body">
-                        <path fill="url(#waveUnderGrad)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                        <path fill="url(#waveCrestGrad)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-                        <g clip-path="url(#waveLogoClip)">
-                            <rect class="app-splash-sheen-bar" x="0" y="-60" width="260" height="520" fill="url(#waveSheenGrad)" />
-                        </g>
+                        <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
+                        <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
                     </g>
-                    <path class="app-splash-trail-crest" d="M 22 250 C 120 286, 240 248, 345 128 C 430 32, 535 6, 622 36 C 685 58, 722 118, 720 186" />
+                    <path class="app-splash-trail-crest" style="stroke: var(--sec-bright)" d="M 22 250 C 120 286, 240 248, 345 128 C 430 32, 535 6, 622 36 C 685 58, 722 118, 720 186" />
                     <path class="app-splash-trail-under" d="M 374 252 C 446 336, 578 386, 720 322" />
                 </svg>
                 <div class="app-splash-sparks">
@@ -598,21 +566,8 @@
             <div class="about-hero">
                 <div class="about-brand-line">
                     <svg class="about-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="aboutWaveCrest" x1="16" y1="310" x2="640" y2="30" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--sec-bright)" />
-                                <stop offset="45%" style="stop-color: var(--sec-soft)" />
-                                <stop offset="82%" style="stop-color: var(--accent-glow)" />
-                                <stop offset="100%" style="stop-color: var(--sec-tint)" />
-                            </linearGradient>
-                            <linearGradient id="aboutWaveUnder" x1="395" y1="190" x2="710" y2="345" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--sec)" />
-                                <stop offset="55%" style="stop-color: var(--sec-bright)" />
-                                <stop offset="100%" style="stop-color: var(--sec-pale)" />
-                            </linearGradient>
-                        </defs>
-                        <path fill="url(#aboutWaveUnder)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                        <path fill="url(#aboutWaveCrest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
+                        <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
+                        <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
                     </svg>
                     <span class="about-brand-meta">
                         <span class="about-brand-name">WAVE</span>
@@ -970,7 +925,7 @@
                         <div class="set-palette-grid" id="setPaletteGrid" role="radiogroup" aria-label="Цветовая палитра">
                             <button type="button" class="set-palette-opt selected" data-palette="wave" role="radio" aria-checked="true">
                                 <span class="set-palette-top">
-                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0C061B;--sw-l-bg:#F6F4FA;--sw-accent:#B5C680;--sw-sec:#7C3AED"></span>
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0C061B;--sw-l-bg:#E6E1F2;--sw-accent:#B5C680;--sw-sec:#7C3AED"></span>
                                     <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                                 <span class="set-palette-meta">
@@ -980,17 +935,17 @@
                             </button>
                             <button type="button" class="set-palette-opt" data-palette="ocean" role="radio" aria-checked="false">
                                 <span class="set-palette-top">
-                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#06131F;--sw-l-bg:#F2F7FB;--sw-accent:#5CE1E6;--sw-sec:#FB923C"></span>
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#061523;--sw-l-bg:#DCEAF4;--sw-accent:#FF8B6A;--sw-sec:#38BDF8"></span>
                                     <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                                 <span class="set-palette-meta">
                                     <span class="set-palette-name">Океан</span>
-                                    <span class="set-palette-pair">Коралл · Лазурь</span>
+                                    <span class="set-palette-pair">Лазурь · Коралл</span>
                                 </span>
                             </button>
                             <button type="button" class="set-palette-opt" data-palette="sunset" role="radio" aria-checked="false">
                                 <span class="set-palette-top">
-                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#180916;--sw-l-bg:#FCF4F7;--sw-accent:#FF9E7D;--sw-sec:#E879F9"></span>
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#18081C;--sw-l-bg:#EEE0EA;--sw-accent:#FFB36B;--sw-sec:#E879F9"></span>
                                     <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                                 <span class="set-palette-meta">
@@ -1000,17 +955,17 @@
                             </button>
                             <button type="button" class="set-palette-opt" data-palette="emerald" role="radio" aria-checked="false">
                                 <span class="set-palette-top">
-                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#071611;--sw-l-bg:#F2FAF6;--sw-accent:#6EE7B7;--sw-sec:#FACC15"></span>
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#061712;--sw-l-bg:#DCEBE4;--sw-accent:#F0C46C;--sw-sec:#34D399"></span>
                                     <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                                 <span class="set-palette-meta">
                                     <span class="set-palette-name">Изумруд</span>
-                                    <span class="set-palette-pair">Золото · Изумруд</span>
+                                    <span class="set-palette-pair">Изумруд · Шампань</span>
                                 </span>
                             </button>
                             <button type="button" class="set-palette-opt" data-palette="amber" role="radio" aria-checked="false">
                                 <span class="set-palette-top">
-                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#140E08;--sw-l-bg:#FAF7F2;--sw-accent:#F5C76B;--sw-sec:#60A5FA"></span>
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#081126;--sw-l-bg:#DFE6F4;--sw-accent:#F6BE5C;--sw-sec:#60A5FA"></span>
                                     <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                                 <span class="set-palette-meta">
@@ -1020,12 +975,12 @@
                             </button>
                             <button type="button" class="set-palette-opt" data-palette="mono" role="radio" aria-checked="false">
                                 <span class="set-palette-top">
-                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0D0F14;--sw-l-bg:#F5F6F9;--sw-accent:#67E8F9;--sw-sec:#818CF8"></span>
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0D1015;--sw-l-bg:#E2E5EB;--sw-accent:#56DCF0;--sw-sec:#94A3B8"></span>
                                     <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                                 <span class="set-palette-meta">
                                     <span class="set-palette-name">Графит</span>
-                                    <span class="set-palette-pair">Индиго · Циан</span>
+                                    <span class="set-palette-pair">Графит · Циан</span>
                                 </span>
                             </button>
                         </div>
@@ -1074,6 +1029,14 @@
                         <div class="set-blacklist-wrap" id="setBlacklistWrap" hidden>
                             <div class="set-blacklist-list" id="setBlacklistList"></div>
                         </div>
+                    </div>
+
+                    <div class="set-item">
+                        <div class="set-item-text">
+                            <div class="set-title">Пригласить друзей</div>
+                            <p class="set-sub">Поделитесь ссылкой на Wave в Telegram или скопируйте её</p>
+                        </div>
+                        <button type="button" class="set-btn" id="setInviteBtn">Пригласить</button>
                     </div>
 
                     <div class="set-item">
@@ -1219,7 +1182,7 @@
             <div class="set-palette-grid" id="sheetPaletteGrid" role="radiogroup" aria-label="Цветовая палитра">
                 <button type="button" class="set-palette-opt selected" data-palette="wave" role="radio" aria-checked="true">
                     <span class="set-palette-top">
-                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0C061B;--sw-l-bg:#F6F4FA;--sw-accent:#B5C680;--sw-sec:#7C3AED"></span>
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0C061B;--sw-l-bg:#E6E1F2;--sw-accent:#B5C680;--sw-sec:#7C3AED"></span>
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
@@ -1229,17 +1192,17 @@
                 </button>
                 <button type="button" class="set-palette-opt" data-palette="ocean" role="radio" aria-checked="false">
                     <span class="set-palette-top">
-                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#06131F;--sw-l-bg:#F2F7FB;--sw-accent:#5CE1E6;--sw-sec:#FB923C"></span>
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#061523;--sw-l-bg:#DCEAF4;--sw-accent:#FF8B6A;--sw-sec:#38BDF8"></span>
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
                         <span class="set-palette-name">Океан</span>
-                        <span class="set-palette-pair">Коралл · Лазурь</span>
+                        <span class="set-palette-pair">Лазурь · Коралл</span>
                     </span>
                 </button>
                 <button type="button" class="set-palette-opt" data-palette="sunset" role="radio" aria-checked="false">
                     <span class="set-palette-top">
-                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#180916;--sw-l-bg:#FCF4F7;--sw-accent:#FF9E7D;--sw-sec:#E879F9"></span>
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#18081C;--sw-l-bg:#EEE0EA;--sw-accent:#FFB36B;--sw-sec:#E879F9"></span>
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
@@ -1249,17 +1212,17 @@
                 </button>
                 <button type="button" class="set-palette-opt" data-palette="emerald" role="radio" aria-checked="false">
                     <span class="set-palette-top">
-                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#071611;--sw-l-bg:#F2FAF6;--sw-accent:#6EE7B7;--sw-sec:#FACC15"></span>
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#061712;--sw-l-bg:#DCEBE4;--sw-accent:#F0C46C;--sw-sec:#34D399"></span>
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
                         <span class="set-palette-name">Изумруд</span>
-                        <span class="set-palette-pair">Золото · Изумруд</span>
+                        <span class="set-palette-pair">Изумруд · Шампань</span>
                     </span>
                 </button>
                 <button type="button" class="set-palette-opt" data-palette="amber" role="radio" aria-checked="false">
                     <span class="set-palette-top">
-                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#140E08;--sw-l-bg:#FAF7F2;--sw-accent:#F5C76B;--sw-sec:#60A5FA"></span>
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#081126;--sw-l-bg:#DFE6F4;--sw-accent:#F6BE5C;--sw-sec:#60A5FA"></span>
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
@@ -1269,12 +1232,12 @@
                 </button>
                 <button type="button" class="set-palette-opt" data-palette="mono" role="radio" aria-checked="false">
                     <span class="set-palette-top">
-                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0D0F14;--sw-l-bg:#F5F6F9;--sw-accent:#67E8F9;--sw-sec:#818CF8"></span>
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#0D1015;--sw-l-bg:#E2E5EB;--sw-accent:#56DCF0;--sw-sec:#94A3B8"></span>
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
                         <span class="set-palette-name">Графит</span>
-                        <span class="set-palette-pair">Индиго · Циан</span>
+                        <span class="set-palette-pair">Графит · Циан</span>
                     </span>
                 </button>
             </div>
@@ -1282,10 +1245,33 @@
         </div>
     </div>
 
+    <div class="sheet sheet-global" id="inviteSheet" hidden role="dialog" aria-modal="true" aria-labelledby="inviteSheetTitle">
+        <div class="sheet-box invite-sheet-box">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="theme-sheet-head">
+                <h3 id="inviteSheetTitle">Пригласить друзей</h3>
+                <p class="invite-sheet-sub">Отправьте приглашение в Telegram или скопируйте ссылку — чем больше людей рядом, тем живее лента</p>
+            </div>
+            <div class="invite-link-box" id="inviteLinkText" title="Ссылка-приглашение"></div>
+            <button type="button" class="auth-button invite-primary-btn" id="inviteTelegramBtn">
+                <svg class="invite-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z"/>
+                </svg>
+                <span>Отправить в Telegram</span>
+            </button>
+            <button type="button" class="invite-copy-btn" id="inviteCopyBtn">
+                <svg class="invite-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span>Скопировать ссылку</span>
+            </button>
+            <button type="button" class="person-menu-cancel" id="inviteCancelBtn">Отмена</button>
+        </div>
+    </div>
+
     <div class="match-overlay" id="matchOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="matchTitle">
         <div class="match-backdrop" id="matchBackdrop"></div>
-        <div class="match-aura match-aura-1" aria-hidden="true"></div>
-        <div class="match-aura match-aura-2" aria-hidden="true"></div>
         <div class="match-confetti" id="matchConfetti" aria-hidden="true"></div>
 
         <div class="match-stage">
@@ -1296,20 +1282,8 @@
                 <div class="match-ava match-ava-them" id="matchAvaThem"></div>
                 <div class="match-badge" aria-hidden="true">
                     <svg viewBox="0 0 740 388" fill="none">
-                        <defs>
-                            <linearGradient id="matchWaveCrest" x1="16" y1="310" x2="640" y2="30" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--sec-bright)" />
-                                <stop offset="58%" style="stop-color: var(--accent-glow)" />
-                                <stop offset="100%" stop-color="#FFFFFF" />
-                            </linearGradient>
-                            <linearGradient id="matchWaveUnder" x1="395" y1="190" x2="710" y2="345" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--sec)" />
-                                <stop offset="60%" style="stop-color: var(--sec-bright)" />
-                                <stop offset="100%" style="stop-color: var(--sec-pale)" />
-                            </linearGradient>
-                        </defs>
-                        <path fill="url(#matchWaveUnder)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                        <path fill="url(#matchWaveCrest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
+                        <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
+                        <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
                     </svg>
                 </div>
             </div>
@@ -1347,7 +1321,7 @@
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=71"></script>
+    <script src="js/telegram.js?v=73"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -1356,9 +1330,9 @@
 
     <script src="js/landing.js?v=71"></script>
 
-    <script src="js/feed.js?v=83"></script>
+    <script src="js/feed.js?v=84"></script>
 
-    <script src="js/nav.js?v=81"></script>
+    <script src="js/nav.js?v=84"></script>
 
 
     <script>
