@@ -121,6 +121,11 @@
     - `ended` — сообщение о завершении волны и освобождении слота.
   - Ответ `403` от Telegram (бот заблокирован пользователем) обрабатывается штатно как `200`.
 
+### `telegram-webhook` (`supabase/functions/telegram-webhook/index.ts`)
+- **Verify JWT:** **отключён** (`--no-verify-jwt`); подлинность запросов проверяется через заголовок `x-telegram-bot-api-secret-token`, сверяемый с секретом `TG_WEBHOOK_SECRET`.
+- **Секреты:** `BOT_TOKEN`, `APP_URL`, `TG_WEBHOOK_SECRET` (обязательные); `BOT_USERNAME` (`DatingWave_bot`), `SUPPORT_URL` (`https://t.me/zhul1nsky`) — опциональные.
+- **Команды:** `/start` (в т.ч. `?start=ref_...` / `invite`), `/open`, `/invite`, `/rules`, `/help`. Отвечает только в личных чатах и прикладывает inline-кнопку `Открыть Wave` (`web_app`).
+
 ---
 
 ## 7. Supabase Storage

@@ -547,7 +547,7 @@ const Nav = (() => {
         const u = TG.user();
         const refId = (u && u.id) ? String(u.id) : '';
         if (bot) {
-            return 'https://t.me/' + encodeURIComponent(bot) + '?startapp' + (refId ? ('=ref_' + encodeURIComponent(refId)) : '');
+            return 'https://t.me/' + encodeURIComponent(bot) + '?start=' + (refId ? ('ref_' + encodeURIComponent(refId)) : 'invite');
         }
         return window.location.origin + window.location.pathname;
     }
