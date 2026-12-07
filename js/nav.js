@@ -5,7 +5,7 @@
 ========================================= */
 const Nav = (() => {
     const SUPPORT_TG_URL = 'https://t.me/zhul1nsky'; // Замените на ваш @username поддержки или бота
-    const APP_BOT_USERNAME = ''; // Укажите @username вашего бота (например, 'wave_dating_bot'), чтобы ссылка вела прямо в Telegram-бота
+    const APP_BOT_USERNAME = 'DatingWave_bot';
     const MENU = [
         { go: 'feed',     label: 'Анкеты' },
         { go: 'waves',    label: 'Волны', badge: 'waves' },
@@ -547,7 +547,7 @@ const Nav = (() => {
         const u = TG.user();
         const refId = (u && u.id) ? String(u.id) : '';
         if (bot) {
-            return 'https://t.me/' + encodeURIComponent(bot) + (refId ? ('?startapp=ref_' + encodeURIComponent(refId)) : '');
+            return 'https://t.me/' + encodeURIComponent(bot) + '?startapp' + (refId ? ('=ref_' + encodeURIComponent(refId)) : '');
         }
         return window.location.origin + window.location.pathname;
     }
