@@ -447,6 +447,8 @@ const Feed = (() => {
     };
     const urlCache = new Map();
     const actedIds = new Set();
+    let lastPassed = null;
+    let pendingPassReq = Promise.resolve();
     let onboardTimer = null;
     let onboardSwapTimer = null;
     let onboardActive = false;
@@ -801,13 +803,14 @@ const Feed = (() => {
         const runFlip = () => {
             if (viewerClosing || viewer.hidden) return;
             const dst = img.getBoundingClientRect();
+            const startRadius = viewerSourceEl && viewerSourceEl.classList.contains('deck-photo') ? '26px' : '50%';
             if (srcRect && dst.width > 10 && dst.height > 10) {
                 const dx = (srcRect.left + srcRect.width / 2) - (dst.left + dst.width / 2);
                 const dy = (srcRect.top + srcRect.height / 2) - (dst.top + dst.height / 2);
                 const scale = Math.max(0.14, Math.min(0.85, srcRect.width / dst.width));
                 img.style.transition = 'none';
                 img.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
-                img.style.borderRadius = '50%';
+                img.style.borderRadius = startRadius;
                 img.style.opacity = '0.55';
                 void img.offsetWidth;
                 requestAnimationFrame(() => {
@@ -850,13 +853,14 @@ const Feed = (() => {
         if (img) {
             const dst = img.getBoundingClientRect();
             const srcRect = viewerSourceEl && viewerSourceEl.isConnected ? viewerSourceEl.getBoundingClientRect() : null;
+            const endRadius = viewerSourceEl && viewerSourceEl.classList.contains('deck-photo') ? '26px' : '50%';
             if (srcRect && srcRect.width > 0 && dst.width > 10) {
                 const dx = (srcRect.left + srcRect.width / 2) - (dst.left + dst.width / 2);
                 const dy = (srcRect.top + srcRect.height / 2) - (dst.top + dst.height / 2);
                 const scale = Math.max(0.14, Math.min(0.85, srcRect.width / dst.width));
                 img.style.transition = 'transform 0.26s cubic-bezier(0.4, 0, 0.2, 1), border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease';
                 img.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
-                img.style.borderRadius = '50%';
+                img.style.borderRadius = endRadius;
                 img.style.opacity = '0';
             } else {
                 img.style.transition = 'transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease';
@@ -934,10 +938,19 @@ const Feed = (() => {
     }
 
     function avatar(r, cls, zoomable = false) {
-        const a = el('div', cls, (r.name || '?').slice(0, 1).toUpperCase());
+        const fallbackChar = (r.name || '?').slice(0, 1).toUpperCase();
+        const a = el('div', cls, r.photo_path ? '' : fallbackChar);
         if (!r.photo_path) return a;
+        const showFallback = () => {
+            a.classList.remove('is-photo-loading', 'is-zoomable', 'is-tap-zoomable');
+            a.removeAttribute('role');
+            a.removeAttribute('tabindex');
+            a.removeAttribute('aria-label');
+            a.dataset.photoUrl = '';
+            a.textContent = fallbackChar;
+        };
         const mount = (u) => {
-            if (!u) return;
+            if (!u) { showFallback(); return; }
             const ready = imgCache.has(r.photo_path);
             const im = new Image();
             im.alt = r.name || '';
@@ -946,30 +959,50 @@ const Feed = (() => {
             const isLoaded = ready || (im.complete && im.naturalWidth > 0);
             if (!isLoaded) {
                 im.classList.add('is-loading');
+                a.classList.add('is-photo-loading');
                 const reveal = () => {
                     rememberImage(r.photo_path, im);
                     im.classList.remove('is-loading');
+                    a.classList.remove('is-photo-loading');
+                    a.dataset.photoUrl = u;
+                    if (zoomable) a.classList.add('is-zoomable');
+                    else if (cls === 'deck-photo') a.classList.add('is-tap-zoomable');
                 };
                 im.onload = () => (im.decode ? im.decode().then(reveal, reveal) : reveal());
-                im.onerror = () => im.classList.remove('is-loading');
+                im.onerror = () => showFallback();
+            } else {
+                a.classList.remove('is-photo-loading');
+                a.dataset.photoUrl = u;
+                if (zoomable) a.classList.add('is-zoomable');
+                else if (cls === 'deck-photo') a.classList.add('is-tap-zoomable');
             }
             a.textContent = '';
             a.appendChild(im);
             if (zoomable) {
-                a.classList.add('is-zoomable');
                 a.setAttribute('role', 'button');
                 a.setAttribute('tabindex', '0');
                 a.setAttribute('aria-label', 'Открыть фото профиля');
                 const cap = [r.name ? (r.age ? `${r.name}, ${r.age}` : r.name) : '', r.city || ''].filter(Boolean).join(' · ');
-                a.addEventListener('click', (e) => { e.stopPropagation(); openPhotoViewer(u, cap, a); });
+                a.addEventListener('click', (e) => {
+                    if (!a.dataset.photoUrl) return;
+                    e.stopPropagation();
+                    openPhotoViewer(a.dataset.photoUrl, cap, a);
+                });
                 a.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPhotoViewer(u, cap, a); }
+                    if ((e.key === 'Enter' || e.key === ' ') && a.dataset.photoUrl) {
+                        e.preventDefault();
+                        openPhotoViewer(a.dataset.photoUrl, cap, a);
+                    }
                 });
             }
         };
         const cached = getCachedUrl(r.photo_path);
-        if (cached) mount(cached);
-        else photoUrl(r.photo_path).then(mount).catch(() => {});
+        if (cached) {
+            mount(cached);
+        } else {
+            a.classList.add('is-photo-loading');
+            photoUrl(r.photo_path).then(mount).catch(() => showFallback());
+        }
         return a;
     }
     function hashKey(str) {
@@ -1278,6 +1311,7 @@ const Feed = (() => {
         loadQueue();
     }
     function next() {
+        const hadUnder = !!document.querySelector('#deck .deck-card-under');
         st.cur = st.queue.shift() || null;
         if (!st.cur && !st.queue.length && st.sameCity && st.exhausted && !st.err && dbOn() && !hasAutoExpanded()) {
             markAutoExpanded();
@@ -1286,14 +1320,16 @@ const Feed = (() => {
         }
         if (st.cur && (st.cur.zone === 0 || st.sameCity)) st.seenInCity++;
         announceZone();
-        renderDeck();
+        renderDeck({ enter: !hadUnder });
         if (st.queue.length) preloadPhotos(st.queue.slice(0, 2));
         if (st.cur && st.queue.length < 6) loadQueue();
     }
     function resetDeck() {
+        lastPassed = null;
         st.queue = []; st.cur = null; st.lastZone = null; st.seenInCity = 0;
         st.autoExpandedFromCity = false; st.cityExhaustedAfterSwipe = false;
         st.exhausted = false; st.err = ''; st.loading = false; st.gen++;
+        syncFeedActions();
         loadQueue();
     }
 
@@ -1345,6 +1381,14 @@ const Feed = (() => {
         secActions.appendChild(cityBtn);
 
         if (!st.err) {
+            if (lastPassed) {
+                const undoEmptyBtn = el('button', 'empty-city-btn');
+                undoEmptyBtn.type = 'button';
+                undoEmptyBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
+                undoEmptyBtn.appendChild(el('span', '', 'Вернуть анкету'));
+                undoEmptyBtn.addEventListener('click', () => undoLastPass());
+                secActions.appendChild(undoEmptyBtn);
+            }
             const inviteBtn = el('button', 'empty-city-btn');
             inviteBtn.type = 'button';
             inviteBtn.innerHTML = INVITE_ICON_SVG;
@@ -1361,13 +1405,14 @@ const Feed = (() => {
         deck.appendChild(wrap);
     }
 
-    function attachSwipe(card) {
+    function attachSwipe(card, onTapPhoto) {
         const auraLike = card.querySelector('.swipe-aura-like');
         const auraPass = card.querySelector('.swipe-aura-pass');
         const badgeLike = card.querySelector('.swipe-badge-like');
         const badgePass = card.querySelector('.swipe-badge-pass');
+        const getUnder = () => card.parentElement && card.parentElement.querySelector('.deck-card-under');
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
-        let tracking = false, dragging = false, pointerId = null, readyDir = null;
+        let tracking = false, dragging = false, tapEligible = false, pointerId = null, readyDir = null;
 
         function clearFeedback() {
             readyDir = null;
@@ -1383,10 +1428,16 @@ const Feed = (() => {
                 badgePass.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
                 badgePass.classList.remove('is-ready', 'is-commit');
             }
+            const under = getUnder();
+            if (under) {
+                under.classList.remove('is-tracking', 'is-promoting');
+                under.style.transform = '';
+                under.style.opacity = '';
+            }
         }
 
         function resetCard() {
-            card.classList.remove('dragging', 'is-entering', 'leave-left', 'leave-right');
+            card.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
             void card.offsetWidth;
             card.classList.add('snap-back');
             card.style.transform = '';
@@ -1400,6 +1451,7 @@ const Feed = (() => {
             if (e.target.closest('button, a, input, textarea, .hint')) return;
             tracking = true;
             dragging = false;
+            tapEligible = !e.target.closest('.deck-head-row, .tags, .deck-bio-wrap, .deck-more-btn');
             pointerId = e.pointerId;
             startX = e.clientX;
             startY = e.clientY;
@@ -1407,13 +1459,17 @@ const Feed = (() => {
             dy = 0;
             readyDir = null;
             startTime = Date.now();
-            card.classList.remove('snap-back', 'is-entering');
+            card.classList.remove('snap-back', 'is-entering', 'is-undo-entering');
         });
 
         card.addEventListener('pointermove', (e) => {
             if (!tracking || e.pointerId !== pointerId) return;
             dx = e.clientX - startX;
             dy = e.clientY - startY;
+
+            if (tapEligible && (Math.abs(dx) >= 8 || Math.abs(dy) >= 8)) {
+                tapEligible = false;
+            }
 
             if (!dragging) {
                 if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
@@ -1436,6 +1492,18 @@ const Feed = (() => {
             const scale = 0.56 + eased * 0.5;
             const shiftX = Math.max(-22, Math.min(22, dx * 0.14));
             const isReady = progress >= 0.88;
+
+            const under = getUnder();
+            if (under) {
+                const underP = Math.min(1, Math.abs(dx) / 115);
+                const uScale = 0.95 + underP * 0.05;
+                const uY = 8 * (1 - underP);
+                const uOpacity = 0.72 + underP * 0.28;
+                under.classList.remove('is-under-enter');
+                under.classList.add('is-tracking');
+                under.style.transform = `translate3d(0, ${uY.toFixed(2)}px, 0) scale(${uScale.toFixed(4)})`;
+                under.style.opacity = uOpacity.toFixed(3);
+            }
 
             if (dx > 0) {
                 if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
@@ -1469,7 +1537,12 @@ const Feed = (() => {
         function onEnd(e) {
             if (!tracking || e.pointerId !== pointerId) return;
             tracking = false;
-            if (!dragging) return;
+            if (!dragging) {
+                if (e.type === 'pointerup' && tapEligible && typeof onTapPhoto === 'function') {
+                    onTapPhoto();
+                }
+                return;
+            }
             dragging = false;
             try { card.releasePointerCapture(pointerId); } catch (err) {}
 
@@ -1818,17 +1891,61 @@ const Feed = (() => {
         }
     }
 
-    function renderDeck() {
+    function syncFeedActions() {
+        const scr = $('screen-feed');
+        const box = $('feedActions');
+        const passBtn = $('feedActPass');
+        const undoBtn = $('feedActUndo');
+        const waveBtn = $('feedActWave');
+        const visible = !!(st.cur && !st.loading);
+        if (scr) scr.classList.toggle('has-actions', visible);
+        if (box) box.hidden = !visible;
+        if (passBtn) passBtn.disabled = !st.cur || st.busy;
+        if (undoBtn) undoBtn.disabled = !lastPassed || st.busy || st.loading;
+        if (waveBtn) waveBtn.disabled = !st.cur || st.busy;
+    }
+
+    function buildUnderCard(r, animateIn) {
+        const under = el('article', 'deck-card-under' + (animateIn ? ' is-under-enter' : ''));
+        under.setAttribute('aria-hidden', 'true');
+        if (animateIn) {
+            under.addEventListener('animationend', () => under.classList.remove('is-under-enter'), { once: true });
+            setTimeout(() => under.classList.remove('is-under-enter'), 300);
+        }
+        under.appendChild(avatar(r, 'deck-photo'));
+        const info = el('div', 'deck-info');
+        const headRow = el('div', 'deck-head-row');
+        const headMain = el('div', 'deck-head-main');
+        headMain.append(
+            el('div', 'deck-name', `${r.name}, ${r.age}`),
+            el('div', 'deck-city', (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км от вас' : ''))
+        );
+        headRow.appendChild(headMain);
+        info.append(headRow, tagsOf(r));
+        under.appendChild(info);
+        return under;
+    }
+
+    function renderDeck(opts = {}) {
         const deck = $('deck'), r = st.cur;
+        const enterMode = opts.enter === undefined ? true : opts.enter;
         deck.innerHTML = '';
+        syncFeedActions();
         if (!r) {
             renderEmptyDeck(deck);
             return;
         }
-        const card = el('article', 'deck-card is-entering');
-        card.addEventListener('animationend', () => card.classList.remove('is-entering'), { once: true });
-        setTimeout(() => card.classList.remove('is-entering'), 340);
-        card.appendChild(avatar(r, 'deck-photo'));
+        if (st.queue.length && st.queue[0]) {
+            deck.appendChild(buildUnderCard(st.queue[0], enterMode !== 'undo'));
+        }
+        const enterCls = enterMode === 'undo' ? ' is-undo-entering' : (enterMode ? ' is-entering' : '');
+        const card = el('article', 'deck-card' + enterCls);
+        if (enterCls) {
+            card.addEventListener('animationend', () => card.classList.remove('is-entering', 'is-undo-entering'), { once: true });
+            setTimeout(() => card.classList.remove('is-entering', 'is-undo-entering'), 340);
+        }
+        const photoEl = avatar(r, 'deck-photo');
+        card.appendChild(photoEl);
 
         const auraLike = el('div', 'swipe-aura swipe-aura-like');
         const auraPass = el('div', 'swipe-aura swipe-aura-pass');
@@ -1960,19 +2077,36 @@ const Feed = (() => {
             info.appendChild(h);
         }
         card.appendChild(info);
-        attachSwipe(card);
+        const onTapPhoto = () => {
+            if (!r.photo_path) return;
+            const imgEl = photoEl.querySelector('img');
+            const readyUrl = photoEl.dataset.photoUrl
+                || (imgEl && imgEl.complete && imgEl.naturalWidth > 0 ? imgEl.src : '')
+                || getCachedUrl(r.photo_path);
+            if (!readyUrl) return;
+            const cap = [r.name ? (r.age ? `${r.name}, ${r.age}` : r.name) : '', r.city || ''].filter(Boolean).join(' · ');
+            openPhotoViewer(readyUrl, cap, photoEl);
+        };
+        attachSwipe(card, onTapPhoto);
         deck.appendChild(card);
         maybeShowSwipeHint(card);
     }
     function leave(dir) {
         return new Promise((res) => {
             const c = document.querySelector('#deck .deck-card');
+            const under = document.querySelector('#deck .deck-card-under');
+            if (under) {
+                under.classList.remove('is-tracking', 'is-under-enter');
+                under.style.transform = '';
+                under.style.opacity = '';
+                under.classList.add('is-promoting');
+            }
             if (c) {
                 const badge = c.querySelector(dir === 'right' ? '.swipe-badge-like' : '.swipe-badge-pass');
                 const aura = c.querySelector(dir === 'right' ? '.swipe-aura-like' : '.swipe-aura-pass');
                 if (aura) aura.style.opacity = '1';
                 if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
-                c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-hint-sway');
+                c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
                 // Фиксируем текущую позицию с включённым transition, чтобы карточка плавно улетела без скачка и повторного cardIn
                 void c.offsetWidth;
                 c.style.boxShadow = '';
@@ -1983,8 +2117,14 @@ const Feed = (() => {
     }
     function restoreDeckCard() {
         const c = document.querySelector('#deck .deck-card');
+        const under = document.querySelector('#deck .deck-card-under');
+        if (under) {
+            under.classList.remove('is-tracking', 'is-promoting');
+            under.style.transform = '';
+            under.style.opacity = '';
+        }
         if (!c) return;
-        c.classList.remove('dragging', 'is-entering', 'leave-left', 'leave-right');
+        c.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
         void c.offsetWidth;
         c.classList.add('snap-back');
         c.style.transform = '';
@@ -2001,16 +2141,39 @@ const Feed = (() => {
     /* ---------- действия ---------- */
     async function pass() {
         if (!st.cur || st.busy) return;
-        st.busy = true; TG.pick();
-        const targetId = st.cur.id;
+        st.busy = true;
+        syncFeedActions();
+        TG.pick();
+        const passedCard = st.cur;
+        const targetId = passedCard.id;
+        lastPassed = passedCard;
         actedIds.add(String(targetId));
         const passReq = Supa.rpc('pass_profile', { p_target: targetId }).catch((e) => console.error('Pass error:', e));
+        pendingPassReq = passReq;
         if (!st.queue.length) {
             await Promise.all([leave('left'), Promise.race([passReq, new Promise((r) => setTimeout(r, 600))])]);
         } else {
             await leave('left');
         }
-        next(); st.busy = false;
+        st.busy = false;
+        next();
+    }
+    function undoLastPass() {
+        if (!lastPassed || st.busy || st.loading) return;
+        st.busy = true;
+        TG.pick();
+        const restored = lastPassed;
+        lastPassed = null;
+        actedIds.delete(String(restored.id));
+        if (dbOn() && typeof Supa.unpassProfile === 'function') {
+            Promise.resolve(pendingPassReq)
+                .then(() => Supa.unpassProfile(restored.id))
+                .catch(() => {});
+        }
+        if (st.cur) st.queue.unshift(st.cur);
+        st.cur = restored;
+        st.busy = false;
+        renderDeck({ enter: 'undo' });
     }
     /* ---------- праздничный экран взаимной волны (Match) ---------- */
     let matchActive = false;
@@ -2201,6 +2364,7 @@ const Feed = (() => {
     async function wave(msg, onFail) {
         if (!st.cur || st.busy) return;
         st.busy = true;
+        syncFeedActions();
         const partner = st.cur;
         const targetId = partner.id;
         const leaveP = leave('right');
@@ -2212,8 +2376,13 @@ const Feed = (() => {
             if (!['sent', 'matched', 'liked_no_slot', 'liked_target_full', 'exists', 'blocked'].includes(res.result)) {
                 toast('Не получилось отправить лайк', { type: 'error', priority: 1 });
                 if (onFail) onFail(); else restoreDeckCard();
+                st.busy = false;
+                syncFeedActions();
+                return;
             } else {
+                lastPassed = null;
                 actedIds.add(String(targetId));
+                st.busy = false;
                 next();
                 if (res.result === 'matched') {
                     openMatchOverlay(partner, { res });
@@ -2237,6 +2406,7 @@ const Feed = (() => {
                     });
                 }
                 refreshStatus(res.result === 'matched');
+                return;
             }
         } catch (e) {
             await leaveP;
@@ -2244,6 +2414,7 @@ const Feed = (() => {
             if (onFail) onFail(); else restoreDeckCard();
         }
         st.busy = false;
+        syncFeedActions();
     }
     let menuTarget = null;
     let menuFromWaves = false;
@@ -2332,12 +2503,16 @@ const Feed = (() => {
             TG.ok();
             toast('Жалоба отправлена на модерацию. Спасибо!', 4000);
             if (!fromWaves && st.cur && String(st.cur.id) === String(target.id)) {
+                lastPassed = null;
                 await leave('left');
+                st.busy = false;
                 next();
+                return;
             }
         } finally {
             if (btn) btn.disabled = false;
             st.busy = false;
+            syncFeedActions();
         }
     }
 
@@ -2352,6 +2527,7 @@ const Feed = (() => {
         });
         if (!ok) return;
         st.busy = true;
+        syncFeedActions();
         try {
             addBlockedLocal(r);
             if (dbOn() && typeof Supa.blockUser === 'function') {
@@ -2362,12 +2538,15 @@ const Feed = (() => {
                 if (step === WAVES) loadWaves();
                 if (step === NOTIFS && typeof Nav !== 'undefined' && Nav.reloadNotifs) Nav.reloadNotifs();
             } else {
+                lastPassed = null;
                 await leave('left');
+                st.busy = false;
                 next();
             }
             refreshStatus();
         } finally {
             st.busy = false;
+            syncFeedActions();
         }
     }
 
@@ -2869,12 +3048,17 @@ const Feed = (() => {
         st.newWaves = 0; st.matchesSynced = false; st.lastSyncedUsed = -1;
         seenWaves.clear();
         actedIds.clear();
+        lastPassed = null;
+        pendingPassReq = Promise.resolve();
         urlCache.clear();
         imgPreloads.clear();
         imgCache.clear();
+        syncFeedActions();
     }
     function clearActed() {
         actedIds.clear();
+        lastPassed = null;
+        syncFeedActions();
     }
     function init() {
         initToastSwipe();
@@ -2883,6 +3067,9 @@ const Feed = (() => {
         if ($('feedOnboardBack')) $('feedOnboardBack').addEventListener('click', (e) => { e.stopPropagation(); goOnboardStep(onboardStep - 1); });
         if ($('feedOnboardSkip')) $('feedOnboardSkip').addEventListener('click', (e) => { e.stopPropagation(); closeFeedOnboard(); });
         window.addEventListener('resize', () => { if (onboardActive) positionOnboardStep(true); });
+        if ($('feedActPass')) $('feedActPass').addEventListener('click', () => pass());
+        if ($('feedActUndo')) $('feedActUndo').addEventListener('click', () => undoLastPass());
+        if ($('feedActWave')) $('feedActWave').addEventListener('click', () => wave(null));
         $('feedWaves').addEventListener('click', openWaves);
         $('slots').addEventListener('click', explainSlots);
         $('sheetSend').addEventListener('click', () => { const t = $('sheetText').value.trim(); closeSheet(); wave(t); });

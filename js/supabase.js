@@ -314,6 +314,14 @@ const Supa = (() => {
                 await rest(`passes?user_id=eq.${s.tg_id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {});
             }
         },
+        async unpassProfile(targetId) {
+            if (targetId === undefined || targetId === null) return;
+            const s = await auth();
+            await rest(`passes?user_id=eq.${s.tg_id}&target_id=eq.${encodeURIComponent(targetId)}`, {
+                method: 'DELETE',
+                headers: { Prefer: 'return=minimal' }
+            }).catch(() => {});
+        },
         async setHidden(isHidden) {
             const s = await auth();
             await rest(`profiles?tg_id=eq.${s.tg_id}`, {

@@ -371,8 +371,11 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     margin: 0 12px calc(12px + var(--safe-bottom));
     position: relative;
 }
+#screen-feed.has-actions .deck {
+    margin-bottom: 10px;
+}
 .deck-card {
-    position: absolute; inset: 0; border-radius: 26px; overflow: hidden;
+    position: absolute; inset: 0; z-index: 2; border-radius: 26px; overflow: hidden;
     background: var(--bg-item);
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     will-change: transform, opacity;
@@ -380,6 +383,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 .deck-card.is-entering {
     animation: cardIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.deck-card.is-undo-entering {
+    animation: cardUndoIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .deck-card.dragging {
     transition: none;
@@ -402,6 +408,136 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     pointer-events: none;
 }
 @keyframes cardIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes cardUndoIn {
+    from { opacity: 0; transform: translate3d(-44px, 0, 0) rotate(-6deg) scale(0.97); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+}
+
+.deck-card-under {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 26px;
+    overflow: hidden;
+    background: var(--bg-item);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transform: translate3d(0, 8px, 0) scale(0.95);
+    opacity: 0.72;
+    will-change: transform, opacity;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+.deck-card-under.is-tracking {
+    transition: none;
+    animation: none;
+}
+.deck-card-under.is-promoting {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+}
+.deck-card-under.is-under-enter {
+    animation: underCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes underCardIn {
+    from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.92); }
+    to   { opacity: 0.72; transform: translate3d(0, 8px, 0) scale(0.95); }
+}
+
+.feed-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 2px 16px calc(12px + var(--safe-bottom));
+    flex-shrink: 0;
+}
+.feed-act-btn {
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, opacity 0.18s ease, color 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.feed-act-pass {
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid rgba(255, 107, 107, 0.42);
+    background: rgba(255, 107, 107, 0.11);
+    color: #FF7B7B;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+.feed-act-pass svg { width: 25px; height: 25px; }
+.feed-act-pass:not(:disabled):active {
+    transform: scale(0.9);
+    background: rgba(255, 107, 107, 0.24);
+    border-color: #FF8585;
+}
+.feed-act-undo {
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.86);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+.feed-act-undo svg { width: 19px; height: 19px; }
+.feed-act-undo:disabled {
+    opacity: 0.3;
+    pointer-events: none;
+    box-shadow: none;
+}
+.feed-act-undo:not(:disabled):active {
+    transform: scale(0.9);
+    background: rgba(255, 255, 255, 0.14);
+}
+.feed-act-wave {
+    width: 56px;
+    height: 56px;
+    border: 1.5px solid rgba(var(--accent-rgb), 0.56);
+    background: rgba(var(--accent-rgb), 0.17);
+    color: var(--accent-glow);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 0 18px rgba(var(--accent-rgb), 0.18);
+}
+.feed-act-wave svg { width: 25px; height: 25px; }
+.feed-act-wave:not(:disabled):active {
+    transform: scale(0.9);
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 4px 18px rgba(var(--accent-rgb), 0.42);
+}
+.feed-act-pass:disabled,
+.feed-act-wave:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+@media (max-height: 670px) {
+    .feed-actions {
+        gap: 14px;
+        padding: 0 16px calc(8px + var(--safe-bottom));
+    }
+    .feed-act-pass,
+    .feed-act-wave {
+        width: 50px;
+        height: 50px;
+    }
+    .feed-act-pass svg,
+    .feed-act-wave svg {
+        width: 22px;
+        height: 22px;
+    }
+    #screen-feed.has-actions .deck {
+        margin-bottom: 8px;
+    }
+    #screen-feed.has-actions .deck-info {
+        padding: 64px 16px 16px;
+        gap: 7px;
+    }
+}
 
 /* Поэтапное первичное обучение на ленте (показывается 1 раз) */
 .feed-onboard {
@@ -764,9 +900,38 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .deck-more-btn svg { width: 20px; height: 20px; }
 .deck-more-btn:active { transform: scale(0.92); background: rgba(var(--bg-rgb), 0.68); color: #ffffff; }
 
-.deck-photo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: 800; color: rgba(255,255,255,0.35); }
+.deck-photo {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 120px; font-weight: 800; color: rgba(255,255,255,0.35);
+    background:
+        radial-gradient(circle at 28% 22%, rgba(var(--sec-rgb), 0.22), transparent 62%),
+        radial-gradient(circle at 76% 74%, rgba(var(--accent-rgb), 0.12), transparent 64%),
+        var(--bg-item);
+}
+.deck-photo.is-tap-zoomable { cursor: pointer; }
 .deck-photo img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.18s ease; }
 .deck-photo img.is-loading, .card-ava img.is-loading { opacity: 0; }
+.deck-photo.is-photo-loading::after,
+.card-ava.is-photo-loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        112deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.06) 44%,
+        rgba(var(--accent-rgb), 0.09) 52%,
+        transparent 78%
+    );
+    background-size: 220% 100%;
+    animation: deckPhotoShimmer 1.45s ease-in-out infinite;
+}
+@keyframes deckPhotoShimmer {
+    0%   { background-position: 180% 0; }
+    100% { background-position: -80% 0; }
+}
 .deck-info {
     position: absolute; left: 0; right: 0; bottom: 0; padding: 84px 18px 20px;
     background: linear-gradient(transparent, rgba(var(--bg-rgb),0.58) 32%, rgba(var(--bg-rgb),0.96));
@@ -1198,6 +1363,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 .card-ava {
+    position: relative;
     flex: 0 0 64px; width: 64px; height: 64px; align-self: center; border-radius: 50%; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
     background: var(--sec);
@@ -3679,9 +3845,38 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 /* --- Photo Deck Card (preserve dark photo scrim & white text) --- */
-[data-theme="light"] .deck-card {
+[data-theme="light"] .deck-card,
+[data-theme="light"] .deck-card-under {
     color: #FFFFFF;
     box-shadow: 0 14px 36px rgba(var(--l-ink-rgb), 0.14);
+}
+[data-theme="light"] .feed-act-pass {
+    background: var(--l-card);
+    border-color: rgba(220, 38, 38, 0.28);
+    color: #DC2626;
+    box-shadow: 0 4px 14px rgba(var(--l-ink-rgb), 0.08);
+}
+[data-theme="light"] .feed-act-pass:not(:disabled):active {
+    background: rgba(220, 38, 38, 0.12);
+    border-color: #DC2626;
+}
+[data-theme="light"] .feed-act-undo {
+    background: var(--l-card);
+    border-color: rgba(var(--l-ink-rgb), 0.12);
+    color: var(--l-ink-2);
+    box-shadow: 0 4px 14px rgba(var(--l-ink-rgb), 0.06);
+}
+[data-theme="light"] .feed-act-undo:not(:disabled):active {
+    background: var(--l-surface);
+}
+[data-theme="light"] .feed-act-wave {
+    background: var(--l-btn-bg);
+    border-color: rgba(var(--l-accent-rgb), 0.34);
+    color: var(--l-btn-ink);
+    box-shadow: 0 6px 18px rgba(var(--l-accent-rgb), 0.22);
+}
+[data-theme="light"] .feed-act-wave:not(:disabled):active {
+    background: var(--accent);
 }
 
 [data-theme="light"] .deck-info .tag {

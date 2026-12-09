@@ -108,7 +108,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=89"
+        href="css/auth.css?v=90"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -433,6 +433,17 @@
         </header>
         <div class="feed-chips" id="feedChips"></div>
         <div class="deck" id="deck"></div>
+        <div class="feed-actions" id="feedActions" hidden>
+            <button type="button" class="feed-act-btn feed-act-pass" id="feedActPass" aria-label="Пропустить анкету" title="Пропустить">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <button type="button" class="feed-act-btn feed-act-undo" id="feedActUndo" aria-label="Вернуть предыдущую анкету" title="Назад" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            </button>
+            <button type="button" class="feed-act-btn feed-act-wave" id="feedActWave" aria-label="Отправить лайк" title="Лайк">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+        </div>
         <div class="sheet" id="waveSheet" hidden>
             <div class="sheet-box">
                 <div class="sheet-handle" aria-hidden="true"></div>
@@ -1334,11 +1345,11 @@
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
-    <script src="js/supabase.js?v=70"></script>
+    <script src="js/supabase.js?v=71"></script>
 
     <script src="js/landing.js?v=74"></script>
 
-    <script src="js/feed.js?v=86"></script>
+    <script src="js/feed.js?v=87"></script>
 
     <script src="js/nav.js?v=88"></script>
 
