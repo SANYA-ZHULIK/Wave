@@ -67,7 +67,6 @@ const ICEBREAKERS = {
 
 const HINT_NEXT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-13.8-5.5L4 7.7"/><path d="M4 4v3.8h3.8"/><path d="M4 13a8 8 0 0 0 13.8 5.5L20 16.3"/><path d="M20 20v-3.8h-3.8"/></svg>`;
 const HINT_SEND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
-const NY_FLAKE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/><path d="M9.6 4.6L12 7l2.4-2.4M9.6 19.4L12 17l2.4 2.4"/></svg>`;
 
 const EMPTY_WAVE_SVG = `
 <svg viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -2044,35 +2043,23 @@ const Feed = (() => {
     function spawnMatchConfetti(container) {
         if (!container) return;
         container.innerHTML = '';
-        const isNY = typeof TG !== 'undefined' && TG.isNewYear && TG.isNewYear();
         const cs = getComputedStyle(document.documentElement);
         const pick = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
-        const palette = isNY
-            ? [
-                pick('--accent', '#B5C680'),
-                '#F6D27A',
-                '#E6F0FF',
-                pick('--sec-bright', '#A855F7'),
-                pick('--sec-soft', '#C4B5FD'),
-                '#FFFFFF'
-            ]
-            : [
-                pick('--accent', '#B5C680'),
-                pick('--accent-glow', '#D9F99D'),
-                pick('--sec-bright', '#A855F7'),
-                pick('--sec-soft', '#C4B5FD'),
-                pick('--sec-pale', '#E9D5FF'),
-                '#FFFFFF'
-            ];
-        const count = isNY ? 22 : 18;
+        const palette = [
+            pick('--accent', '#B5C680'),
+            pick('--accent-glow', '#D9F99D'),
+            pick('--sec-bright', '#A855F7'),
+            pick('--sec-soft', '#C4B5FD'),
+            pick('--sec-pale', '#E9D5FF'),
+            '#FFFFFF'
+        ];
+        const count = 18;
         for (let i = 0; i < count; i++) {
-            const isFlake = isNY && i % 3 === 0;
-            const dot = el('span', isFlake ? 'match-dot is-flake' : 'match-dot');
-            if (isFlake) dot.innerHTML = NY_FLAKE_SVG;
+            const dot = el('span', 'match-dot');
             const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
             const r1 = 56 + Math.random() * 44;
             const r2 = 128 + Math.random() * 88;
-            const size = isFlake ? (10 + Math.random() * 5) : (4 + Math.random() * 5);
+            const size = 4 + Math.random() * 5;
             dot.style.setProperty('--mx1', `${Math.round(Math.cos(angle) * r1)}px`);
             dot.style.setProperty('--my1', `${Math.round(Math.sin(angle) * r1 - 12)}px`);
             dot.style.setProperty('--mx2', `${Math.round(Math.cos(angle) * r2)}px`);

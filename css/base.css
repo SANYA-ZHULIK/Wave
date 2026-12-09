@@ -664,12 +664,9 @@ img    { display: block; max-width: 100%; }
 
 /* =========================================
    НОВОГОДНЕЕ ОФОРМЛЕНИЕ (активно при html[data-season="newyear"])
+   Только снегопад, гирлянда сверху и колпак на сплэше
 ========================================= */
 .ny-only {
-    display: none;
-}
-
-:root[data-season="newyear"] .ny-hide {
     display: none;
 }
 
@@ -677,15 +674,8 @@ img    { display: block; max-width: 100%; }
     display: initial;
 }
 :root[data-season="newyear"] .ny-snow,
-:root[data-season="newyear"] .ny-garland,
-:root[data-season="newyear"] .app-splash-ny,
-:root[data-season="newyear"] .ny-landing-horizon,
-:root[data-season="newyear"] .ny-drawer-garland,
-:root[data-season="newyear"] .ny-brand-hat {
+:root[data-season="newyear"] .ny-garland {
     display: block;
-}
-:root[data-season="newyear"] .ny-drawer-footer {
-    display: flex;
 }
 :root[data-season="newyear"] .ny-splash-hat {
     display: inline;
@@ -701,7 +691,7 @@ img    { display: block; max-width: 100%; }
     pointer-events: none;
 }
 
-/* Праздничная гирлянда вдоль верхнего края поверх экранов */
+/* Праздничная гирлянда вдоль верхнего края */
 .ny-garland {
     position: fixed;
     top: var(--safe-top);
@@ -748,36 +738,13 @@ img    { display: block; max-width: 100%; }
     50%      { opacity: 1; }
 }
 
-/* Плоский векторный колпак на сплэше и логотипе */
+/* Плоский векторный колпак на логотипе в сплэше */
 .ny-hat-main  { fill: #D93848; }
 .ny-hat-shade { fill: #B02534; }
 .ny-hat-cuff  { fill: #F4F7FC; }
 .ny-hat-pom   { fill: #F4F7FC; }
 
-/* Зимний силуэт сугробов и елей (лендинг и боковое меню — плоские цвета) */
-.ny-hill-back  { fill: rgba(220, 236, 255, 0.06); }
-.ny-hill-front { fill: rgba(220, 236, 255, 0.11); }
-.ny-pine-far   { fill: rgba(52, 211, 153, 0.18); }
-.ny-pine-near  { fill: rgba(52, 211, 153, 0.30); }
-.ny-scene-star { fill: rgba(246, 210, 122, 0.72); }
-
-.app-splash-ny {
-    margin-top: -10px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #F6D27A;
-    opacity: 0;
-    animation: splashLetterPop 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.68s both;
-    transition: opacity 0.3s ease, transform 0.3s ease;
-}
-.app-splash.is-hiding .app-splash-ny {
-    opacity: 0;
-    transform: translateY(6px);
-}
-
-/* Светлая тема: новогодние акценты */
+/* Светлая тема: гирлянда и колпак */
 [data-theme="light"] .ny-garland-wire {
     stroke: rgba(var(--l-ink-rgb), 0.18);
 }
@@ -796,20 +763,8 @@ img    { display: block; max-width: 100%; }
 [data-theme="light"] .ny-hat-pom {
     fill: #FFFFFF;
     stroke: rgba(var(--l-ink-rgb), 0.14);
-    stroke-width: 1.2;
-}
-[data-theme="light"] .app-splash-svg .ny-hat-cuff,
-[data-theme="light"] .app-splash-svg .ny-hat-pom {
     stroke-width: 6;
 }
-[data-theme="light"] .app-splash-ny {
-    color: #B47810;
-}
-[data-theme="light"] .ny-hill-back  { fill: rgba(var(--l-ink-rgb), 0.05); }
-[data-theme="light"] .ny-hill-front { fill: rgba(255, 255, 255, 0.58); }
-[data-theme="light"] .ny-pine-far   { fill: rgba(16, 122, 87, 0.16); }
-[data-theme="light"] .ny-pine-near  { fill: rgba(16, 122, 87, 0.28); }
-[data-theme="light"] .ny-scene-star { fill: rgba(180, 120, 16, 0.65); }
 
 @media (prefers-reduced-motion: reduce) {
     .ny-lamp { animation: none !important; opacity: 0.9; }
