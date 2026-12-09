@@ -911,7 +911,12 @@ function bindDebugToggle() {
         taps++; clearTimeout(timer); timer = setTimeout(() => { taps = 0; }, 1500);
         if (taps < 5) return;
         taps = 0; DEBUG = !DEBUG;
-        try { localStorage.setItem('wave_debug', DEBUG ? '1' : '0'); } catch (e) {}
+        try {
+            localStorage.setItem('wave_debug', DEBUG ? '1' : '0');
+            if (!DEBUG) localStorage.removeItem('wave_dev_newyear');
+        } catch (e) {}
+        if (typeof TG !== 'undefined' && TG.syncNewYear) TG.syncNewYear();
+        if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
         paint(); setSync(false); TG.ok();
     };
     [logo, $('doneTitle')].forEach((el) => el && el.addEventListener('click', onTap));

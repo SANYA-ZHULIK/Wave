@@ -6,57 +6,68 @@ const ICEBREAKERS = {
     sport: [
         'Каким спортом занимаешься?',
         'Утренняя тренировка или вечерняя?',
-        'Какой вид спорта давно хочешь попробовать?'
+        'Какой вид спорта давно хочешь попробовать?',
+        'Зал, пробежка на свежем воздухе или командные игры?'
     ],
     gaming: [
         'Во что сейчас чаще всего играешь?',
         'Кооп с друзьями или соло-сюжетки?',
-        'Какая игра затянула тебя больше всего?'
+        'Какая игра затянула тебя больше всего?',
+        'ПК, консоль или мобильные игры?'
     ],
     travel: [
         'Какое место запомнилось больше всего?',
         'Море и пляж или горы и маршруты?',
-        'Куда бы улетел(а) хоть завтра?'
+        'Куда бы улетел(а) хоть завтра?',
+        'Любишь планировать поездку по часам или ехать спонтанно?'
     ],
     events: [
         'На какое событие ходил(а) в последний раз?',
         'Концерты, выставки или стендап?',
-        'На что хочешь сходить в ближайшее время?'
+        'На что хочешь сходить в ближайшее время?',
+        'Какое мероприятие оставило самые сильные эмоции?'
     ],
     hobby: [
         'Чем увлекаешься в свободное время?',
         'Какое хобби появилось у тебя недавно?',
-        'Что может увлечь тебя на несколько часов подряд?'
+        'Что может увлечь тебя на несколько часов подряд?',
+        'Чему новому давно хочется научиться?'
     ],
     party: [
         'Какие тусовки тебе по душе?',
         'Уютный бар с друзьями или громкий танцпол?',
-        'Идеальный вечер пятницы — это…?'
+        'Идеальный вечер пятницы — это…?',
+        'Какая музыка точно вытянет тебя танцевать?'
     ],
     drives: [
         'На чём катаешься и какой маршрут любимый?',
         'Ночной город под музыку или трасса за город?',
-        'Какой трек обязательно играет в дороге?'
+        'Какой трек обязательно играет в дороге?',
+        'Любимое место, куда приятно заехать на ночной поездке?'
     ],
     chat: [
         'О чём тебе интереснее всего поговорить?',
         'Какая тема может затянуть разговор до ночи?',
-        'Что хорошего случилось на этой неделе?'
+        'Что хорошего случилось на этой неделе?',
+        'Кофе и живая беседа или долгая переписка?'
     ],
     friendship: [
         'Что для тебя важнее всего в друзьях?',
         'Как обычно проводишь выходные с близкими?',
-        'Спонтанная встреча или всё по плану?'
+        'Спонтанная встреча или всё по плану?',
+        'Какая совместная активность с друзьями тебе ближе всего?'
     ],
     relationship: [
         'Что для тебя главное в близком человеке?',
         'Идеальное первое свидание — какое оно?',
-        'Что сразу подкупает тебя в людях?'
+        'Что сразу подкупает тебя в людях?',
+        'Какой жест внимания всегда поднимает тебе настроение?'
     ]
 };
 
 const HINT_NEXT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-13.8-5.5L4 7.7"/><path d="M4 4v3.8h3.8"/><path d="M4 13a8 8 0 0 0 13.8 5.5L20 16.3"/><path d="M20 20v-3.8h-3.8"/></svg>`;
 const HINT_SEND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`;
+const NY_FLAKE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17"/><path d="M9.6 4.6L12 7l2.4-2.4M9.6 19.4L12 17l2.4 2.4"/></svg>`;
 
 const EMPTY_WAVE_SVG = `
 <svg viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -962,20 +973,75 @@ const Feed = (() => {
         else photoUrl(r.photo_path).then(mount).catch(() => {});
         return a;
     }
+    function hashKey(str) {
+        let h = 2166136261;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+    function sharedSetOf(r) {
+        const mine = Array.isArray(profile.intents) ? profile.intents : [];
+        const theirs = Array.isArray(r.intents) ? r.intents : [];
+        if (mine.length && theirs.length) {
+            return new Set(theirs.filter((k) => mine.includes(k)));
+        }
+        return new Set(Array.isArray(r.shared) ? r.shared : []);
+    }
     function tagsOf(r) {
         const box = el('div', 'tags');
-        (r.intents || []).forEach((k) => box.appendChild(el('span', 'tag' + ((r.shared || []).includes(k) ? ' shared' : ''), INTENTS[k] || k)));
+        const shared = sharedSetOf(r);
+        (r.intents || []).forEach((k) => box.appendChild(el('span', 'tag' + (shared.has(k) ? ' shared' : ''), INTENTS[k] || k)));
         return box;
     }
     function promptsFor(r) {
-        const keys = (r.shared || []).filter((k) => ICEBREAKERS[k]);
-        if (!keys.length) return [];
+        const sharedSet = sharedSetOf(r);
+        const seen = new Set();
+        const allKeys = [];
+        [...(Array.isArray(r.intents) ? r.intents : []), ...(Array.isArray(r.shared) ? r.shared : [])].forEach((k) => {
+            if (ICEBREAKERS[k] && !seen.has(k)) {
+                seen.add(k);
+                allKeys.push(k);
+            }
+        });
+        if (!allKeys.length) return [];
+
+        const seedStr = String(r.id || r.name || 'wave');
+        const seed = hashKey(seedStr);
+        const rotateKeys = (arr, preferred) => {
+            if (arr.length <= 1) return arr.slice();
+            const offset = seed % arr.length;
+            const rotated = arr.slice(offset).concat(arr.slice(0, offset));
+            if (preferred) {
+                const idx = rotated.indexOf(preferred);
+                if (idx > 0) {
+                    rotated.splice(idx, 1);
+                    rotated.unshift(preferred);
+                }
+            }
+            return rotated;
+        };
+
+        const sharedKeys = rotateKeys(allKeys.filter((k) => sharedSet.has(k)), st.intent);
+        const otherKeys = rotateKeys(allKeys.filter((k) => !sharedSet.has(k)), st.intent);
+        const orderedKeys = [...sharedKeys, ...otherKeys];
+
+        const maxLen = Math.max(...orderedKeys.map((k) => (Array.isArray(ICEBREAKERS[k]) ? ICEBREAKERS[k].length : 1)));
         const list = [];
-        const maxLen = Math.max(...keys.map((k) => (Array.isArray(ICEBREAKERS[k]) ? ICEBREAKERS[k].length : 1)));
-        for (let i = 0; i < maxLen; i++) {
-            keys.forEach((k) => {
+        for (let round = 0; round < maxLen; round++) {
+            orderedKeys.forEach((k) => {
                 const arr = Array.isArray(ICEBREAKERS[k]) ? ICEBREAKERS[k] : [ICEBREAKERS[k]];
-                if (arr[i]) list.push({ key: k, topic: INTENTS[k] || k, text: arr[i] });
+                if (round < arr.length) {
+                    const qIdx = (hashKey(seedStr + ':' + k) + round) % arr.length;
+                    list.push({
+                        key: k,
+                        topic: INTENTS[k] || k,
+                        text: arr[qIdx],
+                        isShared: sharedSet.has(k)
+                    });
+                }
             });
         }
         return list;
@@ -1838,12 +1904,13 @@ const Feed = (() => {
             const h = el('div', 'hint');
             h.setAttribute('role', 'button');
             h.setAttribute('tabindex', '0');
-            h.setAttribute('aria-label', 'Отправить вопрос по общему интересу');
+            h.setAttribute('aria-label', prompts[0].isShared ? 'Отправить вопрос по общему интересу' : 'Отправить вопрос по интересу');
 
             const body = el('div', 'hint-body');
             const top = el('div', 'hint-top');
+            const labelEl = el('span', 'hint-label', prompts[0].isShared ? 'Общий интерес' : 'Интерес');
             const topic = el('span', 'hint-topic', prompts[0].topic);
-            top.append(el('span', 'hint-label', 'Общий интерес'), el('span', 'hint-dot', '·'), topic);
+            top.append(labelEl, el('span', 'hint-dot', '·'), topic);
 
             const ask = el('div', 'hint-ask', prompts[0].text);
             body.append(top, ask);
@@ -1866,8 +1933,10 @@ const Feed = (() => {
                     if (svg) svg.style.transform = `rotate(${spin}deg)`;
                     ask.classList.add('is-swap');
                     setTimeout(() => {
+                        labelEl.textContent = nextP.isShared ? 'Общий интерес' : 'Интерес';
                         topic.textContent = nextP.topic;
                         ask.textContent = nextP.text;
+                        h.setAttribute('aria-label', nextP.isShared ? 'Отправить вопрос по общему интересу' : 'Отправить вопрос по интересу');
                         ask.classList.remove('is-swap');
                     }, 110);
                 });
@@ -1975,23 +2044,35 @@ const Feed = (() => {
     function spawnMatchConfetti(container) {
         if (!container) return;
         container.innerHTML = '';
+        const isNY = typeof TG !== 'undefined' && TG.isNewYear && TG.isNewYear();
         const cs = getComputedStyle(document.documentElement);
         const pick = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
-        const palette = [
-            pick('--accent', '#B5C680'),
-            pick('--accent-glow', '#D9F99D'),
-            pick('--sec-bright', '#A855F7'),
-            pick('--sec-soft', '#C4B5FD'),
-            pick('--sec-pale', '#E9D5FF'),
-            '#FFFFFF'
-        ];
-        const count = 18;
+        const palette = isNY
+            ? [
+                pick('--accent', '#B5C680'),
+                '#F6D27A',
+                '#E6F0FF',
+                pick('--sec-bright', '#A855F7'),
+                pick('--sec-soft', '#C4B5FD'),
+                '#FFFFFF'
+            ]
+            : [
+                pick('--accent', '#B5C680'),
+                pick('--accent-glow', '#D9F99D'),
+                pick('--sec-bright', '#A855F7'),
+                pick('--sec-soft', '#C4B5FD'),
+                pick('--sec-pale', '#E9D5FF'),
+                '#FFFFFF'
+            ];
+        const count = isNY ? 22 : 18;
         for (let i = 0; i < count; i++) {
-            const dot = el('span', 'match-dot');
+            const isFlake = isNY && i % 3 === 0;
+            const dot = el('span', isFlake ? 'match-dot is-flake' : 'match-dot');
+            if (isFlake) dot.innerHTML = NY_FLAKE_SVG;
             const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
             const r1 = 56 + Math.random() * 44;
             const r2 = 128 + Math.random() * 88;
-            const size = 4 + Math.random() * 5;
+            const size = isFlake ? (10 + Math.random() * 5) : (4 + Math.random() * 5);
             dot.style.setProperty('--mx1', `${Math.round(Math.cos(angle) * r1)}px`);
             dot.style.setProperty('--my1', `${Math.round(Math.sin(angle) * r1 - 12)}px`);
             dot.style.setProperty('--mx2', `${Math.round(Math.cos(angle) * r2)}px`);

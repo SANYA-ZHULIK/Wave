@@ -15,6 +15,25 @@
     animation: fadeInDown 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.logo-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ny-brand-flake {
+    width: 18px;
+    height: 18px;
+    color: var(--accent);
+    opacity: 0.9;
+    flex-shrink: 0;
+    transform: translateY(-1px);
+}
+
+[data-theme="light"] .ny-brand-flake {
+    color: var(--l-brand);
+}
+
 h1 {
     font-size: 26px;
     font-weight: 800;

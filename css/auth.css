@@ -5274,3 +5274,53 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 [data-theme="light"] .invite-copy-btn:active {
     background: var(--l-surface-alt);
 }
+
+/* =========================================
+   НОВОГОДНИЕ АКЦЕНТЫ (лента, меню, мэтч)
+========================================= */
+.drawer-user {
+    position: relative;
+}
+
+.ny-drawer-flake {
+    margin-left: auto;
+    width: 22px;
+    height: 22px;
+    color: var(--accent);
+    opacity: 0.48;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+[data-theme="light"] .ny-drawer-flake {
+    color: var(--l-sec);
+    opacity: 0.42;
+}
+
+:root[data-season="newyear"] .slots,
+:root[data-season="newyear"] .feed-pill,
+:root[data-season="newyear"] .menu-btn {
+    border-top-color: rgba(230, 240, 255, 0.26);
+}
+
+:root[data-season="newyear"][data-theme="light"] .slots,
+:root[data-season="newyear"][data-theme="light"] .feed-pill,
+:root[data-season="newyear"][data-theme="light"] .menu-btn {
+    border-top-color: rgba(255, 255, 255, 0.85);
+}
+
+.match-dot.is-flake {
+    background: transparent !important;
+    width: var(--ms);
+    height: var(--ms);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mc);
+}
+
+.match-dot.is-flake svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
