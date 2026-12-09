@@ -7,7 +7,7 @@ function copyClassicJs(): Plugin {
     name: 'copy-classic-js',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (req.url && /^\/(js|css)\//.test(req.url)) {
+        if (req.url && /^\/(js|css|seasonal)\//.test(req.url)) {
           const origSetHeader = res.setHeader.bind(res);
           res.setHeader = (name: string, value: number | string | readonly string[]) => {
             if (String(name).toLowerCase() === 'cache-control') {
@@ -21,7 +21,7 @@ function copyClassicJs(): Plugin {
       });
     },
     closeBundle() {
-      for (const dir of ['js', 'images']) {
+      for (const dir of ['js', 'images', 'seasonal']) {
         const srcDir = path.resolve(__dirname, dir);
         const outDir = path.resolve(__dirname, 'dist', dir);
         if (fs.existsSync(srcDir)) {

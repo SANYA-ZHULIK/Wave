@@ -18,12 +18,6 @@
     <meta name="color-scheme" content="dark">
 
     <script>
-        // =========================================
-        // НОВОГОДНЕЕ ОБНОВЛЕНИЕ (переключатель разработчика)
-        // Поставьте false, чтобы мгновенно отключить новогодний интерфейс у всех пользователей.
-        // =========================================
-        window.WAVE_NEW_YEAR = true;
-
         (function () {
             try {
                 var bgMap = {
@@ -39,17 +33,6 @@
                 if (!bgMap[pal]) pal = 'wave';
                 if (pal !== 'wave') document.documentElement.setAttribute('data-palette', pal);
                 if (isLight) document.documentElement.setAttribute('data-theme', 'light');
-
-                var nyOn = !!window.WAVE_NEW_YEAR;
-                var q = new URLSearchParams(location.search).get('ny');
-                if (q === '1' || q === 'true') nyOn = true;
-                else if (q === '0' || q === 'false') nyOn = false;
-                else if (localStorage.getItem('wave_debug') === '1') {
-                    var devOv = localStorage.getItem('wave_dev_newyear');
-                    if (devOv === '1') nyOn = true;
-                    else if (devOv === '0') nyOn = false;
-                }
-                if (nyOn) document.documentElement.setAttribute('data-season', 'newyear');
 
                 var mt = document.querySelector('meta[name="theme-color"]');
                 if (mt) mt.setAttribute('content', bgMap[pal][isLight ? 'light' : 'dark']);
@@ -110,7 +93,7 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=80"
+        href="css/base.css?v=81"
     >
 
     <link
@@ -128,73 +111,17 @@
         href="css/auth.css?v=89"
     >
 
+    <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
+    <link
+        rel="stylesheet"
+        href="seasonal/newyear.css?v=1"
+    >
+    <script src="seasonal/newyear.js?v=1"></script>
+
 </head>
 
 
 <body>
-
-    <!-- Новогодний слой (снегопад и гирлянда, активны только при data-season="newyear") -->
-    <canvas class="ny-snow ny-only" id="nySnow" aria-hidden="true"></canvas>
-    <div class="ny-garland ny-only" aria-hidden="true">
-        <svg viewBox="0 0 390 30" preserveAspectRatio="none" fill="none">
-            <path class="ny-garland-wire" d="M-4 3 Q 34 19, 76 7 T 156 8 T 236 8 T 316 7 T 394 4" />
-            <g class="ny-lamp d1">
-                <rect class="ny-socket" x="18.6" y="7" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-gold" cx="20" cy="12.2" r="5.6" />
-                <circle class="ny-bulb b-gold" cx="20" cy="12.2" r="2.7" />
-            </g>
-            <g class="ny-lamp d2">
-                <rect class="ny-socket" x="51.6" y="9.5" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-red" cx="53" cy="14.7" r="5.4" />
-                <circle class="ny-bulb b-red" cx="53" cy="14.7" r="2.6" />
-            </g>
-            <g class="ny-lamp d3">
-                <rect class="ny-socket" x="86.6" y="5.5" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-frost" cx="88" cy="10.7" r="5.2" />
-                <circle class="ny-bulb b-frost" cx="88" cy="10.7" r="2.5" />
-            </g>
-            <g class="ny-lamp d4">
-                <rect class="ny-socket" x="121.6" y="6.2" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-pine" cx="123" cy="11.4" r="5.4" />
-                <circle class="ny-bulb b-pine" cx="123" cy="11.4" r="2.6" />
-            </g>
-            <g class="ny-lamp d1">
-                <rect class="ny-socket" x="157.6" y="8" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-gold" cx="159" cy="13.2" r="5.6" />
-                <circle class="ny-bulb b-gold" cx="159" cy="13.2" r="2.7" />
-            </g>
-            <g class="ny-lamp d3">
-                <rect class="ny-socket" x="194.6" y="10.4" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-acc" cx="196" cy="15.6" r="5.4" />
-                <circle class="ny-bulb b-acc" cx="196" cy="15.6" r="2.6" />
-            </g>
-            <g class="ny-lamp d2">
-                <rect class="ny-socket" x="232.6" y="7.8" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-red" cx="234" cy="13" r="5.4" />
-                <circle class="ny-bulb b-red" cx="234" cy="13" r="2.6" />
-            </g>
-            <g class="ny-lamp d4">
-                <rect class="ny-socket" x="269.6" y="5.8" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-frost" cx="271" cy="11" r="5.2" />
-                <circle class="ny-bulb b-frost" cx="271" cy="11" r="2.5" />
-            </g>
-            <g class="ny-lamp d1">
-                <rect class="ny-socket" x="306.6" y="7" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-gold" cx="308" cy="12.2" r="5.6" />
-                <circle class="ny-bulb b-gold" cx="308" cy="12.2" r="2.7" />
-            </g>
-            <g class="ny-lamp d3">
-                <rect class="ny-socket" x="342.6" y="9.2" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-pine" cx="344" cy="14.4" r="5.4" />
-                <circle class="ny-bulb b-pine" cx="344" cy="14.4" r="2.6" />
-            </g>
-            <g class="ny-lamp d2">
-                <rect class="ny-socket" x="373.6" y="5.4" width="2.8" height="3.2" rx="0.8" />
-                <circle class="ny-bulb-halo b-red" cx="375" cy="10.6" r="5.2" />
-                <circle class="ny-bulb b-red" cx="375" cy="10.6" r="2.5" />
-            </g>
-        </svg>
-    </div>
 
     <!-- Стартовая анимация при открытии приложения -->
     <div class="app-splash" id="appSplash" aria-hidden="true">
@@ -204,12 +131,6 @@
                     <g class="app-splash-body">
                         <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
                         <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-                        <g class="ny-splash-hat ny-only" transform="rotate(10 564 26)">
-                            <path class="ny-hat-shade" d="M 596 -54 C 632 -48, 654 -22, 652 6 C 634 -8, 614 -16, 592 -18 Z" />
-                            <path class="ny-hat-main" d="M 498 20 C 516 -44, 568 -72, 622 -54 C 606 -34, 610 -6, 628 18 Z" />
-                            <path class="ny-hat-cuff" d="M 488 12 C 528 0, 588 2, 634 18 C 643 21, 642 36, 631 38 C 584 24, 526 22, 486 32 C 475 34, 477 16, 488 12 Z" />
-                            <circle class="ny-hat-pom" cx="653" cy="10" r="17" />
-                        </g>
                     </g>
                     <path class="app-splash-trail-crest" style="stroke: var(--sec-bright)" d="M 22 250 C 120 286, 240 248, 345 128 C 430 32, 535 6, 622 36 C 685 58, 722 118, 720 186" />
                     <path class="app-splash-trail-under" d="M 374 252 C 446 336, 578 386, 720 322" />
@@ -1090,16 +1011,6 @@
                         </div>
                         <button type="button" class="set-btn" id="setReplayOnboardBtn">Показать</button>
                     </div>
-
-                    <div class="set-item set-toggle-row" id="setNewYearDevRow" hidden>
-                        <div class="set-item-text">
-                            <div class="set-title">Новогоднее оформление (dev)</div>
-                            <p class="set-sub" id="setNewYearDevNote">Локальный предпросмотр для разработчика</p>
-                        </div>
-                        <button type="button" class="w-toggle" id="setNewYearDevToggle" role="switch" aria-checked="false" aria-label="Новогоднее оформление">
-                            <span class="w-toggle-thumb"></span>
-                        </button>
-                    </div>
                 </div>
             </div>
 
@@ -1418,18 +1329,18 @@
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=75"></script>
+    <script src="js/telegram.js?v=76"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
     <script src="js/supabase.js?v=70"></script>
 
-    <script src="js/landing.js?v=73"></script>
+    <script src="js/landing.js?v=74"></script>
 
     <script src="js/feed.js?v=86"></script>
 
-    <script src="js/nav.js?v=87"></script>
+    <script src="js/nav.js?v=88"></script>
 
 
     <script>

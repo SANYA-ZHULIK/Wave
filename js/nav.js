@@ -411,24 +411,6 @@ const Nav = (() => {
             hapticToggle.setAttribute('aria-checked', hOn ? 'true' : 'false');
         }
 
-        const nyDevRow = $('setNewYearDevRow');
-        const nyDevToggle = $('setNewYearDevToggle');
-        const nyDevNote = $('setNewYearDevNote');
-        if (nyDevRow) {
-            const showDev = typeof DEBUG !== 'undefined' && !!DEBUG;
-            nyDevRow.hidden = !showDev;
-            if (showDev && nyDevToggle) {
-                const nyOn = typeof TG.isNewYear === 'function' ? TG.isNewYear() : false;
-                nyDevToggle.classList.toggle('on', nyOn);
-                nyDevToggle.setAttribute('aria-checked', nyOn ? 'true' : 'false');
-                if (nyDevNote) {
-                    nyDevNote.textContent = nyOn
-                        ? 'Включено · глобальный флаг в index.html: WAVE_NEW_YEAR'
-                        : 'Отключено · глобальный флаг в index.html: WAVE_NEW_YEAR';
-                }
-            }
-        }
-
         renderUsernameSetting();
         if (blacklistOpen) loadBlacklist();
     }
@@ -1203,13 +1185,6 @@ const Nav = (() => {
             }
         });
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
-        if ($('setNewYearDevRow')) $('setNewYearDevRow').addEventListener('click', () => {
-            if (typeof DEBUG === 'undefined' || !DEBUG) return;
-            TG.pick();
-            const cur = typeof TG.isNewYear === 'function' ? TG.isNewYear() : false;
-            if (typeof TG.setNewYearDev === 'function') TG.setNewYearDev(!cur);
-            renderSettings();
-        });
         if ($('setReplayOnboardBtn')) $('setReplayOnboardBtn').addEventListener('click', () => {
             TG.tap();
             if (typeof Feed !== 'undefined' && Feed.replayOnboard) Feed.replayOnboard();
