@@ -173,32 +173,45 @@ const Snowfall = (() => {
     const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function createFlake(randomY) {
-        const isStar = Math.random() < 0.24;
+        const roll = Math.random();
+        // 3 слоя глубины: 0 — дальний мелкий снег, 1 — средний мягкий, 2 — крупные кристаллы-снежинки
+        const layer = roll < 0.24 ? 2 : (roll < 0.64 ? 1 : 0);
+        const r = layer === 2
+            ? (4.2 + Math.random() * 3.2)
+            : (layer === 1 ? (1.8 + Math.random() * 1.8) : (0.9 + Math.random() * 1.1));
+        const vy = layer === 2
+            ? (28 + Math.random() * 20)
+            : (layer === 1 ? (22 + Math.random() * 20) : (14 + Math.random() * 14));
+        const alpha = layer === 2
+            ? (0.58 + Math.random() * 0.3)
+            : (layer === 1 ? (0.42 + Math.random() * 0.34) : (0.28 + Math.random() * 0.28));
+
         return {
             x: Math.random() * (width || 390),
-            y: randomY ? Math.random() * (height || 844) : -12 - Math.random() * 40,
-            r: isStar ? (2.6 + Math.random() * 2.1) : (1.0 + Math.random() * 1.9),
-            vy: isStar ? (16 + Math.random() * 16) : (20 + Math.random() * 26),
-            vx: (Math.random() - 0.5) * 10,
+            y: randomY ? Math.random() * (height || 844) : -14 - Math.random() * 48,
+            r,
+            vy,
+            vx: (Math.random() - 0.5) * (layer === 2 ? 14 : 10),
             phase: Math.random() * Math.PI * 2,
-            sway: 6 + Math.random() * 10,
+            sway: layer === 2 ? (12 + Math.random() * 14) : (6 + Math.random() * 10),
+            swaySpeed: 0.65 + Math.random() * 0.65,
             rot: Math.random() * Math.PI,
-            vrot: (Math.random() - 0.5) * 0.65,
-            alpha: isStar ? (0.34 + Math.random() * 0.34) : (0.22 + Math.random() * 0.42),
-            star: isStar,
-            warm: Math.random() < 0.16
+            vrot: (Math.random() - 0.5) * 0.85,
+            alpha,
+            layer,
+            warm: layer !== 2 && Math.random() < 0.14
         };
     }
 
     function resize() {
         if (!canvas) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth || 390;
-        height = window.innerHeight || 844;
+        width = window.innerWidth || document.documentElement.clientWidth || 390;
+        height = window.innerHeight || document.documentElement.clientHeight || 844;
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const target = width < 480 ? 34 : 48;
+        const target = width < 480 ? 58 : 78;
         if (!flakes.length) {
             for (let i = 0; i < target; i++) flakes.push(createFlake(true));
         } else if (flakes.length < target) {
@@ -208,60 +221,78 @@ const Snowfall = (() => {
         }
     }
 
-    function drawCrystal(x, y, r, rot, color) {
+    function drawSnowflake(x, y, r, rot, color) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rot);
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = r > 5.5 ? 1.25 : 1.05;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        for (let i = 0; i < 3; i++) {
+        const branchAt = r * 0.58;
+        const branchLen = r * 0.34;
+        for (let i = 0; i < 6; i++) {
             const a = (Math.PI / 3) * i;
-            const dx = Math.cos(a) * r;
-            const dy = Math.sin(a) * r;
-            ctx.moveTo(-dx, -dy);
-            ctx.lineTo(dx, dy);
+            const ca = Math.cos(a);
+            const sa = Math.sin(a);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(ca * r, sa * r);
+            // Короткие боковые лучики на каждой ветке
+            const bx = ca * branchAt;
+            const by = sa * branchAt;
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + Math.cos(a + 0.65) * branchLen, by + Math.sin(a + 0.65) * branchLen);
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + Math.cos(a - 0.65) * branchLen, by + Math.sin(a - 0.65) * branchLen);
         }
         ctx.stroke();
         ctx.restore();
+    }
+
+    function renderFrame(dt, animate) {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, width, height);
+        const isLight = currentTheme === 'light';
+
+        for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            if (animate) {
+                f.phase += dt * f.swaySpeed;
+                f.y += f.vy * dt;
+                f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
+                f.rot += f.vrot * dt;
+
+                if (f.y > height + 18) {
+                    flakes[i] = createFlake(false);
+                    continue;
+                }
+                if (f.x < -18) f.x = width + 16;
+                else if (f.x > width + 18) f.x = -16;
+            }
+
+            const a = isLight ? Math.min(0.82, f.alpha * 0.92) : f.alpha;
+            if (f.layer === 2) {
+                const strokeColor = isLight
+                    ? `rgba(74, 108, 162, ${(a * 0.72).toFixed(2)})`
+                    : `rgba(236, 246, 255, ${a.toFixed(2)})`;
+                drawSnowflake(f.x, f.y, f.r, f.rot, strokeColor);
+            } else {
+                const fillColor = isLight
+                    ? (f.warm ? `rgba(186, 132, 24, ${(a * 0.72).toFixed(2)})` : `rgba(82, 114, 166, ${(a * 0.68).toFixed(2)})`)
+                    : (f.warm ? `rgba(253, 224, 128, ${(a * 0.9).toFixed(2)})` : `rgba(245, 250, 255, ${a.toFixed(2)})`);
+                ctx.fillStyle = fillColor;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
     }
 
     function tick(ts) {
         if (!running || !ctx) return;
         const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
         lastTs = ts;
-        ctx.clearRect(0, 0, width, height);
-
-        const isLight = currentTheme === 'light';
-        for (let i = 0; i < flakes.length; i++) {
-            const f = flakes[i];
-            f.phase += dt * 0.9;
-            f.y += f.vy * dt;
-            f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
-            f.rot += f.vrot * dt;
-
-            if (f.y > height + 16) {
-                flakes[i] = createFlake(false);
-                continue;
-            }
-            if (f.x < -16) f.x = width + 14;
-            else if (f.x > width + 16) f.x = -14;
-
-            const a = isLight ? Math.min(0.65, f.alpha * 0.85) : f.alpha;
-            const color = isLight
-                ? (f.warm ? `rgba(176, 128, 36, ${(a * 0.65).toFixed(2)})` : `rgba(88, 114, 154, ${(a * 0.72).toFixed(2)})`)
-                : (f.warm ? `rgba(253, 230, 138, ${(a * 0.82).toFixed(2)})` : `rgba(244, 248, 255, ${a.toFixed(2)})`);
-
-            if (f.star) {
-                drawCrystal(f.x, f.y, f.r, f.rot, color);
-            } else {
-                ctx.fillStyle = color;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
+        renderFrame(dt, true);
         rafId = requestAnimationFrame(tick);
     }
 
@@ -276,7 +307,7 @@ const Snowfall = (() => {
     }
 
     function start() {
-        if (!newYearActive || reducedMotion() || document.visibilityState === 'hidden') {
+        if (!newYearActive || document.visibilityState === 'hidden') {
             stop();
             return;
         }
@@ -288,13 +319,21 @@ const Snowfall = (() => {
         }
         if (!bound) {
             bound = true;
-            window.addEventListener('resize', resize, { passive: true });
+            window.addEventListener('resize', () => {
+                resize();
+                if (reducedMotion() && newYearActive) renderFrame(0, false);
+            }, { passive: true });
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'hidden') stop();
                 else if (newYearActive) start();
             });
         }
         resize();
+        if (reducedMotion()) {
+            stop();
+            renderFrame(0, false);
+            return;
+        }
         if (running) return;
         running = true;
         lastTs = 0;
