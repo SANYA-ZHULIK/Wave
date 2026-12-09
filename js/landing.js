@@ -196,6 +196,7 @@ function show(n) {
     }
     applyBack();
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
+    if (n === DONE) renderDone();
     if (n === FEED && typeof Feed !== 'undefined') Feed.open();
 }
 
@@ -877,7 +878,72 @@ async function finish() {
     } finally { btn.disabled = false; }
 }
 
-/* ---------- финальный экран ---------- */
+/* ---------- финальный экран (Профиль) ---------- */
+const GENDER_LABELS = { male: 'Парень', female: 'Девушка' };
+const LOOKING_LABELS = { female: 'девушек', male: 'парней', any: 'всех' };
+
+function formatAgeYears(n) {
+    const num = Number(n) || 0;
+    const mod100 = num % 100;
+    const mod10 = num % 10;
+    if (mod100 >= 11 && mod100 <= 14) return num + ' лет';
+    if (mod10 === 1) return num + ' год';
+    if (mod10 >= 2 && mod10 <= 4) return num + ' года';
+    return num + ' лет';
+}
+
+function renderProfileUsernameWarn() {
+    const box = $('profileUsernameWarn');
+    if (!box) return;
+    const u = TG.user();
+    const uname = (u && u.username) || (profile.tg_username && String(profile.tg_username).trim()) || '';
+    box.hidden = !!uname;
+}
+
+async function checkProfileUsername() {
+    TG.tap();
+    const btn = $('profileCheckUsernameBtn');
+    const prev = btn ? btn.textContent : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Проверяем…';
+    }
+    try {
+        const u = TG.user();
+        const uname = (u && u.username) ? String(u.username).replace(/^@/, '').trim() : '';
+        if (!uname) {
+            TG.fail();
+            renderProfileUsernameWarn();
+            if (typeof Feed !== 'undefined' && Feed.toast) {
+                Feed.toast('Пока @username не найден — укажите его в настройках Telegram и проверьте снова', 4500);
+            }
+            return;
+        }
+        profile.tg_username = uname;
+        saveProfile();
+        if (dbOn() && typeof Supa.setUsername === 'function') {
+            await Supa.setUsername(uname);
+        }
+        renderProfileUsernameWarn();
+        if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+        TG.ok();
+        if (typeof Feed !== 'undefined' && Feed.toast) {
+            Feed.toast('Готово! @' + uname + ' сохранён', { type: 'ok' });
+        }
+    } catch (err) {
+        console.error('Check username error:', err);
+        TG.fail();
+        if (typeof Feed !== 'undefined' && Feed.toast) {
+            Feed.toast('Не удалось сохранить @username. Проверьте интернет', { type: 'error' });
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = prev || 'Проверить @username';
+        }
+    }
+}
+
 function renderDone() {
     $('doneTitle').textContent = profile.name;
     $('doneMeta').textContent = [profile.city, profile.age].filter(Boolean).join(' · ');
@@ -885,14 +951,467 @@ function renderDone() {
     $('doneAvatar').hidden = !has;
     $('doneEmoji').hidden = has;
     if (has) $('doneAvatar').src = profile.photo_url;
-    $('doneIntents').innerHTML = '';
+
+    const intentsBox = $('doneIntents');
+    intentsBox.innerHTML = '';
     profile.intents.forEach((k) => {
         const t = document.createElement('span');
         t.className = 'tag'; t.textContent = INTENTS[k] || k;
-        $('doneIntents').appendChild(t);
+        intentsBox.appendChild(t);
     });
-    $('doneBio').textContent = profile.bio || '';
+
+    const bioEl = $('doneBio');
+    const bioAct = $('profBioAction');
+    const bioText = (profile.bio || '').trim();
+    if (bioText) {
+        bioEl.textContent = bioText;
+        bioEl.classList.remove('is-empty');
+        if (bioAct) bioAct.textContent = 'Изменить';
+    } else {
+        bioEl.textContent = 'Не заполнено — нажмите, чтобы рассказать о себе';
+        bioEl.classList.add('is-empty');
+        if (bioAct) bioAct.textContent = 'Добавить';
+    }
+
+    const photoVal = $('profValPhoto');
+    if (photoVal) {
+        const hasAnyPhoto = !!(profile.photo_url || profile.photo_path);
+        photoVal.textContent = hasAnyPhoto ? 'Загружено' : 'Добавить фото';
+        photoVal.classList.toggle('is-empty', !hasAnyPhoto);
+    }
+    if ($('profValName')) $('profValName').textContent = profile.name || '—';
+    if ($('profValAge')) $('profValAge').textContent = profile.age ? formatAgeYears(profile.age) : '—';
+    if ($('profValGender')) {
+        const gLabel = GENDER_LABELS[profile.gender] || '—';
+        const lLabel = LOOKING_LABELS[profile.looking] || 'всех';
+        $('profValGender').textContent = gLabel + ' · ищу ' + lLabel;
+    }
+    if ($('profValCity')) $('profValCity').textContent = profile.city || 'Не выбран';
+
+    renderProfileUsernameWarn();
     if (typeof Nav !== 'undefined') Nav.renderDrawer();
+}
+
+function syncFormFromProfile() {
+    $('nameInput').value = profile.name;
+    setWheel(profile.age);
+    [['genderChips', 'gender'], ['lookingChips', 'looking']].forEach(([id, key]) =>
+        $(id).querySelectorAll('.chip').forEach((c) => c.classList.toggle('selected', c.dataset.value === profile[key])));
+    $('cityInput').value = profile.city;
+    $('bioInput').value = profile.bio;
+    onBioInput(); paintIntents(); paintPhoto();
+}
+
+/* ---------- точечное редактирование профиля и предпросмотр ---------- */
+const EDIT_TITLES = {
+    name: 'Имя в анкете',
+    age: 'Возраст',
+    gender: 'Пол и кого ищу',
+    intents: 'Цели и интересы',
+    bio: 'О себе'
+};
+
+const editSheetState = {
+    section: null,
+    age: 22,
+    gender: '',
+    looking: '',
+    intents: [],
+    saving: false,
+    wheelBuilt: false
+};
+
+function paintEditWheel(age) {
+    const list = $('editAgeList');
+    if (!list) return;
+    const items = list.children;
+    for (let i = 0; i < items.length; i++) {
+        items[i].classList.toggle('selected', AGE_MIN + i === age);
+    }
+}
+
+function setEditWheel(age) {
+    const clamped = Math.min(AGE_MAX, Math.max(AGE_MIN, Number(age) || 22));
+    editSheetState.age = clamped;
+    const list = $('editAgeList');
+    if (list) list.scrollTop = (clamped - AGE_MIN) * ITEM_H;
+    paintEditWheel(clamped);
+}
+
+function buildEditAgeWheel() {
+    if (editSheetState.wheelBuilt) return;
+    const list = $('editAgeList');
+    if (!list) return;
+    editSheetState.wheelBuilt = true;
+    const frag = document.createDocumentFragment();
+    for (let a = AGE_MIN; a <= AGE_MAX; a++) {
+        const item = document.createElement('div');
+        item.className = 'wheel-item';
+        item.textContent = String(a);
+        frag.appendChild(item);
+    }
+    list.innerHTML = '';
+    list.appendChild(frag);
+    list.addEventListener('scroll', () => {
+        const idx = Math.min(AGE_MAX - AGE_MIN, Math.max(0, Math.round(list.scrollTop / ITEM_H)));
+        const age = AGE_MIN + idx;
+        if (age !== editSheetState.age) {
+            editSheetState.age = age;
+            paintEditWheel(age);
+            TG.pick();
+        }
+    }, { passive: true });
+    list.addEventListener('click', (e) => {
+        const item = e.target.closest('.wheel-item');
+        if (!item) return;
+        const idx = Array.prototype.indexOf.call(list.children, item);
+        if (idx >= 0) list.scrollTo({ top: idx * ITEM_H, behavior: 'smooth' });
+    });
+}
+
+function syncEditChips(groupId, value) {
+    const box = $(groupId);
+    if (!box) return;
+    box.querySelectorAll('.chip').forEach((c) => c.classList.toggle('selected', c.dataset.value === value));
+}
+
+function syncEditIntents() {
+    const box = $('editIntentChips');
+    if (box) {
+        box.querySelectorAll('.chip').forEach((c) => c.classList.toggle('selected', editSheetState.intents.includes(c.dataset.value)));
+    }
+    if ($('editIntentCount')) {
+        $('editIntentCount').textContent = editSheetState.intents.length + ' / ' + MAX_INTENTS;
+    }
+}
+
+function buildEditIntents() {
+    const box = $('editIntentChips');
+    if (!box || box.children.length) return;
+    Object.entries(INTENTS).forEach(([k, v]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip sm';
+        btn.dataset.value = k;
+        btn.textContent = v;
+        box.appendChild(btn);
+    });
+    box.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        const key = chip.dataset.value;
+        clearErr('profileEditError');
+        const idx = editSheetState.intents.indexOf(key);
+        if (idx >= 0) {
+            editSheetState.intents.splice(idx, 1);
+            TG.pick();
+        } else if (editSheetState.intents.length >= MAX_INTENTS) {
+            fail(null, $('profileEditError'), 'Можно выбрать не больше ' + MAX_INTENTS);
+            return;
+        } else {
+            editSheetState.intents.push(key);
+            TG.pick();
+        }
+        syncEditIntents();
+    });
+}
+
+function closeProfileEdit(force = false) {
+    const sh = $('profileEditSheet');
+    if (!sh || sh.hidden || (editSheetState.saving && !force)) return;
+    if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+    sh.hidden = true;
+    editSheetState.section = null;
+    clearErr('profileEditError');
+    applyBack();
+}
+
+function openProfileEdit(section) {
+    if (section === 'photo') {
+        if (photoUpdating) return;
+        TG.tap();
+        if ($('profilePhotoFile')) $('profilePhotoFile').click();
+        return;
+    }
+    if (section === 'city') {
+        TG.tap();
+        changeCityFromFeed(DONE);
+        return;
+    }
+    const sh = $('profileEditSheet');
+    if (!sh) return;
+    TG.tap();
+    if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+
+    editSheetState.section = section;
+    clearErr('profileEditError');
+    if ($('profileEditTitle')) $('profileEditTitle').textContent = EDIT_TITLES[section] || 'Редактирование';
+
+    sh.querySelectorAll('.prof-edit-pane').forEach((p) => {
+        p.hidden = p.dataset.editPane !== section;
+    });
+
+    if (section === 'name' && $('editNameInput')) {
+        $('editNameInput').classList.remove('error');
+        $('editNameInput').value = profile.name || '';
+    } else if (section === 'age') {
+        buildEditAgeWheel();
+        editSheetState.age = Number(profile.age) || 22;
+    } else if (section === 'gender') {
+        editSheetState.gender = profile.gender || '';
+        editSheetState.looking = profile.looking || '';
+        syncEditChips('editGenderChips', editSheetState.gender);
+        syncEditChips('editLookingChips', editSheetState.looking);
+    } else if (section === 'intents') {
+        buildEditIntents();
+        editSheetState.intents = Array.isArray(profile.intents) ? profile.intents.slice() : [];
+        syncEditIntents();
+    } else if (section === 'bio' && $('editBioInput')) {
+        $('editBioInput').value = profile.bio || '';
+        if ($('editBioCount')) $('editBioCount').textContent = String($('editBioInput').value.length);
+    }
+
+    if ($('profileEditBody')) $('profileEditBody').scrollTop = 0;
+    sh.hidden = false;
+    TG.back(closeProfileEdit);
+
+    if (section === 'age') {
+        requestAnimationFrame(() => setEditWheel(editSheetState.age));
+    } else if (section === 'name' && $('editNameInput')) {
+        setTimeout(() => $('editNameInput').focus(), 220);
+    } else if (section === 'bio' && $('editBioInput')) {
+        setTimeout(() => $('editBioInput').focus(), 220);
+    }
+}
+
+async function saveProfileEdit() {
+    const sec = editSheetState.section;
+    if (!sec || editSheetState.saving) return;
+    const errEl = $('profileEditError');
+    clearErr('profileEditError');
+
+    const snapshot = {
+        name: profile.name,
+        age: profile.age,
+        gender: profile.gender,
+        looking: profile.looking,
+        intents: Array.isArray(profile.intents) ? profile.intents.slice() : [],
+        bio: profile.bio
+    };
+
+    let feedNeedsReload = false;
+
+    if (sec === 'name') {
+        const input = $('editNameInput');
+        const nextName = input.value.trim().replace(/\s+/g, ' ');
+        if (nextName.length < 2) return fail(input, errEl, 'Введите имя — минимум 2 символа');
+        if (nextName.length > 20) return fail(input, errEl, 'Имя слишком длинное — максимум 20 символов');
+        profile.name = nextName;
+    } else if (sec === 'age') {
+        if (editSheetState.age !== profile.age) feedNeedsReload = true;
+        profile.age = editSheetState.age;
+    } else if (sec === 'gender') {
+        if (!editSheetState.gender || !editSheetState.looking) {
+            return fail(null, errEl, 'Выберите оба варианта, чтобы продолжить');
+        }
+        if (editSheetState.looking !== profile.looking || editSheetState.gender !== profile.gender) {
+            feedNeedsReload = true;
+        }
+        profile.gender = editSheetState.gender;
+        profile.looking = editSheetState.looking;
+    } else if (sec === 'intents') {
+        if (!editSheetState.intents.length) {
+            return fail(null, errEl, 'Выберите хотя бы один вариант');
+        }
+        const prevSet = snapshot.intents.join(',');
+        const nextSet = editSheetState.intents.join(',');
+        if (prevSet !== nextSet) feedNeedsReload = true;
+        profile.intents = editSheetState.intents.slice();
+    } else if (sec === 'bio') {
+        profile.bio = $('editBioInput').value.trim().slice(0, 300);
+    }
+
+    const saveBtn = $('profileEditSaveBtn');
+    const prevBtnText = saveBtn ? saveBtn.textContent : 'Сохранить';
+    editSheetState.saving = true;
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Сохраняем…';
+    }
+
+    try {
+        if (dbOn()) {
+            const tu = TG.user();
+            if (tu && tu.username) profile.tg_username = tu.username;
+            await Supa.saveProfile(profile);
+            setSync(true);
+        }
+        saveProfile();
+        syncFormFromProfile();
+        renderDone();
+        if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+        if (feedNeedsReload && typeof Feed !== 'undefined' && Feed.onCityChanged) {
+            Feed.onCityChanged();
+        }
+        editSheetState.saving = false;
+        closeProfileEdit(true);
+        TG.ok();
+        if (typeof Feed !== 'undefined' && Feed.toast) Feed.toast('Профиль обновлён', { type: 'ok' });
+    } catch (err) {
+        console.error('Profile section save error:', err);
+        Object.assign(profile, snapshot);
+        fail(null, errEl, 'Не удалось сохранить изменения. Проверьте интернет');
+    } finally {
+        editSheetState.saving = false;
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = prevBtnText;
+        }
+    }
+}
+
+function closeProfilePreview() {
+    const modal = $('profilePreviewModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    if ($('profilePreviewCard')) $('profilePreviewCard').innerHTML = '';
+    applyBack();
+}
+
+function openProfilePreview() {
+    const modal = $('profilePreviewModal');
+    const card = $('profilePreviewCard');
+    if (!modal || !card) return;
+    TG.tap();
+    card.innerHTML = '';
+
+    const photo = document.createElement('div');
+    photo.className = 'deck-photo';
+    if (profile.photo_url) {
+        const img = new Image();
+        img.src = profile.photo_url;
+        img.alt = profile.name || '';
+        photo.appendChild(img);
+        photo.classList.add('is-tap-zoomable');
+        photo.addEventListener('click', () => {
+            if (typeof Feed !== 'undefined' && Feed.openPhotoViewer) {
+                const cap = [profile.name ? (profile.age ? `${profile.name}, ${profile.age}` : profile.name) : '', profile.city || ''].filter(Boolean).join(' · ');
+                Feed.openPhotoViewer(profile.photo_url, cap, photo);
+            }
+        });
+    } else {
+        photo.textContent = (profile.name || '?').slice(0, 1).toUpperCase();
+    }
+
+    const info = document.createElement('div');
+    info.className = 'deck-info';
+
+    const headRow = document.createElement('div');
+    headRow.className = 'deck-head-row';
+    const headMain = document.createElement('div');
+    headMain.className = 'deck-head-main';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'deck-name';
+    nameEl.textContent = (profile.name || 'Без имени') + (profile.age ? ', ' + profile.age : '');
+    headMain.appendChild(nameEl);
+
+    if (profile.city) {
+        const cityEl = document.createElement('div');
+        cityEl.className = 'deck-city';
+        cityEl.textContent = profile.city;
+        headMain.appendChild(cityEl);
+    }
+    headRow.appendChild(headMain);
+    info.appendChild(headRow);
+
+    if (Array.isArray(profile.intents) && profile.intents.length) {
+        const tags = document.createElement('div');
+        tags.className = 'tags';
+        profile.intents.forEach((k) => {
+            const sp = document.createElement('span');
+            sp.className = 'tag';
+            sp.textContent = INTENTS[k] || k;
+            tags.appendChild(sp);
+        });
+        info.appendChild(tags);
+    }
+
+    const bioText = (profile.bio || '').trim();
+    if (bioText) {
+        const bioWrap = document.createElement('div');
+        bioWrap.className = 'deck-bio-wrap';
+        const bioEl = document.createElement('p');
+        bioEl.className = 'deck-bio';
+        bioEl.textContent = bioText;
+        bioWrap.appendChild(bioEl);
+        if (bioText.length > 105 || bioText.includes('\n')) {
+            bioEl.classList.add('is-expandable');
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'deck-bio-toggle';
+            toggleBtn.textContent = 'Ещё';
+            const toggleBio = (e) => {
+                e.stopPropagation();
+                TG.pick();
+                const expanded = bioEl.classList.toggle('is-expanded');
+                toggleBtn.textContent = expanded ? 'Свернуть' : 'Ещё';
+            };
+            bioEl.addEventListener('click', toggleBio);
+            toggleBtn.addEventListener('click', toggleBio);
+            bioWrap.appendChild(toggleBtn);
+        }
+        info.appendChild(bioWrap);
+    } else {
+        const emptyBio = document.createElement('p');
+        emptyBio.className = 'prof-preview-empty-bio';
+        emptyBio.textContent = 'Описание «О себе» не заполнено — в ленте этот блок скрыт';
+        info.appendChild(emptyBio);
+    }
+
+    if (typeof ICEBREAKERS !== 'undefined' && Array.isArray(profile.intents) && profile.intents.length) {
+        const prompts = [];
+        profile.intents.forEach((k) => {
+            const arr = ICEBREAKERS[k];
+            if (Array.isArray(arr) && arr.length) prompts.push(arr[0]);
+        });
+        if (prompts.length) {
+            let pIdx = 0;
+            const hint = document.createElement('div');
+            hint.className = 'hint';
+            hint.setAttribute('role', 'button');
+            hint.setAttribute('tabindex', '0');
+
+            const ico = document.createElement('span');
+            ico.className = 'hint-ico';
+            ico.textContent = '💬';
+            const body = document.createElement('div');
+            body.className = 'hint-body';
+            const lbl = document.createElement('div');
+            lbl.className = 'hint-label';
+            lbl.textContent = 'Тема для начала разговора';
+            const qEl = document.createElement('div');
+            qEl.className = 'hint-text';
+            qEl.textContent = prompts[0];
+            body.append(lbl, qEl);
+            hint.append(ico, body);
+
+            if (prompts.length > 1) {
+                const cycle = (e) => {
+                    e.stopPropagation();
+                    TG.pick();
+                    pIdx = (pIdx + 1) % prompts.length;
+                    qEl.textContent = prompts[pIdx];
+                };
+                hint.addEventListener('click', cycle);
+            }
+            info.appendChild(hint);
+        }
+    }
+
+    card.append(photo, info);
+    modal.hidden = false;
+    TG.back(closeProfilePreview);
 }
 
 /* ---------- профиль <-> форма ---------- */
@@ -1056,6 +1575,65 @@ function init() {
         if ($('profilePhotoFile')) $('profilePhotoFile').click();
     });
     if ($('profilePhotoFile')) $('profilePhotoFile').addEventListener('change', onProfilePhotoChosen);
+
+    if ($('profilePreviewBtn')) $('profilePreviewBtn').addEventListener('click', openProfilePreview);
+    if ($('profilePreviewCloseBtn')) $('profilePreviewCloseBtn').addEventListener('click', () => { TG.tap(); closeProfilePreview(); });
+    if ($('profilePreviewDoneBtn')) $('profilePreviewDoneBtn').addEventListener('click', () => { TG.tap(); closeProfilePreview(); });
+    if ($('profilePreviewStage')) $('profilePreviewStage').addEventListener('click', (e) => {
+        if (e.target === $('profilePreviewStage')) closeProfilePreview();
+    });
+    if ($('profileCheckUsernameBtn')) $('profileCheckUsernameBtn').addEventListener('click', checkProfileUsername);
+
+    if ($('profileSections')) $('profileSections').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-edit-section]');
+        if (!row) return;
+        openProfileEdit(row.dataset.editSection);
+    });
+    if ($('profileEditCloseBtn')) $('profileEditCloseBtn').addEventListener('click', () => { TG.tap(); closeProfileEdit(); });
+    if ($('profileEditSaveBtn')) $('profileEditSaveBtn').addEventListener('click', saveProfileEdit);
+    if ($('editNameInput')) $('editNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveProfileEdit();
+    });
+    if ($('editGenderChips')) $('editGenderChips').addEventListener('click', (e) => {
+        const c = e.target.closest('.chip');
+        if (!c) return;
+        TG.pick();
+        editSheetState.gender = c.dataset.value || '';
+        syncEditChips('editGenderChips', editSheetState.gender);
+        clearErr('profileEditError');
+    });
+    if ($('editLookingChips')) $('editLookingChips').addEventListener('click', (e) => {
+        const c = e.target.closest('.chip');
+        if (!c) return;
+        TG.pick();
+        editSheetState.looking = c.dataset.value || '';
+        syncEditChips('editLookingChips', editSheetState.looking);
+        clearErr('profileEditError');
+    });
+    if ($('editBioInput')) $('editBioInput').addEventListener('input', () => {
+        if ($('editBioCount')) $('editBioCount').textContent = String($('editBioInput').value.length);
+    });
+    if ($('profileEditSheet')) $('profileEditSheet').addEventListener('click', (e) => {
+        if (e.target === $('profileEditSheet') && !$('profileEditSheet').classList.contains('is-closing')) {
+            closeProfileEdit();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if ($('photoViewer') && !$('photoViewer').hidden) return;
+        if ($('profileEditSheet') && !$('profileEditSheet').hidden) {
+            closeProfileEdit();
+            return;
+        }
+        if ($('profilePreviewModal') && !$('profilePreviewModal').hidden) {
+            closeProfilePreview();
+        }
+    });
+    setTimeout(() => {
+        if (typeof Feed !== 'undefined' && Feed.initSheetSwipe && $('profileEditSheet')) {
+            Feed.initSheetSwipe($('profileEditSheet'), closeProfileEdit);
+        }
+    }, 0);
 
     // Сохранённый локально профиль
     const saved = loadProfile();

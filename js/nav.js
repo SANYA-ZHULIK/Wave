@@ -671,6 +671,7 @@ const Nav = (() => {
             saveProfile();
             if (dbOn()) await Supa.setUsername(uname);
             renderUsernameSetting();
+            if (typeof renderDone === 'function') renderDone();
             if (typeof Feed !== 'undefined') Feed.toast('Username обновлён: @' + uname, { type: 'ok' });
         } catch (e) {
             console.error('Refresh username error:', e);

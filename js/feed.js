@@ -2654,9 +2654,10 @@ const Feed = (() => {
         box.addEventListener('pointerdown', (e) => {
             if (sheet.hidden || sheet.classList.contains('is-closing')) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (e.target.closest('.wheel-list')) return;
             fromInput = e.target.closest('textarea, input');
             if (fromInput && (e.pointerType === 'mouse' || fromInput.scrollTop > 0)) return;
-            fromScroll = e.target.closest('.filter-sheet-body');
+            fromScroll = e.target.closest('.filter-sheet-body, .prof-edit-body');
             if (fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 0) return;
             tracking = true;
             dragging = false;
