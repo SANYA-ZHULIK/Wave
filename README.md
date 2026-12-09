@@ -38,7 +38,7 @@
 | **`passes`** | Пропущенные в ленте анкеты (TTL 2 дня) | `user_id`, `target_id`, `created_at` |
 | **`notifications`** | Внутренние и push-уведомления (включён **Realtime**) | `id`, `user_id`, `kind` (`like` / `match` / `ended`), `data` (jsonb), `read_at` (в `my_notifications` отдаётся булево `is_read`), `pushed_at` (timestamptz — отметка отправки Telegram push), `created_at` |
 | **`blocks`** | Чёрный список пользователей | `user_id`, `target_id`, `created_at` |
-| **`reports`** | Жалобы на анкеты | `from_user`, `target_id`, `reason`, `details`, `created_at` |
+| **`reports`** | Жалобы на анкеты | `from_user`, `target_user`, `reason`, `details`, `created_at` |
 
 ### Индексы и оптимизация БД
 - Настроен набор из 15+ индексов (в т.ч. по `profiles(city_key)`, `profiles(lat, lon)`, `profiles(last_seen_at)`, `waves`, `passes`, `blocks`, `notifications(user_id, created_at)` и частичные индексы для неотправленных пушей `pushed_at IS NULL`).
@@ -86,12 +86,18 @@
 
 ---
 
-## 5. Триггеры и фоновые задачи (`pg_cron`)
+## 5. Триггеры и фоновые задачи (`pg_cron` и `Vault`)
 
-### Триггер `_push_notification()` (`AFTER INSERT ON notifications`)
+- Секреты для вызовов `pg_net` из БД хранятся в **`vault.decrypted_secrets`**: `wave_notify_url` и `wave_notify_secret` (соответствует `NOTIFY_SECRET` в Edge Functions).
+
+### Триггер `_push_notification()` (`trg_push_notification`, `AFTER INSERT ON notifications`)
 - Для `kind IN ('match', 'ended')`: мгновенно вызывает Edge Function `notify` через `pg_net` и проставляет `pushed_at = now()`.
 - Для `kind = 'like'`: **не отправляет** push мгновенно — оставляет `pushed_at IS NULL`, чтобы сгруппировать несколько лайков в один дайджест и показать пользователю реальное количество лайков без спама.
 - Старый триггер `cleanup_old_notifications` (на каждый `INSERT`) **удалён** — очистка вынесена в `pg_cron`.
+
+### Триггер `_push_report_to_admin()` (`trg_reports_notify_admin`, `AFTER INSERT ON reports`)
+- Берёт `wave_notify_secret` из `vault.decrypted_secrets` и через `pg_net` (`net.http_post`) мгновенно вызывает Edge Function `report-notify` с заголовком `x-notify-secret`, передавая `from_user`, `target_user`, `reason`, `details`.
+- Ошибка HTTP-вызова перехватывается, чтобы не блокировать сохранение самой жалобы в БД.
 
 ### Задачи `pg_cron` (активные в БД)
 
@@ -126,6 +132,11 @@
 - **Секреты:** `BOT_TOKEN`, `APP_URL`, `TG_WEBHOOK_SECRET` (обязательные); `BOT_USERNAME` (`DatingWave_bot`), `SUPPORT_URL` (`https://t.me/zhul1nsky`) — опциональные.
 - **Команды:** `/start` (в т.ч. `?start=ref_...` / `invite`), `/open`, `/invite`, `/rules`, `/help`. Отвечает только в личных чатах и прикладывает inline-кнопку `Открыть Wave` (`web_app`).
 
+### `report-notify` (`supabase/functions/report-notify/index.ts`)
+- **Verify JWT:** **отключён** (`--no-verify-jwt`); основной вызов идёт из триггера БД с заголовком `x-notify-secret` (`NOTIFY_SECRET`), также поддерживается вызов по Wave JWT (`WAVE_JWT_SECRET`) с проверкой CORS (`APP_URL`, `ALLOWED_ORIGINS`).
+- **Секреты:** `BOT_TOKEN`, `NOTIFY_SECRET`, `ADMIN_TG_ID` (числовой ID админа или список через запятую), `APP_URL`, `WAVE_JWT_SECRET`, опционально `ALLOWED_ORIGINS` (`SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` подставляются средой Supabase).
+- **Поведение:** загружает анкеты `target_user` и `from_user`, считает общее количество жалоб на профиль, при наличии `photo_path` забирает фото из приватного bucket `avatars` и отправляет админу уведомление в Telegram (`sendPhoto` с фолбэком на `sendMessage` без `tg://`-ссылок).
+
 ---
 
 ## 7. Supabase Storage
@@ -144,13 +155,13 @@
 
 | Файл | Ответственность |
 |---|---|
-| `index.html` | Разметка всех экранов (сплэш, лендинг, регистрация, профиль, лента, волны, уведомления, «О нас», правила, меню, настройки, модалки, просмотр фото, мэтч-оверлей) и подключение ассетов с `?v=N` |
-| `js/telegram.js` | Мост с Telegram WebApp API: `ready()`, `expand()`, автозапрос `requestFullscreen()` на мобильных (Bot API 8.0+), синхронизация цветов `#0C061B`, `disableVerticalSwipes()`, расчёт `--safe-top`/`--safe-bottom` (`safeAreaInset` + `contentSafeAreaInset` + `fullscreenChanged`), хаптик, `BackButton` |
+| `index.html` | Разметка всех экранов (сплэш, лендинг, регистрация, профиль, лента, волны, уведомления, «О нас», правила, меню, настройки, модалки, просмотр фото, мэтч-оверлей), переключатель `window.WAVE_NEW_YEAR`, новогодняя гирлянда/шапка сплэша и подключение ассетов с `?v=N` |
+| `js/telegram.js` | Мост с Telegram WebApp API (`ready()`, `expand()`, `requestFullscreen()`, цвета `#0C061B`, `disableVerticalSwipes()`, `--safe-top`/`--safe-bottom`, хаптик, `BackButton`) + сезонный снегопад `#nySnow` |
 | `js/supabase.js` | Клиент Supabase (JWT, REST, RPC, Storage, `signedUrlCache`, `touchLastSeen`, Realtime подписка/отписка) |
-| `js/landing.js` | Онбординг/регистрация, загрузка и 7-дневный кэш городов, обработка и сжатие фото, экран профиля |
-| `js/feed.js` | Лента анкет, свайпы, фильтры, предзагрузка фото (до 2 следующих карточек), очередь типизированных кликабельных тостов, экран «Волны», мэтч-оверлей (в т.ч. офлайн-мэтчи), пауза Realtime в фоне (через 10с после `hidden` / сразу на `pagehide`) и адаптивный поллинг (`120s` с Realtime / `30s` без него), интерактивное обучение |
-| `js/nav.js` | Боковое меню, навигация между экранами, экран «Уведомления» (входящие + «Недавние события»), «Настройки», «О нас», «Правила», управление ЧС и удалением аккаунта |
-| `css/base.css`, `css/landing.css`, `css/network.css`, `css/auth.css` | Стили всех экранов, единые safe-area переменные `--safe-top` / `--safe-bottom` / `--safe-left` / `--safe-right` и класс `.is-fullscreen` |
+| `js/landing.js` | Онбординг/регистрация, загрузка и 7-дневный кэш городов, обработка и сжатие фото, экран профиля, переключение экранов `show()` с защитой от просвечивания лендинга (`body.has-screen`) |
+| `js/feed.js` | Лента анкет, свайпы, фильтры, мультиинтересный подбор вопросов (`promptsFor`), предзагрузка фото (до 2 следующих карточек), очередь тостов, экран «Волны», мэтч-оверлей, пауза Realtime и адаптивный поллинг, обучение, отправка жалоб с сокрытием анкеты |
+| `js/nav.js` | Боковое меню, навигация между экранами, «Уведомления», «Настройки» (в т.ч. скрытый 5-тап debug-переключатель сезона), «О нас», «Правила», управление ЧС и удалением аккаунта |
+| `css/base.css`, `css/landing.css`, `css/network.css`, `css/auth.css` | Стили всех экранов, единые safe-area переменные, плавные переходы экранов и сезонные стили |
 
 ---
 
@@ -159,5 +170,6 @@
 1. **Кэш-бастинг (`?v=N`):** Telegram WebView агрессивно кэширует статику — после любого изменения CSS/JS обязательно увеличивать версию `?v=N` в `index.html`.
 2. **Сортировка по активности (`last_seen_at`):** работает **только в фоне** в `discover()`; видимый бейдж «в сети / был недавно» на карточках анкет намеренно **не показывается**.
 3. **Полноэкранный режим:** на мобильных (`ios`, `android`, `android_x`) вызывается `tg.requestFullscreen()` один раз при старте (чтобы inline-кнопка «Открыть Wave» и кнопка меню «Open» тоже открывались на весь экран). На десктопе fullscreen не запрашивается, а после ручного сворачивания кнопкой `⌄` приложение не разворачивается принудительно.
-4. **Уведомления:** лайки не спамят по одному — группируются в дайджест через `pg_cron` (`wave-like-digest`), в тексте указывается раздел **«Уведомления»**.
-5. **Ограничения окружения:** не использовать `window.alert` / `window.open`; dev-сервер работает на порту `3000`; `package.json` не имеет скрипта `lint`, поэтому синтаксис JS дополнительно проверяется через `node --check js/*.js`.
+4. **Уведомления:** лайки не спамят по одному — группируются в дайджест через `pg_cron` (`wave-like-digest`), в тексте указывается раздел **«Уведомления»**. Уведомления о жалобах админу идут через триггер на `reports` и `report-notify`.
+5. **Сезонное оформление:** управляется флагом `window.WAVE_NEW_YEAR` в `index.html` (или параметром `?ny=0/1` и debug-переключателем в Настройках) и ограничено снегопадом, гирляндой и шапкой на сплэше.
+6. **Ограничения окружения:** не использовать `window.alert` / `window.open`; dev-сервер работает на порту `3000`; синтаксис JS проверяется через `npm run lint` (`node --check js/*.js`).
