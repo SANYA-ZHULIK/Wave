@@ -144,16 +144,56 @@ function applyBack() {
     TG.back(t === null || step === 0 ? null : () => show(t));
 }
 
+let screenSwapTimer = 0;
 function show(n) {
-    if (n !== step && typeof Feed !== 'undefined' && Feed.hideToast) Feed.hideToast();
+    const prev = step;
+    if (n !== prev && typeof Feed !== 'undefined' && Feed.hideToast) Feed.hideToast();
     if (n !== 4 && cityReturnStep) {
         cityReturnStep = null;
         const prog = $('screen-city').querySelector('.auth-progress');
         if (prog) prog.hidden = false;
         $('cityNext').textContent = 'Далее';
     }
+    clearTimeout(screenSwapTimer);
+    STEPS.slice(1).forEach((id) => {
+        const node = $(id);
+        if (node) node.classList.remove('screen-hold', 'screen-top');
+    });
+
     step = n;
-    STEPS.slice(1).forEach((id, i) => $(id).classList.toggle('active', i + 1 === n));
+    if (n === 0) {
+        document.body.classList.remove('has-screen');
+        STEPS.slice(1).forEach((id) => {
+            const node = $(id);
+            if (node) node.classList.remove('active');
+        });
+    } else {
+        const nextId = STEPS[n];
+        const nextEl = nextId ? $(nextId) : null;
+        const prevId = prev > 0 ? STEPS[prev] : null;
+        const prevEl = prevId && prev !== n ? $(prevId) : null;
+
+        if (prev > 0 || document.getElementById('appSplash')) {
+            document.body.classList.add('has-screen');
+        }
+        if (prevEl && nextEl) {
+            prevEl.classList.add('screen-hold');
+            nextEl.classList.add('screen-top');
+        }
+
+        STEPS.slice(1).forEach((id, i) => $(id).classList.toggle('active', i + 1 === n));
+
+        if (prevEl && nextEl) {
+            screenSwapTimer = setTimeout(() => {
+                prevEl.classList.remove('screen-hold');
+                nextEl.classList.remove('screen-top');
+            }, 260);
+        } else if (prev === 0 && n > 0) {
+            screenSwapTimer = setTimeout(() => {
+                if (step > 0) document.body.classList.add('has-screen');
+            }, 280);
+        }
+    }
     applyBack();
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === FEED && typeof Feed !== 'undefined') Feed.open();

@@ -17,12 +17,25 @@
     padding: calc(24px + var(--safe-top)) 30px calc(28px + var(--safe-bottom));
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.22s ease;
 }
 
 .auth-screen.active {
     opacity: 1;
     pointer-events: all;
+}
+
+.auth-screen.screen-hold,
+.feed-screen.screen-hold {
+    opacity: 1;
+    z-index: 100;
+    pointer-events: none;
+    transition: none;
+}
+
+.auth-screen.screen-top,
+.feed-screen.screen-top {
+    z-index: 102;
 }
 
 .auth-screen.slide-out {
@@ -305,7 +318,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     position: fixed; inset: 0; z-index: 100;
     background: var(--bg);
     display: flex; flex-direction: column; padding-top: var(--safe-top);
-    opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
 }
 .feed-screen.active { opacity: 1; pointer-events: all; }
 
