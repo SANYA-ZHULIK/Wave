@@ -356,6 +356,23 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .feed-chips { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 6px 16px 10px; scrollbar-width: none; }
 .feed-chips::-webkit-scrollbar { display: none; }
+.feed-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.feed-filter-chip svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+.filter-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+}
 .chips-sep {
     flex: 0 0 1px;
     width: 1px;
@@ -1284,6 +1301,102 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .sheet.is-snapping .sheet-box { transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
 .sheet.is-closing { transition: background 0.2s ease; pointer-events: none; }
 .sheet.is-closing .sheet-box { transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+
+/* Шторка быстрых фильтров ленты (#filterSheet) */
+.filter-sheet-box {
+    gap: 14px;
+}
+.filter-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.filter-reset-btn {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.filter-reset-btn:not(:disabled):active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.12);
+}
+.filter-reset-btn:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+}
+.filter-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 58dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: none;
+    padding: 2px 0;
+}
+.filter-sheet-body::-webkit-scrollbar {
+    display: none;
+}
+.filter-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.filter-lbl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.filter-lbl {
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.88);
+}
+.filter-city-change {
+    background: none;
+    border: none;
+    padding: 2px 4px;
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.filter-city-change:active {
+    opacity: 0.65;
+}
+.filter-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.16s ease;
+}
+.filter-toggle-row:active {
+    background: rgba(255, 255, 255, 0.07);
+}
+.filter-apply-btn {
+    margin-top: 2px;
+}
 @keyframes sheetUp { from { transform: translateY(28px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
 
 .person-menu-title {
@@ -4564,6 +4677,36 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 [data-theme="light"] .sheet.is-dragging .sheet-handle {
     background: rgba(var(--l-ink-rgb), 0.32);
+}
+
+[data-theme="light"] .filter-chip-dot {
+    background: var(--l-accent-mid);
+}
+
+[data-theme="light"] .filter-reset-btn {
+    background: var(--l-surface);
+    color: var(--l-ink-2);
+}
+
+[data-theme="light"] .filter-reset-btn:not(:disabled):active {
+    background: var(--l-surface-alt);
+}
+
+[data-theme="light"] .filter-lbl {
+    color: var(--l-ink);
+}
+
+[data-theme="light"] .filter-city-change {
+    color: var(--l-accent);
+}
+
+[data-theme="light"] .filter-toggle-row {
+    background: var(--l-surface);
+    border-color: rgba(var(--l-ink-rgb), 0.09);
+}
+
+[data-theme="light"] .filter-toggle-row:active {
+    background: var(--l-surface-alt);
 }
 
 [data-theme="light"] .person-menu-title,

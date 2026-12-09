@@ -108,7 +108,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=90"
+        href="css/auth.css?v=91"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -451,6 +451,92 @@
                 <textarea class="auth-input" id="sheetText" maxlength="200" placeholder="Необязательно — можно отправить волну и без текста"></textarea>
                 <button class="auth-button" id="sheetSend">Отправить волну</button>
                 <button class="auth-link" id="sheetCancel">Отмена</button>
+            </div>
+        </div>
+        <div class="sheet" id="filterSheet" hidden role="dialog" aria-modal="true" aria-labelledby="filterSheetTitle">
+            <div class="sheet-box filter-sheet-box">
+                <div class="sheet-handle" aria-hidden="true"></div>
+                <div class="filter-sheet-head">
+                    <h3 id="filterSheetTitle">Фильтры поиска</h3>
+                    <button type="button" class="filter-reset-btn" id="filterResetBtn">Сбросить</button>
+                </div>
+                <div class="filter-sheet-body" id="filterSheetBody">
+                    <div class="filter-block">
+                        <div class="filter-lbl">Кого показывать</div>
+                        <div class="set-seg" id="filterLookingChips">
+                            <button type="button" class="chip sm" data-value="male">Парней</button>
+                            <button type="button" class="chip sm" data-value="female">Девушек</button>
+                            <button type="button" class="chip sm" data-value="any">Всех</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-block">
+                        <div class="filter-lbl-row">
+                            <div class="filter-lbl">Возраст собеседника</div>
+                            <span class="set-age-cur" id="filterAgeSummary">±5 лет</span>
+                        </div>
+                        <div class="set-age-grid" id="filterAgeChips">
+                            <button type="button" class="chip set-age-opt" data-value="peer">
+                                <span class="set-age-top">
+                                    <span class="set-age-val">±5 лет</span>
+                                    <span class="set-age-radio" aria-hidden="true">
+                                        <svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </span>
+                                </span>
+                                <span class="set-age-lbl" id="filterAgePeerSub">Ровесники</span>
+                            </button>
+                            <button type="button" class="chip set-age-opt" data-value="18-24">
+                                <span class="set-age-top">
+                                    <span class="set-age-val">18 – 24</span>
+                                    <span class="set-age-radio" aria-hidden="true">
+                                        <svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </span>
+                                </span>
+                                <span class="set-age-lbl">года</span>
+                            </button>
+                            <button type="button" class="chip set-age-opt" data-value="25-34">
+                                <span class="set-age-top">
+                                    <span class="set-age-val">25 – 34</span>
+                                    <span class="set-age-radio" aria-hidden="true">
+                                        <svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </span>
+                                </span>
+                                <span class="set-age-lbl">года</span>
+                            </button>
+                            <button type="button" class="chip set-age-opt" data-value="any">
+                                <span class="set-age-top">
+                                    <span class="set-age-val">18+</span>
+                                    <span class="set-age-radio" aria-hidden="true">
+                                        <svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </span>
+                                </span>
+                                <span class="set-age-lbl">Любой возраст</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="filter-block">
+                        <div class="filter-lbl-row">
+                            <div class="filter-lbl">Город поиска</div>
+                            <button type="button" class="filter-city-change" id="filterCityChangeBtn">Изменить город</button>
+                        </div>
+                        <div class="set-seg set-seg-grid" id="filterGeoChips">
+                            <button type="button" class="chip sm" id="filterMyCityBtn" data-value="city">Мой город</button>
+                            <button type="button" class="chip sm" data-value="all">Все города</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-toggle-row" id="filterBioRow">
+                        <div class="set-item-text">
+                            <div class="set-title">Только с описанием «О себе»</div>
+                            <p class="set-sub">Скрывать из ленты анкеты без текста</p>
+                        </div>
+                        <button type="button" class="w-toggle" id="filterBioToggle" role="switch" aria-checked="false" aria-label="Только с описанием">
+                            <span class="w-toggle-thumb"></span>
+                        </button>
+                    </div>
+                </div>
+                <button type="button" class="auth-button filter-apply-btn" id="filterApplyBtn">Показать анкеты</button>
             </div>
         </div>
         <div class="feed-onboard" id="feedOnboard" hidden role="dialog" aria-modal="true" aria-label="Как пользоваться Wave">
@@ -1349,7 +1435,7 @@
 
     <script src="js/landing.js?v=74"></script>
 
-    <script src="js/feed.js?v=87"></script>
+    <script src="js/feed.js?v=88"></script>
 
     <script src="js/nav.js?v=88"></script>
 

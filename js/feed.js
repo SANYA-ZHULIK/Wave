@@ -171,6 +171,20 @@ const INVITE_ICON_SVG = `
     <line x1="22" y1="11" x2="16" y2="11" />
 </svg>`;
 
+const FILTER_ICON_SVG = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <line x1="4" y1="7" x2="20" y2="7" />
+    <circle cx="9" cy="7" r="2.2" fill="currentColor" stroke="none" />
+    <line x1="4" y1="17" x2="20" y2="17" />
+    <circle cx="15" cy="17" r="2.2" fill="currentColor" stroke="none" />
+</svg>`;
+
+const RESET_ICON_SVG = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+</svg>`;
+
 const GLOBE_PIN_SVG = `
 <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <circle cx="16" cy="19" r="11" stroke="currentColor" stroke-width="1.7" />
@@ -1347,60 +1361,122 @@ const Feed = (() => {
         art.innerHTML = EMPTY_WAVE_SVG;
         main.appendChild(art);
 
-        const titleText = st.err ? 'Что-то пошло не так' : 'Пока тихо на волнах';
-        main.appendChild(el('h3', 'empty-title', titleText));
-
+        const titleEl = el('h3', 'empty-title', 'Пока тихо на волнах');
         const desc = el('p', 'empty-desc');
-        if (st.err) {
-            desc.textContent = st.err;
-        } else {
-            desc.append(
-                document.createTextNode(st.sameCity ? 'В твоём городе анкеты закончились.' : 'Новые анкеты закончились.'),
-                document.createElement('br'),
-                document.createTextNode('Загляни чуть позже — новые люди появляются каждый день.')
-            );
-        }
-        main.appendChild(desc);
-
-        const refreshBtn = el('button', 'empty-refresh-btn', 'Обновить анкеты');
-        refreshBtn.type = 'button';
-        refreshBtn.addEventListener('click', () => { TG.tap(); resetDeck(); });
-        main.appendChild(refreshBtn);
+        const primaryBtn = el('button', 'empty-refresh-btn');
+        primaryBtn.type = 'button';
 
         const secActions = el('div', 'empty-secondary-actions');
+        const addSecBtn = (svg, label, onClick) => {
+            const b = el('button', 'empty-city-btn');
+            b.type = 'button';
+            b.innerHTML = svg;
+            b.appendChild(el('span', '', label));
+            b.addEventListener('click', onClick);
+            secActions.appendChild(b);
+        };
 
-        const cityBtn = el('button', 'empty-city-btn');
-        cityBtn.type = 'button';
-        cityBtn.innerHTML = PIN_ICON_SVG;
-        cityBtn.appendChild(el('span', '', 'Изменить город'));
-        cityBtn.addEventListener('click', () => {
-            TG.tap();
-            if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
-            else show(4);
-        });
-        secActions.appendChild(cityBtn);
-
-        if (!st.err) {
-            if (lastPassed) {
-                const undoEmptyBtn = el('button', 'empty-city-btn');
-                undoEmptyBtn.type = 'button';
-                undoEmptyBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
-                undoEmptyBtn.appendChild(el('span', '', 'Вернуть анкету'));
-                undoEmptyBtn.addEventListener('click', () => undoLastPass());
-                secActions.appendChild(undoEmptyBtn);
-            }
-            const inviteBtn = el('button', 'empty-city-btn');
-            inviteBtn.type = 'button';
-            inviteBtn.innerHTML = INVITE_ICON_SVG;
-            inviteBtn.appendChild(el('span', '', 'Пригласить друзей'));
-            inviteBtn.addEventListener('click', () => {
-                if (typeof Nav !== 'undefined' && Nav.openInvite) Nav.openInvite();
+        if (st.err) {
+            titleEl.textContent = 'Что-то пошло не так';
+            desc.textContent = st.err;
+            primaryBtn.textContent = 'Попробовать снова';
+            primaryBtn.addEventListener('click', () => { TG.tap(); resetDeck(); });
+            addSecBtn(PIN_ICON_SVG, 'Изменить город', () => {
+                TG.tap();
+                if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
+                else show(4);
             });
-            secActions.appendChild(inviteBtn);
+        } else {
+            const ageMode = prefs.ageMode || 'peer';
+            const hasIntent = !!st.intent;
+            const hasCityOnly = !!st.sameCity;
+            const hasBioOnly = !!prefs.onlyWithBio;
+            const hasCustomAge = ageMode !== 'peer' && ageMode !== 'any';
+            const hasAnyNarrow = hasIntent || hasCityOnly || hasBioOnly || hasCustomAge;
+
+            if (hasCityOnly && !hasIntent && !hasBioOnly && !hasCustomAge) {
+                desc.append(
+                    document.createTextNode(`В городе ${profile.city || 'вашем городе'} анкеты закончились.`),
+                    document.createElement('br'),
+                    document.createTextNode('Можно расширить поиск на ближайшие города.')
+                );
+                primaryBtn.textContent = 'Искать по всем городам';
+                primaryBtn.addEventListener('click', () => {
+                    TG.tap();
+                    setSearchPrefs({ sameCity: false });
+                    if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+                });
+                addSecBtn(RESET_ICON_SVG, 'Обновить', () => { TG.tap(); resetDeck(); });
+                addSecBtn(PIN_ICON_SVG, 'Изменить город', () => {
+                    TG.tap();
+                    if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
+                    else show(4);
+                });
+                if (lastPassed) {
+                    addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
+                }
+                addSecBtn(INVITE_ICON_SVG, 'Пригласить друзей', () => {
+                    if (typeof Nav !== 'undefined' && Nav.openInvite) Nav.openInvite();
+                });
+            } else if (hasAnyNarrow) {
+                titleEl.textContent = 'По фильтрам пока пусто';
+                const activeParts = [];
+                if (hasCityOnly) activeParts.push(`город ${profile.city || 'свой'}`);
+                if (hasIntent) activeParts.push(`интерес «${INTENTS[st.intent] || st.intent}»`);
+                if (hasCustomAge) activeParts.push(`возраст ${ageMode}`);
+                if (hasBioOnly) activeParts.push('только с описанием');
+                desc.append(
+                    document.createTextNode(`Активны: ${activeParts.join(', ')}.`),
+                    document.createElement('br'),
+                    document.createTextNode('Сбросьте фильтры или настройте поиск шире.')
+                );
+                primaryBtn.textContent = 'Сбросить фильтры';
+                primaryBtn.addEventListener('click', () => { TG.tap(); resetFeedFilters(); });
+                addSecBtn(FILTER_ICON_SVG, 'Фильтры', () => openFilterSheet());
+                addSecBtn(RESET_ICON_SVG, 'Обновить', () => { TG.tap(); resetDeck(); });
+                if (lastPassed) {
+                    addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
+                }
+            } else if (ageMode === 'peer') {
+                desc.append(
+                    document.createTextNode('В диапазоне ±5 лет новые анкеты закончились.'),
+                    document.createElement('br'),
+                    document.createTextNode('Можно открыть любой возраст (18+) или заглянуть позже.')
+                );
+                primaryBtn.textContent = 'Показать любой возраст (18+)';
+                primaryBtn.addEventListener('click', () => {
+                    TG.tap();
+                    setSearchPrefs({ ageMode: 'any' });
+                    if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+                });
+                addSecBtn(RESET_ICON_SVG, 'Обновить', () => { TG.tap(); resetDeck(); });
+                addSecBtn(FILTER_ICON_SVG, 'Фильтры', () => openFilterSheet());
+                if (lastPassed) {
+                    addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
+                }
+            } else {
+                desc.append(
+                    document.createTextNode('Новые анкеты закончились.'),
+                    document.createElement('br'),
+                    document.createTextNode('Загляни чуть позже — новые люди появляются каждый день.')
+                );
+                primaryBtn.textContent = 'Обновить анкеты';
+                primaryBtn.addEventListener('click', () => { TG.tap(); resetDeck(); });
+                addSecBtn(PIN_ICON_SVG, 'Изменить город', () => {
+                    TG.tap();
+                    if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
+                    else show(4);
+                });
+                if (lastPassed) {
+                    addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
+                }
+                addSecBtn(INVITE_ICON_SVG, 'Пригласить друзей', () => {
+                    if (typeof Nav !== 'undefined' && Nav.openInvite) Nav.openInvite();
+                });
+            }
         }
 
-        main.appendChild(secActions);
-
+        main.append(art, titleEl, desc, primaryBtn, secActions);
         wrap.appendChild(main);
         deck.appendChild(wrap);
     }
@@ -2573,13 +2649,15 @@ const Feed = (() => {
         const box = sheet.querySelector('.sheet-box');
         if (!box) return;
         let startX = 0, startY = 0, dy = 0, startTime = 0;
-        let tracking = false, dragging = false, pointerId = null, fromInput = null;
+        let tracking = false, dragging = false, pointerId = null, fromInput = null, fromScroll = null;
 
         box.addEventListener('pointerdown', (e) => {
             if (sheet.hidden || sheet.classList.contains('is-closing')) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             fromInput = e.target.closest('textarea, input');
             if (fromInput && (e.pointerType === 'mouse' || fromInput.scrollTop > 0)) return;
+            fromScroll = e.target.closest('.filter-sheet-body');
+            if (fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 0) return;
             tracking = true;
             dragging = false;
             pointerId = e.pointerId;
@@ -2601,6 +2679,10 @@ const Feed = (() => {
                     return;
                 }
                 if (fromInput && fromInput.scrollTop > 0) {
+                    tracking = false;
+                    return;
+                }
+                if (fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 0) {
                     tracking = false;
                     return;
                 }
@@ -2686,6 +2768,139 @@ const Feed = (() => {
     };
 
     /* ---------- фильтры ---------- */
+    let filterDraft = null;
+
+    function renderFilterSheet() {
+        if (!filterDraft) return;
+        const lookBox = $('filterLookingChips');
+        if (lookBox) {
+            lookBox.querySelectorAll('.chip').forEach((c) => {
+                c.classList.toggle('selected', c.dataset.value === filterDraft.looking);
+            });
+        }
+        const myAge = Number(profile.age);
+        const peerSpan = myAge >= 18 ? (Math.max(18, myAge - 5) + '–' + (myAge + 5)) : '';
+        const peerSub = $('filterAgePeerSub');
+        if (peerSub) peerSub.textContent = peerSpan ? ('Ровесники · ' + peerSpan) : 'Ровесники';
+        const ageSum = $('filterAgeSummary');
+        if (ageSum) {
+            const sumMap = {
+                peer: peerSpan ? (peerSpan + ' лет') : '±5 лет',
+                '18-24': '18–24 года',
+                '25-34': '25–34 года',
+                any: 'Любой (18+)'
+            };
+            ageSum.textContent = sumMap[filterDraft.ageMode] || '±5 лет';
+        }
+        const ageBox = $('filterAgeChips');
+        if (ageBox) {
+            ageBox.querySelectorAll('.chip').forEach((c) => {
+                c.classList.toggle('selected', c.dataset.value === filterDraft.ageMode);
+            });
+        }
+        const myCityBtn = $('filterMyCityBtn');
+        if (myCityBtn) myCityBtn.textContent = profile.city || 'Мой город';
+        const geoBox = $('filterGeoChips');
+        if (geoBox) {
+            geoBox.querySelectorAll('.chip').forEach((c) => {
+                const wantCity = c.dataset.value === 'city';
+                c.classList.toggle('selected', wantCity === !!filterDraft.sameCity);
+            });
+        }
+        const bioToggle = $('filterBioToggle');
+        if (bioToggle) {
+            const on = !!filterDraft.onlyWithBio;
+            bioToggle.classList.toggle('on', on);
+            bioToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+        }
+        const resetBtn = $('filterResetBtn');
+        if (resetBtn) {
+            const canReset = !!(filterDraft.sameCity || filterDraft.onlyWithBio || filterDraft.ageMode !== 'peer' || filterDraft.intent !== null);
+            resetBtn.disabled = !canReset;
+        }
+    }
+
+    function openFilterSheet() {
+        const sh = $('filterSheet');
+        if (!sh) return;
+        hideToast();
+        TG.tap();
+        filterDraft = {
+            looking: profile.looking || 'any',
+            sameCity: !!st.sameCity,
+            ageMode: prefs.ageMode || 'peer',
+            onlyWithBio: !!prefs.onlyWithBio,
+            intent: st.intent || null
+        };
+        const body = $('filterSheetBody');
+        if (body) body.scrollTop = 0;
+        renderFilterSheet();
+        resetSheetState(sh);
+        sh.hidden = false;
+        TG.back(closeFilterSheet);
+    }
+
+    function closeFilterSheet() {
+        const sh = $('filterSheet');
+        if (!sh) return;
+        resetSheetState(sh);
+        sh.hidden = true;
+        filterDraft = null;
+        if (typeof applyBack === 'function') applyBack();
+    }
+
+    async function applyFilterDraft() {
+        if (!filterDraft) { closeFilterSheet(); return; }
+        const draft = { ...filterDraft };
+        const lookingChanged = draft.looking !== (profile.looking || 'any');
+        const intentChanged = draft.intent !== st.intent;
+        const prefsChanged = draft.sameCity !== st.sameCity || draft.ageMode !== prefs.ageMode || draft.onlyWithBio !== !!prefs.onlyWithBio;
+        const applyBtn = $('filterApplyBtn');
+
+        if (lookingChanged) {
+            profile.looking = draft.looking;
+            if (typeof saveProfile === 'function') saveProfile();
+            const formGroup = $('lookingChips');
+            if (formGroup) {
+                formGroup.querySelectorAll('.chip').forEach((c) => c.classList.toggle('selected', c.dataset.value === draft.looking));
+            }
+            if (dbOn() && typeof isComplete === 'function' && isComplete() && typeof Supa.saveProfile === 'function') {
+                if (applyBtn) applyBtn.disabled = true;
+                try {
+                    await Supa.saveProfile(profile);
+                } catch (err) {
+                    console.error('Save looking error:', err);
+                    toast('Сохранено локально (нет сети)', { type: 'error' });
+                } finally {
+                    if (applyBtn) applyBtn.disabled = false;
+                }
+            }
+        }
+
+        st.intent = draft.intent;
+        prefs.sameCity = draft.sameCity;
+        st.sameCity = draft.sameCity;
+        prefs.ageMode = draft.ageMode;
+        prefs.onlyWithBio = draft.onlyWithBio;
+        savePrefs();
+        buildChips();
+        if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+        closeFilterSheet();
+        if (lookingChanged || intentChanged || prefsChanged) resetDeck();
+    }
+
+    function resetFeedFilters() {
+        st.intent = null;
+        prefs.sameCity = false;
+        st.sameCity = false;
+        prefs.ageMode = 'peer';
+        prefs.onlyWithBio = false;
+        savePrefs();
+        buildChips();
+        if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+        resetDeck();
+    }
+
     function buildChips() {
         const box = $('feedChips'); box.innerHTML = '';
         const mk = (label, key, sel) => {
@@ -2697,6 +2912,17 @@ const Feed = (() => {
             s.setAttribute('aria-hidden', 'true');
             box.appendChild(s);
         };
+        const extraActive = prefs.ageMode !== 'peer' || !!prefs.onlyWithBio;
+        const fBtn = el('button', 'chip sm feed-filter-chip' + (extraActive ? ' selected' : ''));
+        fBtn.type = 'button';
+        fBtn.dataset.key = 'open_filters';
+        fBtn.setAttribute('aria-label', 'Фильтры поиска');
+        fBtn.innerHTML = FILTER_ICON_SVG;
+        fBtn.appendChild(el('span', '', 'Фильтры'));
+        if (extraActive) fBtn.appendChild(el('span', 'filter-chip-dot'));
+        box.appendChild(fBtn);
+        sep();
+
         const mine = (profile.intents || []).filter((k) => INTENTS[k]);          // только интересы из вашей анкеты
         if (st.intent && !mine.includes(st.intent)) st.intent = null;            // выбранной темы больше нет в анкете — сбрасываем
         mk((profile.city || 'Мой город'), 'city', st.sameCity);                  // только ваш город
@@ -2707,12 +2933,24 @@ const Feed = (() => {
     function onChip(e) {
         const c = e.target.closest('.chip');
         if (!c) return;
-        TG.pick();
         const key = c.dataset.key;
-        if (key === 'city') { st.sameCity = true; prefs.sameCity = true; savePrefs(); }
-        else if (key === 'all_cities') { st.sameCity = false; prefs.sameCity = false; savePrefs(); }
-        else st.intent = st.intent === key ? null : (key || null);
-        buildChips(); resetDeck();
+        if (key === 'open_filters') {
+            openFilterSheet();
+            return;
+        }
+        TG.pick();
+        if (key === 'city') {
+            if (st.sameCity) return;
+            st.sameCity = true; prefs.sameCity = true; savePrefs();
+        } else if (key === 'all_cities') {
+            if (!st.sameCity) return;
+            st.sameCity = false; prefs.sameCity = false; savePrefs();
+        } else {
+            st.intent = st.intent === key ? null : (key || null);
+        }
+        buildChips();
+        if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+        resetDeck();
     }
     function onCityChanged() {
         buildChips();
@@ -3079,6 +3317,58 @@ const Feed = (() => {
             $('waveSheet').addEventListener('click', (e) => { if (e.target === $('waveSheet') && !$('waveSheet').classList.contains('is-closing')) closeSheet(); });
             initSheetSwipe($('waveSheet'), closeSheet);
         }
+        if ($('filterLookingChips')) $('filterLookingChips').addEventListener('click', (e) => {
+            const c = e.target.closest('.chip');
+            if (!c || !filterDraft) return;
+            TG.pick();
+            filterDraft.looking = c.dataset.value || 'any';
+            renderFilterSheet();
+        });
+        if ($('filterAgeChips')) $('filterAgeChips').addEventListener('click', (e) => {
+            const c = e.target.closest('.chip');
+            if (!c || !filterDraft) return;
+            TG.pick();
+            filterDraft.ageMode = c.dataset.value || 'peer';
+            renderFilterSheet();
+        });
+        if ($('filterGeoChips')) $('filterGeoChips').addEventListener('click', (e) => {
+            const c = e.target.closest('.chip');
+            if (!c || !filterDraft) return;
+            TG.pick();
+            filterDraft.sameCity = c.dataset.value === 'city';
+            renderFilterSheet();
+        });
+        if ($('filterBioRow')) $('filterBioRow').addEventListener('click', () => {
+            if (!filterDraft) return;
+            TG.pick();
+            filterDraft.onlyWithBio = !filterDraft.onlyWithBio;
+            renderFilterSheet();
+        });
+        if ($('filterCityChangeBtn')) $('filterCityChangeBtn').addEventListener('click', () => {
+            TG.tap();
+            closeFilterSheet();
+            if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
+            else show(4);
+        });
+        if ($('filterResetBtn')) $('filterResetBtn').addEventListener('click', () => {
+            if (!filterDraft) return;
+            TG.pick();
+            filterDraft.sameCity = false;
+            filterDraft.ageMode = 'peer';
+            filterDraft.onlyWithBio = false;
+            filterDraft.intent = null;
+            renderFilterSheet();
+        });
+        if ($('filterApplyBtn')) $('filterApplyBtn').addEventListener('click', () => {
+            TG.tap();
+            applyFilterDraft();
+        });
+        if ($('filterSheet')) {
+            $('filterSheet').addEventListener('click', (e) => {
+                if (e.target === $('filterSheet') && !$('filterSheet').classList.contains('is-closing')) closeFilterSheet();
+            });
+            initSheetSwipe($('filterSheet'), closeFilterSheet);
+        }
         if ($('personMenuCancel')) $('personMenuCancel').addEventListener('click', closePersonMenu);
         if ($('personMenuSheet')) {
             $('personMenuSheet').addEventListener('click', (e) => { if (e.target === $('personMenuSheet') && !$('personMenuSheet').classList.contains('is-closing')) closePersonMenu(); });
@@ -3134,6 +3424,10 @@ const Feed = (() => {
                     if (e.key === 'Escape') resolveConfirm(false);
                     return;
                 }
+                if ($('filterSheet') && !$('filterSheet').hidden) {
+                    if (e.key === 'Escape') closeFilterSheet();
+                    return;
+                }
                 if (matchActive) {
                     if (e.key === 'Escape') closeMatchOverlay();
                     return;
@@ -3184,7 +3478,7 @@ const Feed = (() => {
         }, 30000);
     }
     init();
-    return { open, openWaves, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState };
+    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её
