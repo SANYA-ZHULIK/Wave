@@ -3478,8 +3478,146 @@ const Feed = (() => {
             if (Date.now() - lastStatusAt >= pollGap) refreshStatus();
         }, 30000);
     }
+    function renderPreviewCard(card, p) {
+        if (!card || !p) return;
+        card.innerHTML = '';
+
+        const photoEl = el('div', 'deck-photo');
+        if (p.photo_url) {
+            const im = new Image();
+            im.src = p.photo_url;
+            im.alt = p.name || '';
+            photoEl.appendChild(im);
+            photoEl.classList.add('is-tap-zoomable');
+            photoEl.addEventListener('click', () => {
+                const cap = [p.name ? (p.age ? `${p.name}, ${p.age}` : p.name) : '', p.city || ''].filter(Boolean).join(' · ');
+                openPhotoViewer(p.photo_url, cap, photoEl);
+            });
+        } else {
+            photoEl.textContent = (p.name || '?').slice(0, 1).toUpperCase();
+        }
+        card.appendChild(photoEl);
+
+        const moreBtn = el('button', 'deck-more-btn');
+        moreBtn.type = 'button';
+        moreBtn.setAttribute('aria-label', 'Действия с анкетой (предпросмотр)');
+        moreBtn.innerHTML = MORE_ICON_SVG;
+        moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            TG.pick();
+            toast('Так другие смогут пожаловаться или скрыть анкету', 2400);
+        });
+        card.appendChild(moreBtn);
+
+        const info = el('div', 'deck-info');
+        const headRow = el('div', 'deck-head-row');
+        const headMain = el('div', 'deck-head-main');
+        headMain.append(
+            el('div', 'deck-name', `${p.name || 'Без имени'}${p.age ? ', ' + p.age : ''}`),
+            el('div', 'deck-city', p.city || '')
+        );
+
+        const msgBtn = el('button', 'deck-msg-btn');
+        msgBtn.type = 'button';
+        msgBtn.setAttribute('aria-label', 'Написать сообщение (предпросмотр)');
+        msgBtn.innerHTML = MSG_ICON_SVG;
+        msgBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            TG.pick();
+            toast('Так вам смогут отправить первое сообщение вместе с лайком', 2600);
+        });
+        headRow.append(headMain, msgBtn);
+        info.append(headRow, tagsOf({ intents: Array.isArray(p.intents) ? p.intents : [], shared: [] }));
+
+        const bioText = (p.bio || '').trim();
+        if (bioText) {
+            const bioWrap = el('div', 'deck-bio-wrap');
+            const bioEl = el('p', 'deck-bio', bioText);
+            const bioToggle = el('button', 'deck-bio-toggle', 'Развернуть');
+            bioToggle.type = 'button';
+            bioToggle.hidden = true;
+            const toggleBio = (e) => {
+                e.stopPropagation();
+                if (!bioEl.classList.contains('is-expandable')) return;
+                TG.pick();
+                const expanded = bioEl.classList.toggle('is-expanded');
+                bioToggle.textContent = expanded ? 'Свернуть' : 'Развернуть';
+                bioEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            };
+            bioEl.addEventListener('click', toggleBio);
+            bioToggle.addEventListener('click', toggleBio);
+            bioWrap.append(bioEl, bioToggle);
+            info.appendChild(bioWrap);
+            requestAnimationFrame(() => {
+                if (!bioEl.isConnected) return;
+                if (bioEl.scrollHeight > bioEl.clientHeight + 2) {
+                    bioEl.classList.add('is-expandable');
+                    bioEl.setAttribute('aria-expanded', 'false');
+                    bioToggle.hidden = false;
+                }
+            });
+        }
+
+        const prompts = promptsFor({ id: 'self', name: p.name, intents: p.intents || [], shared: [] });
+        if (prompts.length) {
+            let promptIdx = 0;
+            const h = el('div', 'hint');
+            h.setAttribute('role', 'button');
+            h.setAttribute('tabindex', '0');
+
+            const body = el('div', 'hint-body');
+            const top = el('div', 'hint-top');
+            const labelEl = el('span', 'hint-label', 'Интерес');
+            const topic = el('span', 'hint-topic', prompts[0].topic);
+            top.append(labelEl, el('span', 'hint-dot', '·'), topic);
+
+            const ask = el('div', 'hint-ask', prompts[0].text);
+            body.append(top, ask);
+
+            const actions = el('div', 'hint-actions');
+            if (prompts.length > 1) {
+                const nextBtn = el('button', 'hint-next');
+                nextBtn.type = 'button';
+                nextBtn.setAttribute('aria-label', 'Другой вопрос');
+                nextBtn.innerHTML = HINT_NEXT_SVG;
+                let spin = 0;
+                nextBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    TG.pick();
+                    promptIdx = (promptIdx + 1) % prompts.length;
+                    const nextP = prompts[promptIdx];
+                    spin += 180;
+                    const svg = nextBtn.querySelector('svg');
+                    if (svg) svg.style.transform = `rotate(${spin}deg)`;
+                    ask.classList.add('is-swap');
+                    setTimeout(() => {
+                        topic.textContent = nextP.topic;
+                        ask.textContent = nextP.text;
+                        ask.classList.remove('is-swap');
+                    }, 110);
+                });
+                actions.append(nextBtn, el('span', 'hint-sep'));
+            }
+
+            const sendCue = el('span', 'hint-send');
+            sendCue.setAttribute('aria-hidden', 'true');
+            sendCue.innerHTML = HINT_SEND_SVG;
+            actions.appendChild(sendCue);
+
+            h.append(body, actions);
+            h.addEventListener('click', (e) => {
+                e.stopPropagation();
+                TG.pick();
+                toast('По нажатию собеседник сможет сразу начать диалог с этого вопроса', 2600);
+            });
+            info.appendChild(h);
+        }
+
+        card.appendChild(info);
+    }
+
     init();
-    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState };
+    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState, renderPreviewCard };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

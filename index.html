@@ -108,7 +108,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=92"
+        href="css/auth.css?v=93"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -419,16 +419,6 @@
             </div>
             <div class="auth-header"><h2 id="doneTitle"></h2><p id="doneMeta"></p></div>
 
-            <div class="prof-hero-actions">
-                <button type="button" class="prof-preview-btn" id="profilePreviewBtn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
-                        <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                    <span>Как видят анкету</span>
-                </button>
-            </div>
-
             <div class="prof-warn" id="profileUsernameWarn" hidden role="status">
                 <div class="prof-warn-head">
                     <div class="prof-warn-ico" aria-hidden="true">
@@ -484,6 +474,13 @@
                                 <span class="prof-chev" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                             </span>
                         </button>
+                        <button type="button" class="prof-row" id="profilePreviewBtn">
+                            <span class="prof-row-label">Как видят анкету</span>
+                            <span class="prof-row-right">
+                                <span class="prof-row-action">Предпросмотр</span>
+                                <span class="prof-chev" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            </span>
+                        </button>
                     </div>
                 </div>
 
@@ -494,7 +491,7 @@
                             <span class="prof-row-top">
                                 <span class="prof-row-label">Цели и интересы</span>
                                 <span class="prof-row-right">
-                                    <span class="prof-row-action">Изменить</span>
+                                    <span class="prof-row-val" id="profValIntentsCount"></span>
                                     <span class="prof-chev" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 </span>
                             </span>
@@ -1509,7 +1506,7 @@
                         <span class="prof-edit-hint">Выберите от 1 до 5 вариантов</span>
                         <span class="prof-edit-count" id="editIntentCount">0 / 5</span>
                     </div>
-                    <div class="chips" id="editIntentChips"></div>
+                    <div class="chip-group wrap prof-edit-intents" id="editIntentChips"></div>
                 </div>
                 <div class="prof-edit-pane" data-edit-pane="bio" hidden>
                     <textarea class="auth-input prof-edit-textarea" id="editBioInput" placeholder="Чем увлекаетесь, что ищете, какая музыка нравится…" maxlength="300"></textarea>
@@ -1592,9 +1589,9 @@
 
     <script src="js/supabase.js?v=71"></script>
 
-    <script src="js/landing.js?v=75"></script>
+    <script src="js/landing.js?v=76"></script>
 
-    <script src="js/feed.js?v=89"></script>
+    <script src="js/feed.js?v=90"></script>
 
     <script src="js/nav.js?v=89"></script>
 

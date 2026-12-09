@@ -959,6 +959,9 @@ function renderDone() {
         t.className = 'tag'; t.textContent = INTENTS[k] || k;
         intentsBox.appendChild(t);
     });
+    if ($('profValIntentsCount')) {
+        $('profValIntentsCount').textContent = (profile.intents.length || 0) + ' из ' + MAX_INTENTS;
+    }
 
     const bioEl = $('doneBio');
     const bioAct = $('profBioAction');
@@ -1283,133 +1286,9 @@ function openProfilePreview() {
     const card = $('profilePreviewCard');
     if (!modal || !card) return;
     TG.tap();
-    card.innerHTML = '';
-
-    const photo = document.createElement('div');
-    photo.className = 'deck-photo';
-    if (profile.photo_url) {
-        const img = new Image();
-        img.src = profile.photo_url;
-        img.alt = profile.name || '';
-        photo.appendChild(img);
-        photo.classList.add('is-tap-zoomable');
-        photo.addEventListener('click', () => {
-            if (typeof Feed !== 'undefined' && Feed.openPhotoViewer) {
-                const cap = [profile.name ? (profile.age ? `${profile.name}, ${profile.age}` : profile.name) : '', profile.city || ''].filter(Boolean).join(' · ');
-                Feed.openPhotoViewer(profile.photo_url, cap, photo);
-            }
-        });
-    } else {
-        photo.textContent = (profile.name || '?').slice(0, 1).toUpperCase();
+    if (typeof Feed !== 'undefined' && Feed.renderPreviewCard) {
+        Feed.renderPreviewCard(card, profile);
     }
-
-    const info = document.createElement('div');
-    info.className = 'deck-info';
-
-    const headRow = document.createElement('div');
-    headRow.className = 'deck-head-row';
-    const headMain = document.createElement('div');
-    headMain.className = 'deck-head-main';
-
-    const nameEl = document.createElement('div');
-    nameEl.className = 'deck-name';
-    nameEl.textContent = (profile.name || 'Без имени') + (profile.age ? ', ' + profile.age : '');
-    headMain.appendChild(nameEl);
-
-    if (profile.city) {
-        const cityEl = document.createElement('div');
-        cityEl.className = 'deck-city';
-        cityEl.textContent = profile.city;
-        headMain.appendChild(cityEl);
-    }
-    headRow.appendChild(headMain);
-    info.appendChild(headRow);
-
-    if (Array.isArray(profile.intents) && profile.intents.length) {
-        const tags = document.createElement('div');
-        tags.className = 'tags';
-        profile.intents.forEach((k) => {
-            const sp = document.createElement('span');
-            sp.className = 'tag';
-            sp.textContent = INTENTS[k] || k;
-            tags.appendChild(sp);
-        });
-        info.appendChild(tags);
-    }
-
-    const bioText = (profile.bio || '').trim();
-    if (bioText) {
-        const bioWrap = document.createElement('div');
-        bioWrap.className = 'deck-bio-wrap';
-        const bioEl = document.createElement('p');
-        bioEl.className = 'deck-bio';
-        bioEl.textContent = bioText;
-        bioWrap.appendChild(bioEl);
-        if (bioText.length > 105 || bioText.includes('\n')) {
-            bioEl.classList.add('is-expandable');
-            const toggleBtn = document.createElement('button');
-            toggleBtn.type = 'button';
-            toggleBtn.className = 'deck-bio-toggle';
-            toggleBtn.textContent = 'Ещё';
-            const toggleBio = (e) => {
-                e.stopPropagation();
-                TG.pick();
-                const expanded = bioEl.classList.toggle('is-expanded');
-                toggleBtn.textContent = expanded ? 'Свернуть' : 'Ещё';
-            };
-            bioEl.addEventListener('click', toggleBio);
-            toggleBtn.addEventListener('click', toggleBio);
-            bioWrap.appendChild(toggleBtn);
-        }
-        info.appendChild(bioWrap);
-    } else {
-        const emptyBio = document.createElement('p');
-        emptyBio.className = 'prof-preview-empty-bio';
-        emptyBio.textContent = 'Описание «О себе» не заполнено — в ленте этот блок скрыт';
-        info.appendChild(emptyBio);
-    }
-
-    if (typeof ICEBREAKERS !== 'undefined' && Array.isArray(profile.intents) && profile.intents.length) {
-        const prompts = [];
-        profile.intents.forEach((k) => {
-            const arr = ICEBREAKERS[k];
-            if (Array.isArray(arr) && arr.length) prompts.push(arr[0]);
-        });
-        if (prompts.length) {
-            let pIdx = 0;
-            const hint = document.createElement('div');
-            hint.className = 'hint';
-            hint.setAttribute('role', 'button');
-            hint.setAttribute('tabindex', '0');
-
-            const ico = document.createElement('span');
-            ico.className = 'hint-ico';
-            ico.textContent = '💬';
-            const body = document.createElement('div');
-            body.className = 'hint-body';
-            const lbl = document.createElement('div');
-            lbl.className = 'hint-label';
-            lbl.textContent = 'Тема для начала разговора';
-            const qEl = document.createElement('div');
-            qEl.className = 'hint-text';
-            qEl.textContent = prompts[0];
-            body.append(lbl, qEl);
-            hint.append(ico, body);
-
-            if (prompts.length > 1) {
-                const cycle = (e) => {
-                    e.stopPropagation();
-                    TG.pick();
-                    pIdx = (pIdx + 1) % prompts.length;
-                    qEl.textContent = prompts[pIdx];
-                };
-                hint.addEventListener('click', cycle);
-            }
-            info.appendChild(hint);
-        }
-    }
-
-    card.append(photo, info);
     modal.hidden = false;
     TG.back(closeProfilePreview);
 }

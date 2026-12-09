@@ -5629,45 +5629,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 /* =========================================
    ПРОФИЛЬ: РЕДАКТИРОВАНИЕ ПО РАЗДЕЛАМ, @USERNAME, ПРЕДПРОСМОТР
 ========================================= */
-.prof-hero-actions {
-    width: 100%;
-    max-width: 500px;
-    display: flex;
-    justify-content: center;
-    margin: 2px 0 8px;
-}
-
-.prof-preview-btn {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 14px;
-    border: 1px solid rgba(var(--accent-rgb), 0.34);
-    background: rgba(var(--accent-rgb), 0.12);
-    color: var(--accent-bright);
-    font-size: 13.5px;
-    font-weight: 700;
-    font-family: inherit;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.prof-preview-btn svg {
-    width: 17px;
-    height: 17px;
-    flex-shrink: 0;
-}
-
-.prof-preview-btn:active {
-    transform: scale(0.97);
-    background: rgba(var(--accent-rgb), 0.22);
-}
-
 .prof-warn {
     width: 100%;
     max-width: 500px;
@@ -5857,12 +5818,18 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .prof-tags {
     justify-content: flex-start;
     max-width: none;
-    gap: 6px;
+    gap: 7px;
 }
 
 .prof-tags .tag {
     font-size: 12.5px;
-    padding: 5px 10px;
+    font-weight: 500;
+    line-height: 1.25;
+    padding: 6px 11px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.88);
 }
 
 .done-bio.prof-row-bio {
@@ -5904,7 +5871,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 /* Шторка точечного редактирования профиля */
 .prof-edit-box {
-    gap: 12px;
+    gap: 14px;
     max-height: 86dvh;
 }
 
@@ -5941,7 +5908,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 .prof-edit-body {
-    max-height: 54dvh;
+    max-height: 56dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
@@ -5955,11 +5922,23 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .prof-edit-pane {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
 .prof-edit-pane[hidden] {
     display: none;
+}
+
+.prof-edit-intents {
+    justify-content: flex-start;
+    gap: 9px;
+}
+
+.prof-edit-intents .chip.sm {
+    padding: 10px 14px;
+    border-radius: 13px;
+    font-size: 13.5px;
+    line-height: 1.25;
 }
 
 .prof-edit-hint {
@@ -6029,19 +6008,16 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     margin-top: 2px;
 }
 
-/* Модалка предпросмотра своей карточки */
+/* Модалка предпросмотра своей карточки (пропорции 1:1 как в ленте) */
 .prof-preview-modal {
     position: fixed;
     inset: 0;
     z-index: 330;
-    background: rgba(var(--bg-deep-rgb), 0.94);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: var(--bg);
     display: flex;
     flex-direction: column;
-    padding: calc(12px + var(--safe-top)) 16px calc(18px + var(--safe-bottom));
-    gap: 12px;
-    animation: profPreviewIn 0.22s ease both;
+    padding-top: var(--safe-top);
+    animation: profPreviewIn 0.2s ease both;
 }
 
 .prof-preview-modal[hidden] {
@@ -6058,23 +6034,24 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    padding: 12px 16px 8px;
     flex-shrink: 0;
 }
 
 .prof-preview-eyebrow {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.86);
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .prof-preview-x {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
     color: #ffffff;
-    font-size: 17px;
+    font-size: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -6084,39 +6061,39 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .prof-preview-x:active {
     transform: scale(0.92);
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.14);
 }
 
 .prof-preview-stage {
     flex: 1;
     min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 100%;
+    max-width: 460px;
+    margin: 0 auto 10px;
+    padding: 0 12px;
+    position: relative;
 }
 
 .deck-card.prof-preview-card {
-    position: relative;
-    inset: auto;
-    width: min(100%, calc((100dvh - 178px - var(--safe-top) - var(--safe-bottom)) * 0.8));
-    max-width: 390px;
-    aspect-ratio: 4 / 5;
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 12px;
+    right: 12px;
     touch-action: auto;
     cursor: default;
 }
 
-.prof-preview-empty-bio {
-    font-size: 13px;
-    line-height: 1.4;
-    color: rgba(255, 255, 255, 0.56);
-    margin: 0;
+.prof-preview-card .deck-more-btn,
+.prof-preview-card .deck-msg-btn {
+    opacity: 0.92;
 }
 
 .prof-preview-foot {
     width: 100%;
-    max-width: 390px;
+    max-width: 460px;
     margin: 0 auto;
+    padding: 0 12px calc(12px + var(--safe-bottom));
     flex-shrink: 0;
 }
 
@@ -6125,8 +6102,8 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     min-height: 48px;
     padding: 0 18px;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.07);
     color: #ffffff;
     font-size: 14.5px;
     font-weight: 600;
@@ -6137,21 +6114,10 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .prof-preview-done:active {
     transform: scale(0.985);
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.13);
 }
 
 /* --- Light Theme: Profile Direct Edit, Warning & Preview --- */
-[data-theme="light"] .prof-preview-btn {
-    border-color: rgba(var(--l-accent-rgb), 0.28);
-    background: var(--l-card);
-    color: var(--l-accent);
-    box-shadow: 0 4px 14px rgba(var(--l-ink-rgb), 0.06);
-}
-
-[data-theme="light"] .prof-preview-btn:active {
-    background: var(--l-surface);
-}
-
 [data-theme="light"] .prof-warn {
     border-color: rgba(217, 119, 6, 0.3);
     background: rgba(254, 243, 199, 0.72);
@@ -6208,6 +6174,12 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     color: rgba(var(--l-ink-rgb), 0.34);
 }
 
+[data-theme="light"] .prof-tags .tag {
+    background: var(--l-surface);
+    border-color: rgba(var(--l-ink-rgb), 0.1);
+    color: var(--l-ink-2);
+}
+
 [data-theme="light"] .done-bio.prof-row-bio.is-empty {
     opacity: 1;
     color: var(--l-muted);
@@ -6240,7 +6212,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 [data-theme="light"] .prof-preview-modal {
-    background: rgba(var(--l-bg-rgb), 0.94);
+    background: var(--l-bg);
 }
 
 [data-theme="light"] .prof-preview-eyebrow {
