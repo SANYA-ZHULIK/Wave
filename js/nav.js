@@ -11,7 +11,6 @@ const Nav = (() => {
         { go: 'waves',    label: 'Волны', badge: 'waves' },
         { go: 'notifs',   label: 'Уведомления', badge: 'notifs' },
         { go: 'profile',  label: 'Мой профиль' },
-        { go: 'edit',     label: 'Изменить анкету' },
         { go: 'settings', label: 'Настройки' },
         { sep: true },
         { go: 'invite',   label: 'Пригласить друзей' },
@@ -1143,6 +1142,11 @@ const Nav = (() => {
         document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', openDrawer));
         document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
         $('drawerOverlay').addEventListener('click', () => { if (!drawerSwipeJustEnded) closeDrawer(); });
+        if ($('drawerUserBtn')) $('drawerUserBtn').addEventListener('click', () => {
+            if (drawerSwipeJustEnded) return;
+            TG.tap();
+            go('profile');
+        });
         $('drawerNav').addEventListener('click', (e) => { if (drawerSwipeJustEnded) return; const b = e.target.closest('.menu-item'); if (b) go(b.dataset.go); });
         if ($('setLookingChips')) $('setLookingChips').addEventListener('click', onSetLooking);
         if ($('setGeoRow')) $('setGeoRow').addEventListener('click', onSetGeo);

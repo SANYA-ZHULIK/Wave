@@ -1457,7 +1457,6 @@ function init() {
 
     if ($('profilePreviewBtn')) $('profilePreviewBtn').addEventListener('click', openProfilePreview);
     if ($('profilePreviewCloseBtn')) $('profilePreviewCloseBtn').addEventListener('click', () => { TG.tap(); closeProfilePreview(); });
-    if ($('profilePreviewDoneBtn')) $('profilePreviewDoneBtn').addEventListener('click', () => { TG.tap(); closeProfilePreview(); });
     if ($('profilePreviewStage')) $('profilePreviewStage').addEventListener('click', (e) => {
         if (e.target === $('profilePreviewStage')) closeProfilePreview();
     });

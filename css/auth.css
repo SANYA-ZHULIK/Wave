@@ -1613,11 +1613,13 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 .drawer.open { transform: none; }
 .drawer.is-dragging { transition: none; }
-.drawer-user { display: flex; align-items: center; gap: 14px; padding: 4px 8px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.drawer-user { width: 100%; display: flex; align-items: center; gap: 14px; padding: 4px 8px 16px; border: none; border-bottom: 1px solid rgba(255,255,255,0.08); background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; transition: opacity 0.15s ease; -webkit-tap-highlight-color: transparent; }
+.drawer-user:active { opacity: 0.76; }
 .drawer-ava { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex: 0 0 56px; display: flex; align-items: center; justify-content: center; background: var(--sec); border: 1.5px solid rgba(var(--accent-rgb), 0.45); font-size: 22px; font-weight: 800; }
 .drawer-ava img { width: 100%; height: 100%; object-fit: cover; }
-.drawer-name { font-size: 17px; font-weight: 800; color: var(--accent); }
-.drawer-city { font-size: 12px; opacity: 0.6; margin-top: 2px; }
+.drawer-user-meta { min-width: 0; display: flex; flex-direction: column; }
+.drawer-name { display: block; font-size: 17px; font-weight: 800; color: var(--accent); }
+.drawer-city { display: block; font-size: 12px; opacity: 0.6; margin-top: 2px; }
 .drawer-nav { display: flex; flex-direction: column; gap: 4px; }
 .drawer-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 8px 8px; }
 .menu-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 12px; border-radius: 14px; border: none; background: none; color: #fff; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
@@ -2019,7 +2021,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 /* v19: боковое меню — ширина по содержимому (без пустого места справа) */
 .drawer { width: max-content; min-width: 220px; max-width: min(300px, 84%); padding-right: 18px; }
-.drawer-user > div:last-child { min-width: 0; }
+.drawer-user > :last-child { min-width: 0; }
 .drawer-name, .drawer-city { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* v20: подсказки городов — название и область */
@@ -6069,7 +6071,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     min-height: 0;
     width: 100%;
     max-width: 460px;
-    margin: 0 auto 10px;
+    margin: 0 auto calc(14px + var(--safe-bottom));
     padding: 0 12px;
     position: relative;
 }
@@ -6087,34 +6089,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .prof-preview-card .deck-more-btn,
 .prof-preview-card .deck-msg-btn {
     opacity: 0.92;
-}
-
-.prof-preview-foot {
-    width: 100%;
-    max-width: 460px;
-    margin: 0 auto;
-    padding: 0 12px calc(12px + var(--safe-bottom));
-    flex-shrink: 0;
-}
-
-.prof-preview-done {
-    width: 100%;
-    min-height: 48px;
-    padding: 0 18px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.07);
-    color: #ffffff;
-    font-size: 14.5px;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.18s ease;
-}
-
-.prof-preview-done:active {
-    transform: scale(0.985);
-    background: rgba(255, 255, 255, 0.13);
 }
 
 /* --- Light Theme: Profile Direct Edit, Warning & Preview --- */
@@ -6220,12 +6194,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 [data-theme="light"] .prof-preview-x {
-    border-color: rgba(var(--l-ink-rgb), 0.12);
-    background: var(--l-card);
-    color: var(--l-ink);
-}
-
-[data-theme="light"] .prof-preview-done {
     border-color: rgba(var(--l-ink-rgb), 0.12);
     background: var(--l-card);
     color: var(--l-ink);
