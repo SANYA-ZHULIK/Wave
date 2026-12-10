@@ -229,6 +229,11 @@ const MSG_ICON_SVG = `
     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
 </svg>`;
 
+const TG_PLANE_SVG = `
+<svg class="w-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z" />
+</svg>`;
+
 const EMPTY_WAVES_SLOTS_SVG = `
 <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
@@ -457,7 +462,8 @@ const Feed = (() => {
         seenInCity: 0, autoExpandedFromCity: false, cityExhaustedAfterSwipe: false,
         loading: false, busy: false, exhausted: false, err: '', gen: 0, nameSent: false,
         status: { used: 0, max: 3, incoming: 0, unread: 0, unread_events: 0 },
-        newWaves: 0, matchesSynced: false, lastSyncedUsed: -1
+        newWaves: 0, matchesSynced: false, lastSyncedUsed: -1,
+        wavesTab: 'active', wavesData: { matches: [], incoming: [] }
     };
     const urlCache = new Map();
     const actedIds = new Set();
@@ -2610,8 +2616,11 @@ const Feed = (() => {
                 await Supa.blockUser(r.id).catch((e) => console.error('Block error:', e));
             }
             toast(`${r.name} добавлен(а) в чёрный список`);
+            if (personPreviewTarget && String(personPreviewTarget.id) === String(r.id)) {
+                closePersonCard();
+            }
             if (fromWaves) {
-                if (step === WAVES) loadWaves();
+                if (step === WAVES) loadWaves(false, st.wavesTab);
                 if (step === NOTIFS && typeof Nav !== 'undefined' && Nav.reloadNotifs) Nav.reloadNotifs();
             } else {
                 lastPassed = null;
@@ -2644,85 +2653,120 @@ const Feed = (() => {
         ta.classList.toggle('is-scrollable', ta.scrollHeight > ta.clientHeight + 2);
     }
 
+    function syncSheetScrollable(el) {
+        if (!el) return;
+        el.classList.toggle('is-scrollable', el.scrollHeight > el.clientHeight + 2);
+    }
+
     function initSheetSwipe(sheet, closeFn) {
-        if (!sheet) return;
+        if (!sheet || sheet.dataset.swipeBound === '1') return;
         const box = sheet.querySelector('.sheet-box');
         if (!box) return;
+        sheet.dataset.swipeBound = '1';
+
         let startX = 0, startY = 0, dy = 0, startTime = 0;
-        let tracking = false, dragging = false, pointerId = null, fromInput = null, fromScroll = null;
+        let mode = null; // 'touch' | 'pointer' | null
+        let pointerId = null;
+        let activeTouchId = null;
+        let dragging = false;
+        let fromInput = null;
+        let fromScroll = null;
+        let isHandleZone = false;
 
-        box.addEventListener('pointerdown', (e) => {
-            if (sheet.hidden || sheet.classList.contains('is-closing')) return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
-            if (e.target.closest('.wheel-list')) return;
-            fromInput = e.target.closest('textarea, input');
-            if (fromInput && (e.pointerType === 'mouse' || fromInput.scrollTop > 0)) return;
-            fromScroll = e.target.closest('.filter-sheet-body, .prof-edit-body');
-            if (fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 0) return;
-            tracking = true;
-            dragging = false;
-            pointerId = e.pointerId;
-            startX = e.clientX;
-            startY = e.clientY;
-            dy = 0;
-            startTime = Date.now();
-        });
+        function canDragStart(target) {
+            if (sheet.hidden || sheet.classList.contains('is-closing')) return false;
+            if (target && target.closest('.wheel-list')) return false;
+            isHandleZone = !!(target && target.closest('.sheet-handle, .filter-sheet-head, .theme-sheet-head, .prof-edit-head'));
+            fromInput = target ? target.closest('textarea, input, select, [contenteditable]') : null;
+            fromScroll = isHandleZone || !target ? null : target.closest('.filter-sheet-body, .prof-edit-body, .sheet-body');
+            if (fromScroll) syncSheetScrollable(fromScroll);
+            if (!isHandleZone && fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 2) {
+                return false;
+            }
+            return true;
+        }
 
-        box.addEventListener('pointermove', (e) => {
-            if (!tracking || e.pointerId !== pointerId) return;
-            const dx = e.clientX - startX;
-            const rawDy = e.clientY - startY;
+        function setBackdropAlpha(progress) {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const rgb = isLight ? '18, 16, 36' : '0, 0, 0';
+            const base = isLight ? 0.36 : 0.58;
+            const alpha = Math.max(0, base * (1 - progress * 0.85));
+            sheet.style.background = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+        }
+
+        function beginDrag() {
+            dragging = true;
+            clearTimeout(sheet._sheetTimer);
+            const active = document.activeElement;
+            if (active && sheet.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
+                active.blur();
+            }
+            sheet.classList.remove('is-snapping');
+            sheet.classList.add('is-dragging');
+            box.style.animation = 'none';
+        }
+
+        function handleMove(clientX, clientY, ev) {
+            const dx = clientX - startX;
+            const rawDy = clientY - startY;
 
             if (!dragging) {
-                if (Math.abs(rawDy) < 8 && Math.abs(dx) < 8) return;
+                const threshold = isHandleZone ? 4 : 7;
+                if (Math.abs(rawDy) < threshold && Math.abs(dx) < threshold) return;
                 if (rawDy <= 0 || Math.abs(dx) > rawDy * 1.15) {
-                    tracking = false;
+                    mode = null;
+                    pointerId = null;
+                    activeTouchId = null;
                     return;
                 }
-                if (fromInput && fromInput.scrollTop > 0) {
-                    tracking = false;
+                if (fromInput && (mode === 'pointer' || fromInput.scrollTop > 2)) {
+                    mode = null;
+                    pointerId = null;
+                    activeTouchId = null;
                     return;
                 }
-                if (fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 0) {
-                    tracking = false;
+                if (!isHandleZone && fromScroll && fromScroll.scrollHeight > fromScroll.clientHeight + 2 && fromScroll.scrollTop > 2) {
+                    mode = null;
+                    pointerId = null;
+                    activeTouchId = null;
                     return;
                 }
-                dragging = true;
-                clearTimeout(sheet._sheetTimer);
-                const active = document.activeElement;
-                if (active && sheet.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
-                    active.blur();
+                beginDrag();
+                if (mode === 'pointer' && pointerId !== null) {
+                    try { box.setPointerCapture(pointerId); } catch (err) {}
                 }
-                sheet.classList.remove('is-snapping');
-                sheet.classList.add('is-dragging');
-                box.style.animation = 'none';
-                try { box.setPointerCapture(pointerId); } catch (err) {}
             }
 
-            e.preventDefault();
+            if (ev && ev.cancelable) ev.preventDefault();
             dy = rawDy < 0 ? rawDy * 0.16 : rawDy;
             box.style.transform = `translate3d(0, ${dy}px, 0)`;
             const h = Math.max(180, box.offsetHeight || 260);
             const progress = Math.min(1, Math.max(0, dy) / h);
-            sheet.style.background = `rgba(0, 0, 0, ${(0.58 * (1 - progress * 0.85)).toFixed(3)})`;
-        });
+            setBackdropAlpha(progress);
+        }
 
-        function onEnd(e) {
-            if (!tracking || e.pointerId !== pointerId) return;
-            tracking = false;
+        function finishDrag(cancelled) {
+            const prevMode = mode;
+            const prevPid = pointerId;
+            mode = null;
+            pointerId = null;
+            activeTouchId = null;
             if (!dragging) return;
             dragging = false;
-            try { box.releasePointerCapture(pointerId); } catch (err) {}
+            if (prevMode === 'pointer' && prevPid !== null) {
+                try { box.releasePointerCapture(prevPid); } catch (err) {}
+            }
             sheet.classList.remove('is-dragging');
 
             const elapsed = Math.max(1, Date.now() - startTime);
             const velocity = dy / elapsed;
             const h = Math.max(180, box.offsetHeight || 260);
+            const shouldClose = !cancelled && (dy >= Math.min(104, h * 0.26) || (velocity > 0.38 && dy >= 30));
 
-            if (dy >= Math.min(108, h * 0.28) || (velocity > 0.42 && dy >= 34)) {
+            if (shouldClose) {
                 TG.pick();
                 sheet.classList.add('is-closing');
-                sheet.style.background = 'rgba(0, 0, 0, 0)';
+                setBackdropAlpha(1 / 0.85);
                 box.style.transform = 'translate3d(0, 105%, 0)';
                 clearTimeout(sheet._sheetTimer);
                 sheet._sheetTimer = setTimeout(() => closeFn(), 220);
@@ -2738,8 +2782,70 @@ const Feed = (() => {
             }
         }
 
-        box.addEventListener('pointerup', onEnd);
-        box.addEventListener('pointercancel', onEnd);
+        box.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) {
+                if (mode === 'touch') finishDrag(true);
+                return;
+            }
+            const t = e.touches[0];
+            if (!canDragStart(e.target)) return;
+            mode = 'touch';
+            activeTouchId = t.identifier;
+            dragging = false;
+            startX = t.clientX;
+            startY = t.clientY;
+            dy = 0;
+            startTime = Date.now();
+        }, { passive: true });
+
+        box.addEventListener('touchmove', (e) => {
+            if (mode !== 'touch') return;
+            let t = null;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { t = e.touches[i]; break; }
+            }
+            if (!t) return;
+            handleMove(t.clientX, t.clientY, e);
+        }, { passive: false });
+
+        box.addEventListener('touchend', (e) => {
+            if (mode !== 'touch') return;
+            let stillActive = false;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { stillActive = true; break; }
+            }
+            if (!stillActive) finishDrag(false);
+        }, { passive: true });
+
+        box.addEventListener('touchcancel', () => {
+            if (mode === 'touch') finishDrag(true);
+        }, { passive: true });
+
+        box.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch' || mode === 'touch') return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (!canDragStart(e.target)) return;
+            if (fromInput) return;
+            mode = 'pointer';
+            pointerId = e.pointerId;
+            dragging = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            dy = 0;
+            startTime = Date.now();
+        });
+
+        box.addEventListener('pointermove', (e) => {
+            if (mode !== 'pointer' || e.pointerId !== pointerId) return;
+            handleMove(e.clientX, e.clientY, e);
+        });
+
+        function onPointerEnd(e) {
+            if (mode !== 'pointer' || e.pointerId !== pointerId) return;
+            finishDrag(e.type === 'pointercancel');
+        }
+        box.addEventListener('pointerup', onPointerEnd);
+        box.addEventListener('pointercancel', onPointerEnd);
     }
 
     function openSheet(prefill) {
@@ -2839,6 +2945,7 @@ const Feed = (() => {
         resetSheetState(sh);
         sh.hidden = false;
         TG.back(closeFilterSheet);
+        requestAnimationFrame(() => syncSheetScrollable(body));
     }
 
     function closeFilterSheet() {
@@ -2982,6 +3089,24 @@ const Feed = (() => {
     }
 
     /* ---------- экран «Волны» ---------- */
+    function formatWaveRelTime(iso) {
+        if (!iso) return '';
+        const t = new Date(iso).getTime();
+        if (!t || Number.isNaN(t)) return '';
+        const diffSec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+        if (diffSec < 60) return 'сейчас';
+        const mins = Math.floor(diffSec / 60);
+        if (mins < 60) return mins + ' мин';
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return hours + ' ч';
+        const days = Math.floor(hours / 24);
+        if (days === 1) return 'вчера';
+        if (days < 7) return days + ' дн';
+        const d = new Date(t);
+        const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+        return d.getDate() + ' ' + months[d.getMonth()];
+    }
+
     function openChat(username) {
         const url = 'https://t.me/' + encodeURIComponent(username);
         if (tg && tg.openTelegramLink) {
@@ -2994,33 +3119,214 @@ const Feed = (() => {
             a.click();
         }
     }
-    function personCard(r) {
-        const card = el('article', 'card');
+
+    let personPreviewTarget = null;
+
+    function closePersonCard() {
+        const modal = $('personPreviewModal');
+        if (!modal || modal.hidden) return;
+        modal.hidden = true;
+        if ($('personPreviewCard')) $('personPreviewCard').innerHTML = '';
+        if ($('personPreviewActions')) {
+            $('personPreviewActions').innerHTML = '';
+            $('personPreviewActions').hidden = true;
+        }
+        personPreviewTarget = null;
+        if (typeof applyBack === 'function') applyBack();
+    }
+
+    function openPersonCard(r, opts = {}) {
+        const modal = $('personPreviewModal');
+        const card = $('personPreviewCard');
+        const actionsBar = $('personPreviewActions');
+        const titleEl = $('personPreviewTitle');
+        if (!modal || !card || !r) return;
+
+        TG.tap();
+        personPreviewTarget = r;
+        const mode = opts.mode || 'active';
+        if (titleEl) {
+            titleEl.textContent = mode === 'likes' ? 'Входящий лайк' : 'Взаимная волна';
+        }
+
+        card.innerHTML = '';
+        const photoEl = avatar(r, 'deck-photo', false);
+        if (r.photo_path) {
+            photoEl.addEventListener('click', () => {
+                const imgEl = photoEl.querySelector('img');
+                const readyUrl = photoEl.dataset.photoUrl
+                    || (imgEl && imgEl.complete && imgEl.naturalWidth > 0 ? imgEl.src : '')
+                    || getCachedUrl(r.photo_path);
+                if (!readyUrl) return;
+                const cap = [r.name ? (r.age ? `${r.name}, ${r.age}` : r.name) : '', r.city || ''].filter(Boolean).join(' · ');
+                openPhotoViewer(readyUrl, cap, photoEl);
+            });
+        }
+        card.appendChild(photoEl);
+
+        const moreBtn = el('button', 'deck-more-btn');
+        moreBtn.type = 'button';
+        moreBtn.setAttribute('aria-label', 'Действия с анкетой');
+        moreBtn.innerHTML = MORE_ICON_SVG;
+        moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openPersonMenu(r, true);
+        });
+        card.appendChild(moreBtn);
+
+        const info = el('div', 'deck-info');
+        const headRow = el('div', 'deck-head-row');
+        const headMain = el('div', 'deck-head-main');
+        headMain.append(
+            el('div', 'deck-name', `${r.name || 'Пользователь'}${r.age ? ', ' + r.age : ''}`),
+            el('div', 'deck-city', r.city || '')
+        );
+        headRow.appendChild(headMain);
+        info.appendChild(headRow);
+
+        const tagsNode = tagsOf(r);
+        if (tagsNode.childNodes.length) info.appendChild(tagsNode);
+
+        const bioText = (r.bio || '').trim();
+        if (bioText) {
+            const bioWrap = el('div', 'deck-bio-wrap');
+            const bioEl = el('p', 'deck-bio', bioText);
+            const bioToggle = el('button', 'deck-bio-toggle', 'Развернуть');
+            bioToggle.type = 'button';
+            bioToggle.hidden = true;
+            const toggleBio = (e) => {
+                e.stopPropagation();
+                if (!bioEl.classList.contains('is-expandable')) return;
+                TG.pick();
+                const expanded = bioEl.classList.toggle('is-expanded');
+                bioToggle.textContent = expanded ? 'Свернуть' : 'Развернуть';
+                bioEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            };
+            bioEl.addEventListener('click', toggleBio);
+            bioToggle.addEventListener('click', toggleBio);
+            bioWrap.append(bioEl, bioToggle);
+            info.appendChild(bioWrap);
+            requestAnimationFrame(() => {
+                if (!bioEl.isConnected) return;
+                if (bioEl.scrollHeight > bioEl.clientHeight + 2) {
+                    bioEl.classList.add('is-expandable');
+                    bioEl.setAttribute('aria-expanded', 'false');
+                    bioToggle.hidden = false;
+                }
+            });
+        }
+
+        if (r.message) {
+            const msgBox = el('div', 'person-preview-msg');
+            msgBox.append(
+                el('span', 'person-preview-msg-lbl', mode === 'likes' ? 'Сообщение с лайком' : 'Первое сообщение'),
+                el('p', 'person-preview-msg-txt', '«' + r.message + '»')
+            );
+            info.appendChild(msgBox);
+        }
+
+        card.appendChild(info);
+
+        if (actionsBar) {
+            actionsBar.innerHTML = '';
+            if (mode === 'likes') {
+                const ok = el('button', 'w-btn ok', 'Ответить взаимностью');
+                ok.type = 'button';
+                ok.addEventListener('click', () => {
+                    closePersonCard();
+                    respond(r.wave_id, true, opts.onDone, r);
+                });
+                const no = el('button', 'w-btn w-btn-subtle', 'Пропустить');
+                no.type = 'button';
+                no.addEventListener('click', () => {
+                    closePersonCard();
+                    respond(r.wave_id, false, opts.onDone, r);
+                });
+                actionsBar.append(ok, no);
+            } else {
+                if (r.tg_username) {
+                    const writeBtn = el('button', 'w-btn ok');
+                    writeBtn.type = 'button';
+                    writeBtn.innerHTML = TG_PLANE_SVG;
+                    writeBtn.appendChild(el('span', '', 'Написать в Telegram'));
+                    writeBtn.addEventListener('click', () => { TG.tap(); openChat(r.tg_username); });
+                    actionsBar.appendChild(writeBtn);
+                }
+                const endBtn = el('button', 'w-btn w-btn-end', 'Завершить волну');
+                endBtn.type = 'button';
+                endBtn.addEventListener('click', async () => {
+                    await endWave(r, () => closePersonCard());
+                });
+                actionsBar.appendChild(endBtn);
+            }
+            actionsBar.hidden = false;
+        }
+
+        modal.hidden = false;
+        TG.back(closePersonCard);
+    }
+
+    function personCard(r, opts = {}) {
+        const card = el('article', 'card is-clickable');
         card.appendChild(avatar(r, 'card-ava', true));
         const body = el('div', 'card-body');
         const title = el('div', 'card-title');
-        title.append(el('b', '', `${r.name}, ${r.age}`), el('span', 'card-city', r.city || ''));
+        title.append(el('b', '', `${r.name}, ${r.age}`));
+        if (r.city) title.appendChild(el('span', 'card-city', r.city));
+        const rel = formatWaveRelTime(r.matched_at || r.created_at || r.liked_at || r.wave_created_at);
+        if (rel) title.appendChild(el('span', 'card-time', rel));
+
         const more = el('button', 'card-more-btn');
         more.type = 'button';
         more.setAttribute('aria-label', 'Действия');
         more.innerHTML = MORE_ICON_SVG;
-        more.addEventListener('click', () => openPersonMenu(r, true));
+        more.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openPersonMenu(r, true);
+        });
         title.appendChild(more);
         body.appendChild(title);
+
+        if (Array.isArray(r.intents) && r.intents.length) {
+            const mine = Array.isArray(profile.intents) ? profile.intents : [];
+            const sharedSet = new Set(r.intents.filter((k) => mine.includes(k)));
+            const ordered = [
+                ...r.intents.filter((k) => sharedSet.has(k)),
+                ...r.intents.filter((k) => !sharedSet.has(k))
+            ].slice(0, 3);
+            const tagsWrap = el('div', 'tags card-tags');
+            ordered.forEach((k) => {
+                tagsWrap.appendChild(el('span', 'tag' + (sharedSet.has(k) ? ' shared' : ''), INTENTS[k] || k));
+            });
+            if (r.intents.length > 3) {
+                tagsWrap.appendChild(el('span', 'card-tags-more', `+${r.intents.length - 3}`));
+            }
+            body.appendChild(tagsWrap);
+        }
+
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, .card-ava.is-zoomable')) return;
+            openPersonCard(r, opts);
+        });
+
         card.appendChild(body);
         return { card, body };
     }
+
     function incomingCard(r, onDone) {
-        const { card, body } = personCard(r);
+        const { card, body } = personCard(r, { mode: 'likes', onDone });
         if (r.message) body.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
         const btns = el('div', 'w-btns');
         const ok = el('button', 'w-btn ok', 'Ответить взаимностью');
-        const no = el('button', 'w-btn', 'Отказать');
-        ok.addEventListener('click', () => respond(r.wave_id, true, onDone, r));
-        no.addEventListener('click', () => respond(r.wave_id, false, onDone, r));
+        ok.type = 'button';
+        const no = el('button', 'w-btn w-btn-subtle', 'Пропустить');
+        no.type = 'button';
+        ok.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, true, onDone, r); });
+        no.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, false, onDone, r); });
         btns.append(ok, no); body.appendChild(btns);
         return card;
     }
+
     let confirmResolver = null;
     function resolveConfirm(ok) {
         const sh = $('confirmSheet');
@@ -3058,25 +3364,102 @@ const Feed = (() => {
     function ask(opts) {
         return openConfirmSheet(opts);
     }
+
     function activeCard(r) {
-        const { card, body } = personCard(r);
+        const { card, body } = personCard(r, { mode: 'active' });
+        if (r.message) body.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
         const btns = el('div', 'w-btns');
         if (r.tg_username) {
-            const b = el('button', 'w-btn ok', 'Написать в Telegram');
-            b.addEventListener('click', () => { TG.tap(); openChat(r.tg_username); });
+            const b = el('button', 'w-btn ok');
+            b.type = 'button';
+            b.innerHTML = TG_PLANE_SVG;
+            b.appendChild(el('span', '', 'Написать в Telegram'));
+            b.addEventListener('click', (e) => { e.stopPropagation(); TG.tap(); openChat(r.tg_username); });
             btns.appendChild(b);
-        } else body.appendChild(el('p', 'sec-note', 'У человека нет username в Telegram'));
-        const end = el('button', 'w-btn danger', 'Завершить волну');
-        end.addEventListener('click', () => endWave(r));
+        } else {
+            body.appendChild(el('p', 'sec-note', 'У человека нет @username в Telegram'));
+        }
+        const end = el('button', 'w-btn w-btn-end', r.tg_username ? 'Завершить' : 'Завершить волну');
+        end.type = 'button';
+        end.addEventListener('click', (e) => { e.stopPropagation(); endWave(r); });
         btns.appendChild(end); body.appendChild(btns);
         return card;
     }
-    function renderWaves(mat) {
+
+    function syncWavesTabs() {
+        const tabsBox = $('wavesTabs');
+        const s = st.status || { used: 0, max: 3 };
+        const mat = (st.wavesData && st.wavesData.matches) || [];
+        const inc = (st.wavesData && st.wavesData.incoming) || [];
+        if (tabsBox) {
+            tabsBox.querySelectorAll('.waves-tab').forEach((btn) => {
+                const isSel = btn.dataset.tab === st.wavesTab;
+                btn.classList.toggle('selected', isSel);
+                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+            });
+        }
+        const actCnt = $('wavesTabActiveCnt');
+        if (actCnt) actCnt.textContent = `${mat.length}/${s.max || 3}`;
+        const likesCnt = $('wavesTabLikesCnt');
+        if (likesCnt) {
+            likesCnt.textContent = String(inc.length);
+            likesCnt.hidden = inc.length === 0;
+        }
+    }
+
+    function renderWaves() {
         const scr = $('screen-waves');
-        const body = $('wavesBody'), s = st.status;
+        const body = $('wavesBody');
+        const s = st.status || { used: 0, max: 3 };
+        const mat = (st.wavesData && st.wavesData.matches) || [];
+        const inc = (st.wavesData && st.wavesData.incoming) || [];
+        syncWavesTabs();
         body.innerHTML = '';
+
+        if (st.wavesTab === 'likes') {
+            if (!inc.length) {
+                if (scr) scr.classList.add('is-empty');
+                const wrap = el('div', 'notif-empty-state');
+                const art = el('div', 'notif-empty-art');
+                art.innerHTML = EMPTY_WAVES_SLOTS_SVG;
+                const title = el('h3', 'notif-empty-title', 'Входящих лайков пока нет');
+                const desc = el('p', 'notif-empty-desc');
+                desc.append(
+                    document.createTextNode('Когда кто-то поставит вам лайк в ленте,'),
+                    document.createElement('br'),
+                    document.createTextNode('анкета сразу появится здесь.')
+                );
+                const cta = el('button', 'notif-empty-cta', 'Перейти к анкетам');
+                cta.type = 'button';
+                cta.addEventListener('click', () => { TG.tap(); show(FEED); });
+                wrap.append(art, title, desc, cta);
+                body.appendChild(wrap);
+                return;
+            }
+            if (scr) scr.classList.remove('is-empty');
+            body.appendChild(el('p', 'sec-note', `Ответьте взаимностью — начнётся волна и займёт 1 из ${s.max || 3} слотов.`));
+            inc.forEach((r) => body.appendChild(incomingCard(r, () => loadWaves(false, 'likes'))));
+            return;
+        }
+
         if (!mat.length) {
             if (scr) scr.classList.add('is-empty');
+            if (inc.length > 0) {
+                const incCallout = el('button', 'waves-inc-callout');
+                incCallout.type = 'button';
+                const copy = el('span', 'waves-inc-copy');
+                copy.append(
+                    el('span', 'waves-inc-title', `Вас лайкнули · ${inc.length}`),
+                    el('span', 'waves-inc-sub', 'Откройте, чтобы ответить взаимностью и начать волну')
+                );
+                incCallout.append(copy, el('span', 'waves-inc-go', 'Смотреть'));
+                incCallout.addEventListener('click', () => {
+                    TG.tap();
+                    st.wavesTab = 'likes';
+                    renderWaves();
+                });
+                body.appendChild(incCallout);
+            }
             const wrap = el('div', 'notif-empty-state');
             const art = el('div', 'notif-empty-art');
             art.innerHTML = EMPTY_WAVES_SLOTS_SVG;
@@ -3095,28 +3478,65 @@ const Feed = (() => {
             body.appendChild(wrap);
             return;
         }
+
         if (scr) scr.classList.remove('is-empty');
-        body.appendChild(el('div', 'sec-title', `Активные волны · слоты ${s.used}/${s.max}`));
-        body.appendChild(el('p', 'sec-note', 'Волна начинается, когда лайк взаимный, и занимает один слот у вас обоих. Завершите волну — слот освободится.'));
+        const headStrip = el('div', 'waves-slot-head');
+        const headTop = el('div', 'waves-slot-top');
+        headTop.appendChild(el('span', 'sec-title', `Активные волны · ${s.used} из ${s.max}`));
+        const meter = el('span', 'waves-slot-meter');
+        meter.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < (s.max || 3); i++) {
+            meter.appendChild(el('i', 'waves-slot-pip' + (i < s.used ? ' is-used' : '')));
+        }
+        headTop.appendChild(meter);
+        headStrip.append(headTop, el('p', 'sec-note', 'Тап по карточке откроет анкету · общение сразу в Telegram'));
+        body.appendChild(headStrip);
+
         mat.forEach((r) => body.appendChild(activeCard(r)));
-        for (let i = mat.length; i < s.max; i++) body.appendChild(el('div', 'slot-empty', 'Свободный слот — ищите кого-нибудь в ленте'));
+        for (let i = mat.length; i < s.max; i++) {
+            const freeSlot = el('button', 'slot-empty is-clickable');
+            freeSlot.type = 'button';
+            freeSlot.append(
+                el('span', 'slot-empty-lbl', 'Свободный слот'),
+                el('span', 'slot-empty-cta', 'Найти в ленте')
+            );
+            freeSlot.addEventListener('click', () => { TG.tap(); show(FEED); });
+            body.appendChild(freeSlot);
+        }
     }
-    async function loadWaves(withDelay = false) {
+
+    async function loadWaves(withDelay = false, explicitTab = null) {
         const waitMin = withDelay ? new Promise((r) => setTimeout(r, 420)) : Promise.resolve();
         if (!dbOn()) {
             await waitMin;
+            st.wavesData = { matches: [], incoming: [] };
+            if (explicitTab) st.wavesTab = explicitTab;
             markWavesSeen([]);
             renderStatus();
-            renderWaves([]);
+            renderWaves();
             return;
         }
         try {
-            const [status, mat] = await Promise.all([Supa.rpc('wave_status'), Supa.rpc('my_matches'), waitMin]);
-            if (Array.isArray(mat) && mat.length) await preloadPhotos(mat, 1500);
+            const [status, rawMat, rawInc] = await Promise.all([
+                Supa.rpc('wave_status'),
+                Supa.rpc('my_matches'),
+                Supa.rpc('my_incoming').catch(() => []),
+                waitMin
+            ]);
+            const mat = Array.isArray(rawMat) ? rawMat : [];
+            const inc = Array.isArray(rawInc) ? rawInc : [];
+            const preloadList = [...mat, ...inc];
+            if (preloadList.length) await preloadPhotos(preloadList, 1500);
             st.status = status;
+            st.wavesData = { matches: mat, incoming: inc };
+            if (explicitTab === 'active' || explicitTab === 'likes') {
+                st.wavesTab = explicitTab;
+            } else if (!mat.length && inc.length > 0) {
+                st.wavesTab = 'likes';
+            }
             markWavesSeen(mat);
             renderStatus();
-            renderWaves(mat);
+            renderWaves();
         } catch (e) {
             await waitMin;
             console.error('Waves error:', e);
@@ -3126,12 +3546,15 @@ const Feed = (() => {
             b.appendChild(el('p', 'feed-empty', 'Не удалось загрузить' + dbg(e)));
         }
     }
-    function openWaves() {
+    function openWaves(tab = null) {
         TG.tap(); show(WAVES);
+        if (tab === 'active' || tab === 'likes') st.wavesTab = tab;
+        else st.wavesTab = 'active';
+        syncWavesTabs();
         const scr = $('screen-waves');
         if (scr) scr.classList.remove('is-empty');
         $('wavesBody').innerHTML = ''; $('wavesBody').appendChild(waveLoader('Загружаем волны…'));
-        loadWaves(true);
+        loadWaves(true, tab);
     }
     async function respond(id, accept, onDone, partner) {
         try {
@@ -3139,12 +3562,12 @@ const Feed = (() => {
             if (res.result === 'matched') {
                 if (!openMatchOverlay(partner, { res })) {
                     TG.ok();
-                    toast('Взаимно! Началась волна', { type: 'event', icon: 'wave', priority: 2, ms: 4500, onClick: () => openWaves() });
+                    toast('Взаимно! Началась волна', { type: 'event', icon: 'wave', priority: 2, ms: 4500, onClick: () => openWaves('active') });
                 }
             } else if (res.result === 'no_slots') {
                 toast('Все слоты заняты — освободите один в «Волнах»', {
                     type: 'event', icon: 'wave', priority: 2, ms: 5000,
-                    onClick: () => openWaves()
+                    onClick: () => openWaves('active')
                 });
             } else if (res.result === 'declined') {
                 TG.pick();
@@ -3157,10 +3580,10 @@ const Feed = (() => {
             }
         } catch (e) { console.error('Respond error:', e); toast('Не получилось ответить' + dbg(e), { type: 'error', priority: 1 }); }
         if (typeof onDone === 'function') onDone();
-        if (step === WAVES) loadWaves();
+        else if (step === WAVES) loadWaves(false, st.wavesTab);
         refreshStatus(true);
     }
-    async function endWave(r) {
+    async function endWave(r, onEnded) {
         if (!(await ask({
             title: 'Завершить волну?',
             text: `Волна с ${r.name || 'пользователем'} завершится, слот освободится у вас обоих. Вернуть её будет нельзя.`,
@@ -3174,8 +3597,9 @@ const Feed = (() => {
                 icon: 'wave',
                 ms: 3000
             });
+            if (typeof onEnded === 'function') onEnded();
         } catch (e) { console.error('End wave error:', e); toast('Не получилось завершить волну' + dbg(e), { type: 'error', priority: 1 }); }
-        loadWaves();
+        loadWaves(false, 'active');
     }
 
     // Один раз предлагаем разрешить боту писать — иначе push-уведомления не дойдут
@@ -3236,7 +3660,7 @@ const Feed = (() => {
                 onClick: () => openWaves()
             });
         }
-        if (step === WAVES) loadWaves();
+        if (step === WAVES) loadWaves(false, st.wavesTab);
         document.dispatchEvent(new CustomEvent('wave:notification', { detail: n }));
     }
     let rtHideTimer = null;
@@ -3283,6 +3707,8 @@ const Feed = (() => {
         st.nameSent = false; st.rtStarted = false;
         st.status = { used: 0, max: 3, incoming: 0, unread: 0, unread_events: 0 };
         st.newWaves = 0; st.matchesSynced = false; st.lastSyncedUsed = -1;
+        st.wavesTab = 'active'; st.wavesData = { matches: [], incoming: [] };
+        closePersonCard();
         seenWaves.clear();
         actedIds.clear();
         lastPassed = null;
@@ -3307,7 +3733,18 @@ const Feed = (() => {
         if ($('feedActPass')) $('feedActPass').addEventListener('click', () => pass());
         if ($('feedActUndo')) $('feedActUndo').addEventListener('click', () => undoLastPass());
         if ($('feedActWave')) $('feedActWave').addEventListener('click', () => wave(null));
-        $('feedWaves').addEventListener('click', openWaves);
+        $('feedWaves').addEventListener('click', () => openWaves());
+        if ($('wavesTabs')) {
+            $('wavesTabs').addEventListener('click', (e) => {
+                const btn = e.target.closest('.waves-tab');
+                if (!btn || !btn.dataset.tab) return;
+                if (btn.dataset.tab === st.wavesTab) return;
+                TG.pick();
+                st.wavesTab = btn.dataset.tab;
+                renderWaves();
+            });
+        }
+        if ($('personPreviewCloseBtn')) $('personPreviewCloseBtn').addEventListener('click', () => { TG.tap(); closePersonCard(); });
         $('slots').addEventListener('click', explainSlots);
         $('sheetSend').addEventListener('click', () => { const t = $('sheetText').value.trim(); closeSheet(); wave(t); });
         $('sheetCancel').addEventListener('click', closeSheet);
@@ -3421,6 +3858,10 @@ const Feed = (() => {
             document.addEventListener('keydown', (e) => {
                 if ($('confirmSheet') && !$('confirmSheet').hidden) {
                     if (e.key === 'Escape') resolveConfirm(false);
+                    return;
+                }
+                if ($('personPreviewModal') && !$('personPreviewModal').hidden) {
+                    if (e.key === 'Escape') closePersonCard();
                     return;
                 }
                 if ($('filterSheet') && !$('filterSheet').hidden) {
@@ -3615,7 +4056,7 @@ const Feed = (() => {
     }
 
     init();
-    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, preloadPhotos, replayOnboard, initSheetSwipe, resetSheetState, renderPreviewCard };
+    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

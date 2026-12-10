@@ -1180,6 +1180,11 @@ function openProfileEdit(section) {
     if ($('profileEditBody')) $('profileEditBody').scrollTop = 0;
     sh.hidden = false;
     TG.back(closeProfileEdit);
+    requestAnimationFrame(() => {
+        if (typeof Feed !== 'undefined' && Feed.syncSheetScrollable && $('profileEditBody')) {
+            Feed.syncSheetScrollable($('profileEditBody'));
+        }
+    });
 
     if (section === 'age') {
         requestAnimationFrame(() => setEditWheel(editSheetState.age));

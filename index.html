@@ -108,7 +108,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=96"
+        href="css/auth.css?v=97"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -685,6 +685,16 @@
             <h2>Волны</h2>
             <span class="head-spacer"></span>
         </header>
+        <div class="waves-tabs" id="wavesTabs" role="tablist" aria-label="Разделы волн">
+            <button type="button" class="waves-tab selected" data-tab="active" role="tab" aria-selected="true">
+                <span>Активные</span>
+                <span class="waves-tab-cnt" id="wavesTabActiveCnt"></span>
+            </button>
+            <button type="button" class="waves-tab" data-tab="likes" role="tab" aria-selected="false">
+                <span>Лайки</span>
+                <span class="waves-tab-cnt is-likes" id="wavesTabLikesCnt" hidden></span>
+            </button>
+        </div>
         <div class="waves-body" id="wavesBody"></div>
     </section>
 
@@ -1520,6 +1530,17 @@
         </div>
     </div>
 
+    <div class="prof-preview-modal person-preview-modal" id="personPreviewModal" hidden role="dialog" aria-modal="true" aria-labelledby="personPreviewTitle">
+        <div class="prof-preview-head">
+            <span class="prof-preview-eyebrow" id="personPreviewTitle">Анкета</span>
+            <button type="button" class="prof-preview-x" id="personPreviewCloseBtn" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="prof-preview-stage" id="personPreviewStage">
+            <div class="deck-card prof-preview-card" id="personPreviewCard"></div>
+        </div>
+        <div class="person-preview-actions" id="personPreviewActions" hidden></div>
+    </div>
+
     <div class="match-overlay" id="matchOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="matchTitle">
         <div class="match-backdrop" id="matchBackdrop"></div>
         <div class="match-confetti" id="matchConfetti" aria-hidden="true"></div>
@@ -1578,11 +1599,11 @@
 
     <script src="js/supabase.js?v=71"></script>
 
-    <script src="js/landing.js?v=79"></script>
+    <script src="js/landing.js?v=80"></script>
 
-    <script src="js/feed.js?v=91"></script>
+    <script src="js/feed.js?v=92"></script>
 
-    <script src="js/nav.js?v=91"></script>
+    <script src="js/nav.js?v=92"></script>
 
 
     <script>
