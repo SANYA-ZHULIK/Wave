@@ -467,6 +467,8 @@ const Feed = (() => {
         newWaves: 0, matchesSynced: false, lastSyncedUsed: -1,
         wavesTab: 'active', wavesData: { matches: [], incoming: [] }
     };
+    let wavesLoadedOnce = false;
+    let lastWavesRenderKey = '';
     const urlCache = new Map();
     const actedIds = new Set();
     let lastPassed = null;
@@ -1232,7 +1234,7 @@ const Feed = (() => {
         st.loading = true; st.err = '';
         const gen = st.gen;
         if (!st.cur) renderDeck();
-        const waitMin = !st.cur ? new Promise((r) => setTimeout(r, 420)) : Promise.resolve();
+        const waitMin = Promise.resolve();
         try {
             if (!dbOn()) {
                 await waitMin;
@@ -2013,6 +2015,14 @@ const Feed = (() => {
     function renderDeck(opts = {}) {
         const deck = $('deck'), r = st.cur;
         const enterMode = opts.enter === undefined ? true : opts.enter;
+        const deckKey = r
+            ? `${r.id}|${r.photo_path || ''}|${(profile.intents || []).join(',')}|${st.queue[0] ? st.queue[0].id : ''}`
+            : `empty|${st.loading ? 1 : 0}|${st.err || ''}|${st.intent || ''}|${st.sameCity ? 1 : 0}|${prefs.ageMode}|${prefs.onlyWithBio ? 1 : 0}|${lastPassed ? 1 : 0}`;
+        if (opts.skipIfSame && deck.dataset.renderKey === deckKey && deck.childElementCount > 0) {
+            syncFeedActions();
+            return;
+        }
+        deck.dataset.renderKey = deckKey;
         deck.innerHTML = '';
         syncFeedActions();
         if (!r) {
@@ -3421,13 +3431,27 @@ const Feed = (() => {
         }
     }
 
-    function renderWaves() {
+    function renderWaves(force = false) {
         const scr = $('screen-waves');
         const body = $('wavesBody');
         const s = st.status || { used: 0, max: 3 };
         const mat = (st.wavesData && st.wavesData.matches) || [];
         const inc = (st.wavesData && st.wavesData.incoming) || [];
+        const hasCards = st.wavesTab === 'likes' ? inc.length > 0 : mat.length > 0;
+        const renderKey = [
+            st.wavesTab,
+            s.used, s.max,
+            (profile.intents || []).join(','),
+            mat.map((r) => `${r.id}:${r.tg_username || ''}:${r.photo_path || ''}:${r.message || ''}`).join(','),
+            inc.map((r) => `${r.wave_id}:${r.photo_path || ''}:${r.message || ''}`).join(','),
+            hasCards ? Math.floor(Date.now() / 60000) : 0
+        ].join('|');
         syncWavesTabs();
+        if (!force && !body.querySelector('.wave-loader') && lastWavesRenderKey === renderKey && body.childElementCount > 0) {
+            if (scr) scr.classList.toggle('is-empty', !hasCards);
+            return;
+        }
+        lastWavesRenderKey = renderKey;
         body.innerHTML = '';
 
         if (st.wavesTab === 'likes') {
@@ -3522,11 +3546,10 @@ const Feed = (() => {
     }
 
     async function loadWaves(withDelay = false, explicitTab = null) {
-        const waitMin = withDelay ? new Promise((r) => setTimeout(r, 420)) : Promise.resolve();
         if (!dbOn()) {
-            await waitMin;
             st.wavesData = { matches: [], incoming: [] };
             if (explicitTab) st.wavesTab = explicitTab;
+            wavesLoadedOnce = true;
             markWavesSeen([]);
             renderStatus();
             renderWaves();
@@ -3536,8 +3559,7 @@ const Feed = (() => {
             const [status, rawMat, rawInc] = await Promise.all([
                 Supa.rpc('wave_status'),
                 Supa.rpc('my_matches'),
-                Supa.rpc('my_incoming').catch(() => []),
-                waitMin
+                Supa.rpc('my_incoming').catch(() => [])
             ]);
             const mat = Array.isArray(rawMat) ? rawMat : [];
             const inc = Array.isArray(rawInc) ? rawInc : [];
@@ -3545,6 +3567,7 @@ const Feed = (() => {
             if (preloadList.length) await preloadPhotos(preloadList, 1500);
             st.status = status;
             st.wavesData = { matches: mat, incoming: inc };
+            wavesLoadedOnce = true;
             if (explicitTab === 'active' || explicitTab === 'likes') {
                 st.wavesTab = explicitTab;
             } else if (!mat.length && inc.length > 0) {
@@ -3554,23 +3577,31 @@ const Feed = (() => {
             renderStatus();
             renderWaves();
         } catch (e) {
-            await waitMin;
             console.error('Waves error:', e);
             const scr = $('screen-waves');
             if (scr) scr.classList.remove('is-empty');
+            lastWavesRenderKey = '';
             const b = $('wavesBody'); b.innerHTML = '';
             b.appendChild(el('p', 'feed-empty', 'Не удалось загрузить' + dbg(e)));
         }
     }
     function openWaves(tab = null) {
-        TG.tap(); show(WAVES);
+        TG.tap();
         if (tab === 'active' || tab === 'likes') st.wavesTab = tab;
         else st.wavesTab = 'active';
         syncWavesTabs();
         const scr = $('screen-waves');
-        if (scr) scr.classList.remove('is-empty');
-        $('wavesBody').innerHTML = ''; $('wavesBody').appendChild(waveLoader('Загружаем волны…'));
-        loadWaves(true, tab);
+        const body = $('wavesBody');
+        if (!wavesLoadedOnce) {
+            lastWavesRenderKey = '';
+            if (scr) scr.classList.add('is-empty');
+            body.innerHTML = '';
+            body.appendChild(waveLoader('Загружаем волны…'));
+        } else {
+            renderWaves();
+        }
+        show(WAVES);
+        loadWaves(false, tab);
     }
     async function respond(id, accept, onDone, partner) {
         try {
@@ -3706,7 +3737,7 @@ const Feed = (() => {
             if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
             refreshStatus(); askNotifyPermission(); startRealtime();
         }
-        if (!st.cur && !st.queue.length) { st.exhausted = false; loadQueue(); } else renderDeck();
+        if (!st.cur && !st.queue.length) { st.exhausted = false; loadQueue(); } else renderDeck({ skipIfSame: true, enter: false });
     }
     function resetSession() {
         if (confirmResolver) resolveConfirm(false);
@@ -3724,6 +3755,8 @@ const Feed = (() => {
         st.status = { used: 0, max: 3, incoming: 0, unread: 0, unread_events: 0 };
         st.newWaves = 0; st.matchesSynced = false; st.lastSyncedUsed = -1;
         st.wavesTab = 'active'; st.wavesData = { matches: [], incoming: [] };
+        wavesLoadedOnce = false;
+        lastWavesRenderKey = '';
         closePersonCard();
         seenWaves.clear();
         actedIds.clear();

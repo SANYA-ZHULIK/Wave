@@ -26,6 +26,9 @@
     height: 100%;
     z-index: 165;
     pointer-events: none;
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
 }
 
 /* Праздничная гирлянда вдоль верхнего края */
@@ -38,6 +41,9 @@
     z-index: 166;
     pointer-events: none;
     overflow: hidden;
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
 }
 .ny-garland svg {
     width: 100%;

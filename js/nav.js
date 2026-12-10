@@ -951,7 +951,7 @@ const Nav = (() => {
 
     let incomingList = [];
     let eventList = [];
-    let notifLoading = false, notifAgain = false, firstLoaded = false, lastStatus = null;
+    let notifLoading = false, notifAgain = false, firstLoaded = false, lastStatus = null, lastNotifsRenderKey = '';
 
     function formatRelTime(iso) {
         if (!iso) return '';
@@ -1028,15 +1028,27 @@ const Nav = (() => {
         return row;
     }
 
-    function renderNotifs(st) {
+    function renderNotifs(st, force = false) {
         lastStatus = st || lastStatus;
         const scr = $('screen-notifs');
         const body = $('notifsBody');
-        body.innerHTML = '';
-        const banner = permissionBanner(); if (banner) body.appendChild(banner);
-
+        const banner = permissionBanner();
         const hasIncoming = incomingList.length > 0;
         const hasEvents = eventList.length > 0;
+        const renderKey = [
+            banner ? '1' : '0',
+            hasIncoming ? incomingList.map((r) => `${r.wave_id}:${r.photo_path || ''}:${r.message || ''}:${r.name || ''}`).join(',') : '',
+            hasEvents ? eventList.map((n) => `${n.id}:${n.is_read ? 1 : 0}`).join(',') : '',
+            (hasIncoming && Array.isArray(profile.intents)) ? profile.intents.join(',') : ''
+        ].join('|');
+
+        if (!force && !body.querySelector('.wave-loader') && lastNotifsRenderKey === renderKey && body.childElementCount > 0) {
+            if (scr) scr.classList.toggle('is-empty', !hasIncoming && !hasEvents);
+            return;
+        }
+        lastNotifsRenderKey = renderKey;
+        body.innerHTML = '';
+        if (banner) body.appendChild(banner);
 
         if (hasIncoming || hasEvents) {
             if (scr) scr.classList.remove('is-empty');
@@ -1085,11 +1097,10 @@ const Nav = (() => {
 
     async function loadNotifs() {
         const body = $('notifsBody');
-        const waitMin = !firstLoaded ? new Promise((r) => setTimeout(r, 420)) : Promise.resolve();
         if (!dbOn()) {
-            await waitMin;
             incomingList = [];
             eventList = [];
+            firstLoaded = true;
             renderNotifs(lastStatus);
             return;
         }
@@ -1101,8 +1112,7 @@ const Nav = (() => {
                 const [st, inc, rawNotifs] = await Promise.all([
                     Supa.rpc('wave_status'),
                     Supa.rpc('my_incoming').catch(() => []),
-                    Supa.rpc('my_notifications', { p_limit: 30 }).catch(() => []),
-                    waitMin
+                    Supa.rpc('my_notifications', { p_limit: 30 }).catch(() => [])
                 ]);
                 incomingList = Array.isArray(inc) ? inc : [];
                 const allNotifs = Array.isArray(rawNotifs) ? rawNotifs : [];
@@ -1121,22 +1131,28 @@ const Nav = (() => {
                 Feed.refreshStatus();
             } while (notifAgain);
         } catch (e) {
-            await waitMin;
             console.error('Notifications error:', e);
             const scr = $('screen-notifs');
             if (scr) scr.classList.remove('is-empty');
+            lastNotifsRenderKey = '';
             body.innerHTML = '';
             body.appendChild(el('p', 'feed-empty', 'Не удалось загрузить уведомления' + (DEBUG ? ' (' + e.message + ')' : '')));
         } finally { notifLoading = false; }
     }
 
     function openNotifs() {
-        TG.tap(); show(NOTIFS);
+        TG.tap();
         const scr = $('screen-notifs');
-        if (scr) scr.classList.remove('is-empty');
-        incomingList = []; eventList = []; firstLoaded = false;
         const body = $('notifsBody');
-        body.innerHTML = ''; body.appendChild(waveLoader('Загружаем уведомления…'));
+        if (!firstLoaded) {
+            if (scr) scr.classList.add('is-empty');
+            lastNotifsRenderKey = '';
+            body.innerHTML = '';
+            body.appendChild(waveLoader('Загружаем уведомления…'));
+        } else {
+            renderNotifs(lastStatus);
+        }
+        show(NOTIFS);
         return loadNotifs();
     }
 

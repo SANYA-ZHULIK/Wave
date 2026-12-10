@@ -78,12 +78,14 @@ const WAVE_LOADER_SVG = `
     <circle class="wl-dot wl-dot-4" cx="138" cy="60" r="1.8" style="fill: var(--accent-hi)" />
 </svg>`;
 
+let waveLoaderUid = 0;
 function waveLoader(text, sub) {
+    const uid = ++waveLoaderUid;
     const wrap = document.createElement('div');
     wrap.className = 'wave-loader';
     const art = document.createElement('div');
     art.className = 'wave-loader-art';
-    art.innerHTML = WAVE_LOADER_SVG;
+    art.innerHTML = WAVE_LOADER_SVG.replace(/\b(wlGlow|wlAmbient|wlGradMain|wlGradSub|wlGradDeep)\b/g, (_, id) => `${id}_${uid}`);
     wrap.appendChild(art);
     if (text) {
         const lbl = document.createElement('div');
@@ -150,7 +152,6 @@ function applyBack() {
     TG.back(t === null || step === 0 ? null : () => show(t));
 }
 
-let screenSwapTimer = 0;
 function show(n) {
     const prev = step;
     if (n !== prev && typeof Feed !== 'undefined' && Feed.hideToast) Feed.hideToast();
@@ -160,11 +161,6 @@ function show(n) {
         if (prog) prog.hidden = false;
         $('cityNext').textContent = 'Далее';
     }
-    clearTimeout(screenSwapTimer);
-    STEPS.slice(1).forEach((id) => {
-        const node = $(id);
-        if (node) node.classList.remove('screen-hold', 'screen-top');
-    });
 
     step = n;
     if (n === 0) {
@@ -174,31 +170,11 @@ function show(n) {
             if (node) node.classList.remove('active');
         });
     } else {
-        const nextId = STEPS[n];
-        const nextEl = nextId ? $(nextId) : null;
-        const prevId = prev > 0 ? STEPS[prev] : null;
-        const prevEl = prevId && prev !== n ? $(prevId) : null;
-
-        if (prev > 0 || document.getElementById('appSplash')) {
-            document.body.classList.add('has-screen');
-        }
-        if (prevEl && nextEl) {
-            prevEl.classList.add('screen-hold');
-            nextEl.classList.add('screen-top');
-        }
-
-        STEPS.slice(1).forEach((id, i) => $(id).classList.toggle('active', i + 1 === n));
-
-        if (prevEl && nextEl) {
-            screenSwapTimer = setTimeout(() => {
-                prevEl.classList.remove('screen-hold');
-                nextEl.classList.remove('screen-top');
-            }, 260);
-        } else if (prev === 0 && n > 0) {
-            screenSwapTimer = setTimeout(() => {
-                if (step > 0) document.body.classList.add('has-screen');
-            }, 280);
-        }
+        document.body.classList.add('has-screen');
+        STEPS.slice(1).forEach((id, i) => {
+            const node = $(id);
+            if (node) node.classList.toggle('active', i + 1 === n);
+        });
     }
     applyBack();
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);

@@ -108,13 +108,13 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=100"
+        href="css/auth.css?v=101"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
     <link
         rel="stylesheet"
-        href="seasonal/newyear.css?v=2"
+        href="seasonal/newyear.css?v=3"
     >
     <script src="seasonal/newyear.js?v=3"></script>
 
@@ -122,6 +122,31 @@
 
 
 <body>
+
+    <svg class="svg-global-defs" width="0" height="0" aria-hidden="true">
+        <defs>
+            <filter id="profWaveGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="6" result="blur" />
+                <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                </feMerge>
+            </filter>
+            <linearGradient id="profWaveMain" x1="0" y1="130" x2="400" y2="130" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                <stop offset="20%" style="stop-color: var(--sec)" stop-opacity="0.75" />
+                <stop offset="50%" style="stop-color: var(--accent)" stop-opacity="0.55" />
+                <stop offset="80%" style="stop-color: var(--sec)" stop-opacity="0.75" />
+                <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="profWaveSub" x1="0" y1="150" x2="400" y2="150" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                <stop offset="30%" style="stop-color: var(--sec)" stop-opacity="0.35" />
+                <stop offset="70%" style="stop-color: var(--accent)" stop-opacity="0.35" />
+                <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
+            </linearGradient>
+        </defs>
+    </svg>
 
     <!-- Стартовая анимация при открытии приложения -->
     <div class="app-splash" id="appSplash" aria-hidden="true">
@@ -359,28 +384,6 @@
         <!-- Тонкие неоновые волны на фоне в стилистике баннера пустой ленты -->
         <div class="profile-bg" aria-hidden="true">
             <svg class="profile-bg-top" viewBox="0 0 400 260" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <filter id="profWaveGlow" x="-30%" y="-30%" width="160%" height="160%">
-                        <feGaussianBlur stdDeviation="6" result="blur" />
-                        <feMerge>
-                            <feMergeNode in="blur" />
-                            <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                    </filter>
-                    <linearGradient id="profWaveMain" x1="0" y1="130" x2="400" y2="130" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
-                        <stop offset="20%" style="stop-color: var(--sec)" stop-opacity="0.75" />
-                        <stop offset="50%" style="stop-color: var(--accent)" stop-opacity="0.55" />
-                        <stop offset="80%" style="stop-color: var(--sec)" stop-opacity="0.75" />
-                        <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
-                    </linearGradient>
-                    <linearGradient id="profWaveSub" x1="0" y1="150" x2="400" y2="150" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
-                        <stop offset="30%" style="stop-color: var(--sec)" stop-opacity="0.35" />
-                        <stop offset="70%" style="stop-color: var(--accent)" stop-opacity="0.35" />
-                        <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
-                    </linearGradient>
-                </defs>
                 <!-- Вторичная тонкая волна -->
                 <path d="M-10 158 C 65 118, 130 190, 200 162 C 270 134, 335 108, 410 146"
                       stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
@@ -1599,11 +1602,11 @@
 
     <script src="js/supabase.js?v=71"></script>
 
-    <script src="js/landing.js?v=80"></script>
+    <script src="js/landing.js?v=81"></script>
 
-    <script src="js/feed.js?v=95"></script>
+    <script src="js/feed.js?v=96"></script>
 
-    <script src="js/nav.js?v=92"></script>
+    <script src="js/nav.js?v=93"></script>
 
 
     <script>
