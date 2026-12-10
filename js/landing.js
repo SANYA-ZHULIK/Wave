@@ -2,10 +2,16 @@
    WAVE — лендинг + регистрация
 ========================================= */
 // Отладка (технический статус облака и тексты ошибок на экране).
-// Скрыта от пользователей. Включить/выключить: 5 быстрых нажатий на логотип WAVE
-// (или на приветствие «Привет, …» на финальном экране). Настройка запоминается.
+// Доступна только владельцу (TG.isDevAdmin).
+const canUseDebug = () => typeof TG !== 'undefined' && typeof TG.isDevAdmin === 'function' && TG.isDevAdmin();
 let DEBUG = false;
-try { DEBUG = localStorage.getItem('wave_debug') === '1'; } catch (e) {}
+try {
+    if (canUseDebug()) {
+        DEBUG = localStorage.getItem('wave_debug') === '1';
+    } else {
+        localStorage.removeItem('wave_debug');
+    }
+} catch (e) {}
 
 const STORAGE_KEY = 'wave_profile';
 const STEPS = ['landing', 'screen-name', 'screen-age', 'screen-gender', 'screen-city',
@@ -939,7 +945,7 @@ async function checkProfileUsername() {
     } finally {
         if (btn) {
             btn.disabled = false;
-            btn.textContent = prev || 'Проверить @username';
+            btn.textContent = prev || 'Проверить';
         }
     }
 }
@@ -964,16 +970,13 @@ function renderDone() {
     }
 
     const bioEl = $('doneBio');
-    const bioAct = $('profBioAction');
     const bioText = (profile.bio || '').trim();
     if (bioText) {
         bioEl.textContent = bioText;
         bioEl.classList.remove('is-empty');
-        if (bioAct) bioAct.textContent = 'Изменить';
     } else {
         bioEl.textContent = 'Не заполнено — нажмите, чтобы рассказать о себе';
         bioEl.classList.add('is-empty');
-        if (bioAct) bioAct.textContent = 'Добавить';
     }
 
     const photoVal = $('profValPhoto');
@@ -1344,8 +1347,15 @@ function editProfile() {
 function bindDebugToggle() {
     const logo = document.querySelector('.logo-area h1');
     const paint = () => { if (logo) logo.textContent = DEBUG ? 'WAVE·dev' : 'WAVE'; };
+    if (!canUseDebug()) {
+        DEBUG = false;
+        try { localStorage.removeItem('wave_debug'); } catch (e) {}
+        paint();
+        return;
+    }
     let taps = 0, timer;
     const onTap = () => {
+        if (!canUseDebug()) return;
         taps++; clearTimeout(timer); timer = setTimeout(() => { taps = 0; }, 1500);
         if (taps < 5) return;
         taps = 0; DEBUG = !DEBUG;

@@ -141,8 +141,14 @@ if (tg) {
 let haptics = true;
 try { haptics = localStorage.getItem('wave_haptics') !== '0'; } catch (e) {}
 
+const DEV_ADMIN_ID = 1117178124;
+
 const TG = {
     user: () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null,
+    isDevAdmin: () => {
+        const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+        return !!(u && Number(u.id) === DEV_ADMIN_ID);
+    },
     isFullscreen: () => !!(tg && tg.isFullscreen),
     safeTop: () => safeTopPx,
     safeBottom: () => safeBottomPx,

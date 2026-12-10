@@ -108,7 +108,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=94"
+        href="css/auth.css?v=96"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -116,7 +116,7 @@
         rel="stylesheet"
         href="seasonal/newyear.css?v=1"
     >
-    <script src="seasonal/newyear.js?v=1"></script>
+    <script src="seasonal/newyear.js?v=2"></script>
 
 </head>
 
@@ -420,19 +420,11 @@
             <div class="auth-header"><h2 id="doneTitle"></h2><p id="doneMeta"></p></div>
 
             <div class="prof-warn" id="profileUsernameWarn" hidden role="status">
-                <div class="prof-warn-head">
-                    <div class="prof-warn-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="4"/>
-                            <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/>
-                        </svg>
-                    </div>
-                    <div class="prof-warn-copy">
-                        <div class="prof-warn-title">Нет @username в Telegram</div>
-                        <p class="prof-warn-desc">Без него собеседники не смогут перейти в чат после взаимной волны. Добавьте username в настройках Telegram.</p>
-                    </div>
+                <div class="prof-warn-copy">
+                    <div class="prof-warn-title">Не указан @username</div>
+                    <p class="prof-warn-desc">Нужен, чтобы вам могли написать после мэтча</p>
                 </div>
-                <button type="button" class="prof-warn-btn" id="profileCheckUsernameBtn">Проверить @username</button>
+                <button type="button" class="prof-warn-btn" id="profileCheckUsernameBtn">Проверить</button>
             </div>
 
             <div class="prof-sections" id="profileSections">
@@ -487,25 +479,25 @@
                 <div class="set-section">
                     <div class="set-section-title">Анкета и интересы</div>
                     <div class="set-group">
-                        <button type="button" class="prof-row prof-row-block" id="profRowIntents" data-edit-section="intents">
-                            <span class="prof-row-top">
+                        <button type="button" class="prof-row prof-row-split prof-row-intents" id="profRowIntents" data-edit-section="intents">
+                            <span class="prof-row-main">
                                 <span class="prof-row-label">Цели и интересы</span>
-                                <span class="prof-row-right">
-                                    <span class="prof-row-val" id="profValIntentsCount"></span>
-                                    <span class="prof-chev" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                                </span>
+                                <span class="tags prof-tags" id="doneIntents"></span>
                             </span>
-                            <div class="tags prof-tags" id="doneIntents"></div>
+                            <span class="prof-row-count" id="profValIntentsCount"></span>
+                            <span class="prof-chev prof-row-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                         </button>
-                        <button type="button" class="prof-row prof-row-block" id="profRowBio" data-edit-section="bio">
-                            <span class="prof-row-top">
+                        <button type="button" class="prof-row prof-row-split" id="profRowBio" data-edit-section="bio">
+                            <span class="prof-row-main">
                                 <span class="prof-row-label">О себе</span>
-                                <span class="prof-row-right">
-                                    <span class="prof-row-action" id="profBioAction">Изменить</span>
-                                    <span class="prof-chev" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                                </span>
+                                <span class="done-bio prof-row-bio" id="doneBio"></span>
                             </span>
-                            <p class="done-bio prof-row-bio" id="doneBio"></p>
+                            <span class="prof-row-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9" />
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                </svg>
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -1579,16 +1571,16 @@
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=76"></script>
+    <script src="js/telegram.js?v=77"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
     <script src="js/supabase.js?v=71"></script>
 
-    <script src="js/landing.js?v=77"></script>
+    <script src="js/landing.js?v=79"></script>
 
-    <script src="js/feed.js?v=90"></script>
+    <script src="js/feed.js?v=91"></script>
 
     <script src="js/nav.js?v=90"></script>
 

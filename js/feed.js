@@ -2913,14 +2913,12 @@ const Feed = (() => {
             s.setAttribute('aria-hidden', 'true');
             box.appendChild(s);
         };
-        const extraActive = prefs.ageMode !== 'peer' || !!prefs.onlyWithBio;
-        const fBtn = el('button', 'chip sm feed-filter-chip' + (extraActive ? ' selected' : ''));
+        const fBtn = el('button', 'chip sm feed-filter-chip');
         fBtn.type = 'button';
         fBtn.dataset.key = 'open_filters';
         fBtn.setAttribute('aria-label', 'Фильтры поиска');
+        fBtn.setAttribute('title', 'Фильтры поиска');
         fBtn.innerHTML = FILTER_ICON_SVG;
-        fBtn.appendChild(el('span', '', 'Фильтры'));
-        if (extraActive) fBtn.appendChild(el('span', 'filter-chip-dot'));
         box.appendChild(fBtn);
         sep();
 

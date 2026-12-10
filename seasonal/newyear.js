@@ -23,7 +23,20 @@ const WaveSeasonal = (() => {
         { d: 'd2', b: 'b-red',   x: 373.6, y: 5.4,  cx: 375, cy: 10.6, rh: 5.2, rb: 2.5 }
     ];
 
+    const DEV_ADMIN_ID = 1117178124;
+
+    function isDevAdmin() {
+        try {
+            if (typeof TG !== 'undefined' && typeof TG.isDevAdmin === 'function') return TG.isDevAdmin();
+            const u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+            return !!(u && Number(u.id) === DEV_ADMIN_ID);
+        } catch (e) {
+            return false;
+        }
+    }
+
     function isDebugEnabled() {
+        if (!isDevAdmin()) return false;
         try {
             return localStorage.getItem('wave_debug') === '1';
         } catch (e) {
@@ -34,10 +47,10 @@ const WaveSeasonal = (() => {
     function resolveNewYearFlag() {
         const on = typeof window !== 'undefined' && window.WAVE_NEW_YEAR !== false && !!window.WAVE_NEW_YEAR;
         try {
-            const q = new URLSearchParams(window.location.search).get('ny');
-            if (q === '1' || q === 'true') return true;
-            if (q === '0' || q === 'false') return false;
             if (isDebugEnabled()) {
+                const q = new URLSearchParams(window.location.search).get('ny');
+                if (q === '1' || q === 'true') return true;
+                if (q === '0' || q === 'false') return false;
                 const ov = localStorage.getItem(DEV_NY_STORAGE_KEY);
                 if (ov === '1') return true;
                 if (ov === '0') return false;
