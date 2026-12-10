@@ -236,6 +236,8 @@ const TG_PLANE_SVG = `
 
 const CHEV_RIGHT_SVG = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+const HEART_BTN_SVG = `<svg class="w-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+
 const EMPTY_WAVES_SLOTS_SVG = `
 <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
@@ -3330,8 +3332,10 @@ const Feed = (() => {
         const { card } = personCard(r, { mode: 'likes', onDone });
         if (r.message) card.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
         const btns = el('div', 'w-btns');
-        const ok = el('button', 'w-btn ok', 'Ответить взаимностью');
+        const ok = el('button', 'w-btn ok');
         ok.type = 'button';
+        ok.innerHTML = HEART_BTN_SVG;
+        ok.appendChild(el('span', '', 'Взаимно'));
         const no = el('button', 'w-btn w-btn-subtle', 'Пропустить');
         no.type = 'button';
         ok.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, true, onDone, r); });
@@ -3381,12 +3385,12 @@ const Feed = (() => {
     function activeCard(r) {
         const { card } = personCard(r, { mode: 'active' });
         if (r.message) card.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
-        const btns = el('div', 'w-btns');
+        const btns = el('div', 'w-btns' + (r.tg_username ? '' : ' is-single'));
         if (r.tg_username) {
             const b = el('button', 'w-btn ok');
             b.type = 'button';
             b.innerHTML = TG_PLANE_SVG;
-            b.appendChild(el('span', '', 'Написать в Telegram'));
+            b.appendChild(el('span', '', 'Написать'));
             b.addEventListener('click', (e) => { e.stopPropagation(); TG.tap(); openChat(r.tg_username); });
             btns.appendChild(b);
         } else {
@@ -3450,7 +3454,7 @@ const Feed = (() => {
                 return;
             }
             if (scr) scr.classList.remove('is-empty');
-            body.appendChild(el('p', 'sec-note', `Ответьте взаимностью — начнётся волна и займёт 1 из ${s.max || 3} слотов.`));
+            body.appendChild(el('p', 'sec-note', `Ответ взаимностью откроет волну (1 из ${s.max || 3} слотов)`));
             inc.forEach((r) => body.appendChild(incomingCard(r, () => loadWaves(false, 'likes'))));
             return;
         }
@@ -3504,7 +3508,7 @@ const Feed = (() => {
             meter.appendChild(el('i', 'waves-slot-pip' + (i < s.used ? ' is-used' : '')));
         }
         headTop.appendChild(meter);
-        headStrip.append(headTop, el('p', 'sec-note', 'Тап по карточке откроет анкету · общение сразу в Telegram'));
+        headStrip.append(headTop, el('p', 'sec-note', 'Нажмите на карточку, чтобы открыть анкету'));
         body.appendChild(headStrip);
 
         mat.forEach((r) => body.appendChild(activeCard(r)));
