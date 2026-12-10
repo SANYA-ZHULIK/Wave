@@ -7,7 +7,8 @@ window.WAVE_NEW_YEAR = true;
 
 const WaveSeasonal = (() => {
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const DEV_NY_STORAGE_KEY = 'wave_dev_newyear';
+    const USER_NY_STORAGE_KEY = 'wave_seasonal_newyear';
+    const DEV_ADMIN_ID = 1117178124;
 
     const GARLAND_LAMPS = [
         { d: 'd1', b: 'b-gold',  x: 18.6,  y: 7,    cx: 20,  cy: 12.2, rh: 5.6, rb: 2.7 },
@@ -23,7 +24,9 @@ const WaveSeasonal = (() => {
         { d: 'd2', b: 'b-red',   x: 373.6, y: 5.4,  cx: 375, cy: 10.6, rh: 5.2, rb: 2.5 }
     ];
 
-    const DEV_ADMIN_ID = 1117178124;
+    function isCodeEnabled() {
+        return typeof window !== 'undefined' && window.WAVE_NEW_YEAR === true;
+    }
 
     function isDevAdmin() {
         try {
@@ -45,18 +48,18 @@ const WaveSeasonal = (() => {
     }
 
     function resolveNewYearFlag() {
-        const on = typeof window !== 'undefined' && window.WAVE_NEW_YEAR !== false && !!window.WAVE_NEW_YEAR;
+        if (!isCodeEnabled()) return false;
         try {
             if (isDebugEnabled()) {
                 const q = new URLSearchParams(window.location.search).get('ny');
                 if (q === '1' || q === 'true') return true;
                 if (q === '0' || q === 'false') return false;
-                const ov = localStorage.getItem(DEV_NY_STORAGE_KEY);
-                if (ov === '1') return true;
-                if (ov === '0') return false;
             }
+            const pref = localStorage.getItem(USER_NY_STORAGE_KEY);
+            if (pref === '0') return false;
+            if (pref === '1') return true;
         } catch (e) {}
-        return on;
+        return true;
     }
 
     let newYearActive = resolveNewYearFlag();
@@ -320,47 +323,60 @@ const WaveSeasonal = (() => {
         return true;
     }
 
-    function syncDevRow() {
-        const row = document.getElementById('setNewYearDevRow');
-        const toggle = document.getElementById('setNewYearDevToggle');
-        const note = document.getElementById('setNewYearDevNote');
+    function removeSettingsRow() {
+        const existing = document.getElementById('setSeasonalRow');
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        mountedSettingsRow = false;
+    }
+
+    function syncSettingsRow() {
+        if (!isCodeEnabled()) {
+            removeSettingsRow();
+            return;
+        }
+        const row = document.getElementById('setSeasonalRow');
+        const toggle = document.getElementById('setSeasonalToggle');
+        const note = document.getElementById('setSeasonalNote');
         if (!row) return;
-        const showDev = isDebugEnabled();
-        row.hidden = !showDev;
-        if (showDev && toggle) {
+        if (toggle) {
             toggle.classList.toggle('on', newYearActive);
             toggle.setAttribute('aria-checked', newYearActive ? 'true' : 'false');
-            if (note) {
-                note.textContent = newYearActive
-                    ? 'Включено · флаг в seasonal/newyear.js: WAVE_NEW_YEAR'
-                    : 'Отключено · флаг в seasonal/newyear.js: WAVE_NEW_YEAR';
-            }
+        }
+        if (note) {
+            note.textContent = newYearActive
+                ? 'Новогодний снег и гирлянда включены'
+                : 'Новогодний снег и гирлянда отключены';
         }
     }
 
-    function mountSettingsDevRow() {
-        if (mountedSettingsRow) return true;
-        const btn = document.getElementById('setReplayOnboardBtn');
-        const anchorItem = btn && btn.closest('.set-item');
-        if (!anchorItem || !anchorItem.parentNode) return false;
+    function mountSettingsRow() {
+        if (!isCodeEnabled()) {
+            removeSettingsRow();
+            return true;
+        }
+        if (mountedSettingsRow) {
+            syncSettingsRow();
+            return true;
+        }
+        const themeRow = document.getElementById('setThemeRow');
+        if (!themeRow || !themeRow.parentNode) return false;
         mountedSettingsRow = true;
 
         const row = document.createElement('div');
         row.className = 'set-item set-toggle-row';
-        row.id = 'setNewYearDevRow';
-        row.hidden = !isDebugEnabled();
+        row.id = 'setSeasonalRow';
 
         const textWrap = document.createElement('div');
         textWrap.className = 'set-item-text';
 
         const title = document.createElement('div');
         title.className = 'set-title';
-        title.textContent = 'Новогоднее оформление (dev)';
+        title.textContent = 'Сезонное оформление';
 
         const note = document.createElement('p');
         note.className = 'set-sub';
-        note.id = 'setNewYearDevNote';
-        note.textContent = 'Локальный предпросмотр для разработчика';
+        note.id = 'setSeasonalNote';
+        note.textContent = 'Новогодний снег и гирлянда включены';
 
         textWrap.appendChild(title);
         textWrap.appendChild(note);
@@ -368,10 +384,10 @@ const WaveSeasonal = (() => {
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'w-toggle';
-        toggle.id = 'setNewYearDevToggle';
+        toggle.id = 'setSeasonalToggle';
         toggle.setAttribute('role', 'switch');
         toggle.setAttribute('aria-checked', 'false');
-        toggle.setAttribute('aria-label', 'Новогоднее оформление');
+        toggle.setAttribute('aria-label', 'Сезонное оформление');
 
         const thumb = document.createElement('span');
         thumb.className = 'w-toggle-thumb';
@@ -379,20 +395,19 @@ const WaveSeasonal = (() => {
 
         row.appendChild(textWrap);
         row.appendChild(toggle);
-        anchorItem.parentNode.insertBefore(row, anchorItem.nextSibling);
+        themeRow.parentNode.insertBefore(row, themeRow.nextSibling);
 
         row.addEventListener('click', () => {
-            if (!isDebugEnabled()) return;
+            if (!isCodeEnabled()) return;
             if (typeof TG !== 'undefined' && TG.pick) TG.pick();
-            setNewYearDev(!newYearActive);
-            syncDevRow();
+            setSeasonalEnabled(!newYearActive);
         });
-        syncDevRow();
+        syncSettingsRow();
         return true;
     }
 
     function applyNewYear(on) {
-        newYearActive = !!on;
+        newYearActive = isCodeEnabled() && !!on;
         const root = document.documentElement;
         if (newYearActive) {
             root.setAttribute('data-season', 'newyear');
@@ -403,14 +418,15 @@ const WaveSeasonal = (() => {
             root.removeAttribute('data-season');
             Snowfall.stop();
         }
-        syncDevRow();
+        syncSettingsRow();
         return newYearActive;
     }
 
-    function setNewYearDev(on) {
+    function setSeasonalEnabled(on) {
+        if (!isCodeEnabled()) return applyNewYear(false);
         try {
-            if (on === null || on === undefined) localStorage.removeItem(DEV_NY_STORAGE_KEY);
-            else localStorage.setItem(DEV_NY_STORAGE_KEY, on ? '1' : '0');
+            if (on === null || on === undefined) localStorage.removeItem(USER_NY_STORAGE_KEY);
+            else localStorage.setItem(USER_NY_STORAGE_KEY, on ? '1' : '0');
         } catch (e) {}
         return applyNewYear(on === null || on === undefined ? resolveNewYearFlag() : !!on);
     }
@@ -420,11 +436,13 @@ const WaveSeasonal = (() => {
     }
 
     function tryMountAll() {
-        mountOverlay();
-        mountSplashHat();
-        mountSettingsDevRow();
+        if (newYearActive) {
+            mountOverlay();
+            mountSplashHat();
+        }
+        mountSettingsRow();
         if (newYearActive) Snowfall.start();
-        return mountedOverlay && mountedHat && mountedSettingsRow;
+        return (!newYearActive || (mountedOverlay && mountedHat)) && mountedSettingsRow;
     }
 
     // Ставим data-season сразу в <head> до первого рендера
@@ -449,17 +467,15 @@ const WaveSeasonal = (() => {
         tryMountAll();
     }
 
-    document.addEventListener('wave:debug-change', (e) => {
-        const debug = !!(e && e.detail && e.detail.debug);
-        if (!debug) {
-            try { localStorage.removeItem(DEV_NY_STORAGE_KEY); } catch (err) {}
-        }
+    document.addEventListener('wave:debug-change', () => {
         syncNewYear();
     });
 
     return {
         isNewYear: () => newYearActive,
-        setNewYearDev,
+        isEnabled: isCodeEnabled,
+        setSeasonalEnabled,
+        syncSettingsRow,
         syncNewYear
     };
 })();

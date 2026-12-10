@@ -402,6 +402,9 @@ const Nav = (() => {
         }
 
         syncThemeUI();
+        if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.syncSettingsRow === 'function') {
+            WaveSeasonal.syncSettingsRow();
+        }
 
         const hapticToggle = $('setHapticToggle');
         if (hapticToggle) {
