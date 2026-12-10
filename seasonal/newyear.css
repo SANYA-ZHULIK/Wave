@@ -31,7 +31,7 @@
 /* Праздничная гирлянда вдоль верхнего края */
 .ny-garland {
     position: fixed;
-    top: var(--safe-top);
+    top: calc(var(--safe-top) - 7px);
     left: 0;
     right: 0;
     height: 28px;

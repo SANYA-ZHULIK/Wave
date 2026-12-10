@@ -236,8 +236,6 @@ const TG_PLANE_SVG = `
 
 const CHEV_RIGHT_SVG = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const HEART_BTN_SVG = `<svg class="w-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
-
 const EMPTY_WAVES_SLOTS_SVG = `
 <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
@@ -3233,8 +3231,9 @@ const Feed = (() => {
 
         if (actionsBar) {
             actionsBar.innerHTML = '';
+            actionsBar.classList.toggle('is-single', mode !== 'likes' && !r.tg_username);
             if (mode === 'likes') {
-                const ok = el('button', 'w-btn ok', 'Ответить взаимностью');
+                const ok = el('button', 'w-btn ok', 'Взаимно');
                 ok.type = 'button';
                 ok.addEventListener('click', () => {
                     closePersonCard();
@@ -3252,11 +3251,11 @@ const Feed = (() => {
                     const writeBtn = el('button', 'w-btn ok');
                     writeBtn.type = 'button';
                     writeBtn.innerHTML = TG_PLANE_SVG;
-                    writeBtn.appendChild(el('span', '', 'Написать в Telegram'));
+                    writeBtn.appendChild(el('span', '', 'Написать'));
                     writeBtn.addEventListener('click', () => { TG.tap(); openChat(r.tg_username); });
                     actionsBar.appendChild(writeBtn);
                 }
-                const endBtn = el('button', 'w-btn w-btn-end', 'Завершить волну');
+                const endBtn = el('button', 'w-btn w-btn-end', r.tg_username ? 'Завершить' : 'Завершить волну');
                 endBtn.type = 'button';
                 endBtn.addEventListener('click', async () => {
                     await endWave(r, () => closePersonCard());
@@ -3332,10 +3331,8 @@ const Feed = (() => {
         const { card } = personCard(r, { mode: 'likes', onDone });
         if (r.message) card.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
         const btns = el('div', 'w-btns');
-        const ok = el('button', 'w-btn ok');
+        const ok = el('button', 'w-btn ok', 'Взаимно');
         ok.type = 'button';
-        ok.innerHTML = HEART_BTN_SVG;
-        ok.appendChild(el('span', '', 'Взаимно'));
         const no = el('button', 'w-btn w-btn-subtle', 'Пропустить');
         no.type = 'button';
         ok.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, true, onDone, r); });
