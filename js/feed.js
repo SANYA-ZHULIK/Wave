@@ -234,6 +234,8 @@ const TG_PLANE_SVG = `
     <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z" />
 </svg>`;
 
+const CHEV_RIGHT_SVG = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
 const EMPTY_WAVES_SLOTS_SVG = `
 <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
@@ -3268,13 +3270,13 @@ const Feed = (() => {
 
     function personCard(r, opts = {}) {
         const card = el('article', 'card is-clickable');
-        card.appendChild(avatar(r, 'card-ava', true));
-        const body = el('div', 'card-body');
+        const top = el('div', 'card-top');
+        top.appendChild(avatar(r, 'card-ava', true));
+
+        const info = el('div', 'card-info');
+        const head = el('div', 'card-head');
         const title = el('div', 'card-title');
-        title.append(el('b', '', `${r.name}, ${r.age}`));
-        if (r.city) title.appendChild(el('span', 'card-city', r.city));
-        const rel = formatWaveRelTime(r.matched_at || r.created_at || r.liked_at || r.wave_created_at);
-        if (rel) title.appendChild(el('span', 'card-time', rel));
+        title.append(el('b', 'card-name', `${r.name}, ${r.age}`));
 
         const more = el('button', 'card-more-btn');
         more.type = 'button';
@@ -3284,8 +3286,17 @@ const Feed = (() => {
             e.stopPropagation();
             openPersonMenu(r, true);
         });
-        title.appendChild(more);
-        body.appendChild(title);
+        head.append(title, more);
+        info.appendChild(head);
+
+        const rel = formatWaveRelTime(r.matched_at || r.created_at || r.liked_at || r.wave_created_at);
+        if (r.city || rel) {
+            const meta = el('div', 'card-meta');
+            if (r.city) meta.appendChild(el('span', 'card-city', r.city));
+            if (r.city && rel) meta.appendChild(el('span', 'card-meta-dot', '·'));
+            if (rel) meta.appendChild(el('span', 'card-time', rel));
+            info.appendChild(meta);
+        }
 
         if (Array.isArray(r.intents) && r.intents.length) {
             const mine = Array.isArray(profile.intents) ? profile.intents : [];
@@ -3301,21 +3312,23 @@ const Feed = (() => {
             if (r.intents.length > 3) {
                 tagsWrap.appendChild(el('span', 'card-tags-more', `+${r.intents.length - 3}`));
             }
-            body.appendChild(tagsWrap);
+            info.appendChild(tagsWrap);
         }
+
+        top.appendChild(info);
+        card.appendChild(top);
 
         card.addEventListener('click', (e) => {
             if (e.target.closest('button, a, .card-ava.is-zoomable')) return;
             openPersonCard(r, opts);
         });
 
-        card.appendChild(body);
-        return { card, body };
+        return { card, body: info };
     }
 
     function incomingCard(r, onDone) {
-        const { card, body } = personCard(r, { mode: 'likes', onDone });
-        if (r.message) body.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
+        const { card } = personCard(r, { mode: 'likes', onDone });
+        if (r.message) card.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
         const btns = el('div', 'w-btns');
         const ok = el('button', 'w-btn ok', 'Ответить взаимностью');
         ok.type = 'button';
@@ -3323,7 +3336,7 @@ const Feed = (() => {
         no.type = 'button';
         ok.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, true, onDone, r); });
         no.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, false, onDone, r); });
-        btns.append(ok, no); body.appendChild(btns);
+        btns.append(ok, no); card.appendChild(btns);
         return card;
     }
 
@@ -3366,8 +3379,8 @@ const Feed = (() => {
     }
 
     function activeCard(r) {
-        const { card, body } = personCard(r, { mode: 'active' });
-        if (r.message) body.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
+        const { card } = personCard(r, { mode: 'active' });
+        if (r.message) card.appendChild(el('p', 'w-msg', '«' + r.message + '»'));
         const btns = el('div', 'w-btns');
         if (r.tg_username) {
             const b = el('button', 'w-btn ok');
@@ -3377,12 +3390,12 @@ const Feed = (() => {
             b.addEventListener('click', (e) => { e.stopPropagation(); TG.tap(); openChat(r.tg_username); });
             btns.appendChild(b);
         } else {
-            body.appendChild(el('p', 'sec-note', 'У человека нет @username в Telegram'));
+            card.appendChild(el('p', 'sec-note', 'У человека нет @username в Telegram'));
         }
         const end = el('button', 'w-btn w-btn-end', r.tg_username ? 'Завершить' : 'Завершить волну');
         end.type = 'button';
         end.addEventListener('click', (e) => { e.stopPropagation(); endWave(r); });
-        btns.appendChild(end); body.appendChild(btns);
+        btns.appendChild(end); card.appendChild(btns);
         return card;
     }
 
@@ -3447,12 +3460,14 @@ const Feed = (() => {
             if (inc.length > 0) {
                 const incCallout = el('button', 'waves-inc-callout');
                 incCallout.type = 'button';
-                const copy = el('span', 'waves-inc-copy');
-                copy.append(
-                    el('span', 'waves-inc-title', `Вас лайкнули · ${inc.length}`),
-                    el('span', 'waves-inc-sub', 'Откройте, чтобы ответить взаимностью и начать волну')
+                const titleRow = el('span', 'waves-inc-title-row');
+                titleRow.append(
+                    el('span', 'waves-inc-dot'),
+                    el('span', 'waves-inc-title', `Вас лайкнули · ${inc.length}`)
                 );
-                incCallout.append(copy, el('span', 'waves-inc-go', 'Смотреть'));
+                const arrow = el('span', 'waves-inc-arrow');
+                arrow.innerHTML = CHEV_RIGHT_SVG;
+                incCallout.append(titleRow, arrow);
                 incCallout.addEventListener('click', () => {
                     TG.tap();
                     st.wavesTab = 'likes';
