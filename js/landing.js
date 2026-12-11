@@ -164,10 +164,14 @@ function applyBack() {
 
 function syncAuthVisibility() {
     const startBtn = $('startButton');
+    const loginBtn = $('landingLoginBtn');
     const footnote = $('landingFootnote');
     const browserLoggedOut = isBrowserMode() && !dbOn();
     if (startBtn) {
         startBtn.textContent = browserLoggedOut ? 'Войти через Telegram' : 'Создать анкету';
+    }
+    if (loginBtn) {
+        loginBtn.textContent = browserLoggedOut ? 'Войти' : 'Начать';
     }
     if (footnote) {
         footnote.textContent = isBrowserMode() ? 'Работает в Telegram и браузере · 18+' : 'Бесплатно в Telegram · 18+';
@@ -186,7 +190,9 @@ function show(n) {
     }
 
     step = n;
-    document.body.classList.toggle('in-app', n >= DONE);
+    const authedApp = n >= DONE && isComplete();
+    document.body.classList.toggle('in-app', authedApp);
+    document.body.classList.toggle('guest-info', !authedApp && (n === ABOUT || n === RULES));
     if (n === 0) {
         document.body.classList.remove('has-screen');
         STEPS.slice(1).forEach((id) => {
@@ -1693,14 +1699,16 @@ function init() {
     if (u && u.first_name) $('nameInput').value = u.first_name.slice(0, 20);
 
     // Кнопки подключаем первыми — работают, даже если что-то дальше не загрузится
-    $('startButton').addEventListener('click', () => {
+    const onStartClick = () => {
         TG.tap();
         if (isBrowserMode() && !dbOn()) {
             openBrowserAuth();
             return;
         }
         show(1);
-    });
+    };
+    $('startButton').addEventListener('click', onStartClick);
+    if ($('landingLoginBtn')) $('landingLoginBtn').addEventListener('click', onStartClick);
     $('nameNext').addEventListener('click', submitName);
     $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitName(); });
     $('ageNext').addEventListener('click', () => { TG.tap(); show(3); });

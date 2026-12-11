@@ -548,15 +548,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     padding: 2px 16px calc(12px + var(--safe-bottom));
     flex-shrink: 0;
 }
-.feed-act-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-.feed-act-key {
-    display: none;
-}
 .feed-act-btn {
     border-radius: 50%;
     display: inline-flex;
@@ -577,10 +568,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
 }
 .feed-act-pass svg { width: 25px; height: 25px; }
-.feed-act-pass:not(:disabled):active,
-.feed-act-pass.is-key-press {
+.feed-act-pass:not(:disabled):active {
     transform: scale(0.9);
-    background: rgba(255, 107, 107, 0.26);
+    background: rgba(255, 107, 107, 0.24);
     border-color: #FF8585;
 }
 .feed-act-undo {
@@ -597,10 +587,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     pointer-events: none;
     box-shadow: none;
 }
-.feed-act-undo:not(:disabled):active,
-.feed-act-undo.is-key-press {
+.feed-act-undo:not(:disabled):active {
     transform: scale(0.9);
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.14);
 }
 .feed-act-wave {
     width: 56px;
@@ -611,8 +600,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), 0 0 18px rgba(var(--accent-rgb), 0.18);
 }
 .feed-act-wave svg { width: 25px; height: 25px; }
-.feed-act-wave:not(:disabled):active,
-.feed-act-wave.is-key-press {
+.feed-act-wave:not(:disabled):active {
     transform: scale(0.9);
     background: var(--accent);
     color: var(--on-accent);
@@ -7330,6 +7318,16 @@ html.is-miniapp .web-sub-back {
         font-size: 32px;
     }
 
+    body.guest-info .menu-btn {
+        display: none !important;
+    }
+
+    body.guest-info .feed-screen .feed-head {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 22px 20px 8px;
+    }
+
     #screen-feed .feed-chips-bar {
         max-width: 540px;
     }
@@ -7340,7 +7338,7 @@ html.is-miniapp .web-sub-back {
 
     #screen-feed .deck {
         max-width: 420px;
-        max-height: min(556px, calc(100dvh - 256px));
+        max-height: min(592px, calc(100dvh - 224px));
         width: 100%;
         margin-top: auto;
         margin-bottom: auto;
@@ -7354,8 +7352,8 @@ html.is-miniapp .web-sub-back {
         max-width: 420px;
         width: 100%;
         margin: 0 auto;
-        gap: 28px;
-        padding: 8px 16px 14px;
+        gap: 20px;
+        padding: 8px 16px 16px;
     }
 
     .match-stage {
@@ -7491,148 +7489,6 @@ html.is-miniapp .web-sub-back {
 
     .set-age-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 960px) and (hover: hover) {
-    .feed-actions {
-        align-items: flex-end;
-    }
-
-    .feed-act-col {
-        min-width: 96px;
-        gap: 9px;
-    }
-
-    .feed-act-col.is-undo {
-        min-width: 80px;
-        gap: 15px;
-    }
-
-    .feed-act-key {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        font-size: 11.5px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        color: rgba(255, 255, 255, 0.56);
-        user-select: none;
-        transition: color 0.16s ease, opacity 0.18s ease;
-    }
-
-    .feed-act-btn:disabled + .feed-act-key {
-        opacity: 0.3;
-    }
-
-    .feed-act-key .keycap {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 26px;
-        height: 23px;
-        padding: 0 6px;
-        border-radius: 7px;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
-        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-        font-family: inherit;
-        font-size: 11px;
-        font-weight: 700;
-        color: rgba(255, 255, 255, 0.88);
-        transition: transform 0.13s ease, box-shadow 0.13s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
-    }
-
-    .feed-act-key .keycap svg {
-        width: 13px;
-        height: 13px;
-        display: block;
-    }
-
-    .feed-act-col.is-pass .keycap {
-        border-color: rgba(255, 107, 107, 0.34);
-        color: #FF8E8E;
-    }
-
-    .feed-act-col.is-wave .keycap {
-        border-color: rgba(var(--accent-rgb), 0.42);
-        color: var(--accent-glow);
-    }
-
-    .feed-act-col.is-pass:has(.feed-act-btn:not(:disabled):hover) .feed-act-key,
-    .feed-act-key.is-key-press {
-        color: rgba(255, 255, 255, 0.92);
-    }
-
-    .feed-act-col.is-wave:has(.feed-act-btn:not(:disabled):hover) .feed-act-key {
-        color: var(--accent-glow);
-    }
-
-    .feed-act-col.is-undo:has(.feed-act-btn:not(:disabled):hover) .feed-act-key {
-        color: rgba(255, 255, 255, 0.88);
-    }
-
-    .feed-act-col.is-pass:has(.feed-act-btn:not(:disabled):hover) .keycap,
-    #feedKeyPass.is-key-press .keycap {
-        border-color: rgba(255, 107, 107, 0.72);
-        background: rgba(255, 107, 107, 0.22);
-        color: #FFB4B4;
-    }
-
-    .feed-act-col.is-wave:has(.feed-act-btn:not(:disabled):hover) .keycap,
-    #feedKeyWave.is-key-press .keycap {
-        border-color: rgba(var(--accent-rgb), 0.78);
-        background: rgba(var(--accent-rgb), 0.24);
-        color: var(--accent-glow);
-    }
-
-    .feed-act-col.is-undo:has(.feed-act-btn:not(:disabled):hover) .keycap,
-    #feedKeyUndo.is-key-press .keycap {
-        border-color: rgba(255, 255, 255, 0.38);
-        background: rgba(255, 255, 255, 0.14);
-        color: #ffffff;
-    }
-
-    .feed-act-key.is-key-press .keycap {
-        transform: translateY(2px);
-        box-shadow: 0 0 0 rgba(0, 0, 0, 0.3);
-    }
-
-    [data-theme="light"] .feed-act-key {
-        color: var(--l-muted);
-    }
-
-    [data-theme="light"] .feed-act-key .keycap {
-        border-color: rgba(var(--l-ink-rgb), 0.16);
-        background: linear-gradient(180deg, #ffffff 0%, var(--l-surface) 100%);
-        box-shadow: 0 2px 0 rgba(var(--l-ink-rgb), 0.14), inset 0 1px 0 #ffffff;
-        color: var(--l-ink-2);
-    }
-
-    [data-theme="light"] .feed-act-col.is-pass .keycap {
-        border-color: rgba(220, 38, 38, 0.3);
-        color: #DC2626;
-    }
-
-    [data-theme="light"] .feed-act-col.is-wave .keycap {
-        border-color: rgba(var(--l-accent-rgb), 0.38);
-        color: var(--l-accent-deep);
-    }
-
-    [data-theme="light"] .feed-act-col.is-pass:has(.feed-act-btn:not(:disabled):hover) .feed-act-key,
-    [data-theme="light"] #feedKeyPass.is-key-press {
-        color: #DC2626;
-    }
-
-    [data-theme="light"] .feed-act-col.is-wave:has(.feed-act-btn:not(:disabled):hover) .feed-act-key,
-    [data-theme="light"] #feedKeyWave.is-key-press {
-        color: var(--l-accent-deep);
-    }
-
-    [data-theme="light"] .feed-act-col.is-undo:has(.feed-act-btn:not(:disabled):hover) .feed-act-key,
-    [data-theme="light"] #feedKeyUndo.is-key-press {
-        color: var(--l-ink);
     }
 }
 

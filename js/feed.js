@@ -3167,19 +3167,6 @@ const Feed = (() => {
         }
     }
 
-    const keyPressTimers = {};
-    function flashFeedKey(btnId, keyId) {
-        [btnId, keyId].forEach((id) => {
-            const node = $(id);
-            if (!node) return;
-            node.classList.remove('is-key-press');
-            void node.offsetWidth;
-            node.classList.add('is-key-press');
-            clearTimeout(keyPressTimers[id]);
-            keyPressTimers[id] = setTimeout(() => node.classList.remove('is-key-press'), 190);
-        });
-    }
-
     function buildChips() {
         const box = $('feedChips');
         const prevScroll = box.scrollLeft;
@@ -4138,17 +4125,14 @@ const Feed = (() => {
                 if (e.key === 'ArrowLeft') {
                     if (!st.cur || st.busy) return;
                     e.preventDefault();
-                    flashFeedKey('feedActPass', 'feedKeyPass');
                     pass();
                 } else if (e.key === 'ArrowRight') {
                     if (!st.cur || st.busy) return;
                     e.preventDefault();
-                    flashFeedKey('feedActWave', 'feedKeyWave');
                     wave(null);
                 } else if (e.code === 'KeyZ' || (e.key === 'Backspace' && !activeEl?.closest('button'))) {
                     if (!lastPassed || st.busy || st.loading) return;
                     e.preventDefault();
-                    flashFeedKey('feedActUndo', 'feedKeyUndo');
                     undoLastPass();
                 } else if (e.code === 'KeyF') {
                     e.preventDefault();

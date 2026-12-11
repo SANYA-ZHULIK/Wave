@@ -159,6 +159,7 @@ const Nav = (() => {
     const isDesktopDocked = () => window.innerWidth >= 960 && document.body.classList.contains('in-app');
 
     function openDrawer() {
+        if (!isComplete()) return;
         if (isDesktopDocked()) {
             markActive(); renderDrawer();
             return;
@@ -200,7 +201,7 @@ const Nav = (() => {
             return !!document.querySelector('.sheet:not([hidden]), .photo-viewer:not([hidden]), .match-overlay:not([hidden])');
         }
         function canEdgeOpen() {
-            return (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS) && !hasBlockingModal();
+            return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS) && !hasBlockingModal();
         }
 
         function onDown(e) {

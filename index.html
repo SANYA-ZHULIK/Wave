@@ -101,17 +101,17 @@
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=76"
+        href="css/landing.css?v=77"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=71"
+        href="css/network.css?v=72"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=105"
+        href="css/auth.css?v=106"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -201,24 +201,36 @@
     ================================== -->
 
     <header class="logo-area">
+        <div class="logo-area-inner">
+            <div class="logo-brand">
+                <svg class="logo-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
+                    <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
+                    <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
+                </svg>
+                <h1>WAVE</h1>
+            </div>
 
-        <div class="logo-brand">
-            <svg class="logo-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
-                <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-            </svg>
-            <h1>WAVE</h1>
+            <nav class="landing-nav" aria-label="Разделы Wave">
+                <button type="button" class="landing-nav-link" data-go="rules">Правила пользования</button>
+                <span class="landing-nav-dot" aria-hidden="true">·</span>
+                <button type="button" class="landing-nav-link" data-go="about">О нас</button>
+                <span class="landing-nav-dot" aria-hidden="true">·</span>
+                <button type="button" class="landing-nav-link" data-go="invite">Пригласить друзей</button>
+            </nav>
+
+            <div class="landing-head-actions">
+                <button type="button" class="landing-theme-btn" id="landingThemeBtn" aria-label="Цветовая тема" title="Цветовая тема">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                        <circle cx="17.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+                        <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+                        <circle cx="6.5" cy="12.5" r="1" fill="currentColor" stroke="none" />
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                    </svg>
+                </button>
+                <button type="button" class="landing-login-btn" id="landingLoginBtn">Войти</button>
+            </div>
         </div>
-        <button type="button" class="landing-theme-btn" id="landingThemeBtn" aria-label="Цветовая тема" title="Цветовая тема">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                <circle cx="17.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
-                <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
-                <circle cx="6.5" cy="12.5" r="1" fill="currentColor" stroke="none" />
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-            </svg>
-        </button>
-
     </header>
 
 
@@ -247,39 +259,127 @@
                     <path d="M-8 196 C 72 150, 148 222, 224 166 C 284 122, 326 138, 368 172" stroke="url(#landWaveB)" stroke-width="1.5" stroke-linecap="round" />
                 </svg>
 
-                <div class="landing-deck" id="landingDeck" role="button" tabindex="0" aria-label="Переключить пример анкеты">
-                    <article class="landing-card is-back" data-card="1">
-                        <img src="images/landing-artem.jpg" alt="Артём, 24 — Петербург" referrerpolicy="no-referrer" draggable="false">
-                        <div class="landing-card-scrim">
-                            <div class="landing-card-head">
-                                <span class="landing-card-name">Артём, 24</span>
-                                <span class="landing-card-sep" aria-hidden="true">·</span>
-                                <span class="landing-card-city">Петербург</span>
-                            </div>
-                            <div class="landing-card-tags">Ночные покатушки · Музыка</div>
-                        </div>
-                    </article>
-
-                    <article class="landing-card is-front" data-card="0">
-                        <img src="images/landing-alina.jpg" alt="Алина, 22 — Москва" referrerpolicy="no-referrer" draggable="false">
-                        <div class="landing-card-scrim">
-                            <div class="landing-card-head">
-                                <span class="landing-card-name">Алина, 22</span>
-                                <span class="landing-card-sep" aria-hidden="true">·</span>
-                                <span class="landing-card-city">Москва</span>
-                            </div>
-                            <div class="landing-card-tags">Путешествия · Вечерний кофе</div>
-                        </div>
-                    </article>
+                <!-- Фоновые боковые карточки (только ПК) -->
+                <div class="landing-flank-card is-left" aria-hidden="true">
+                    <img src="images/landing-artem.jpg" alt="" referrerpolicy="no-referrer" draggable="false">
+                </div>
+                <div class="landing-flank-card is-right" aria-hidden="true">
+                    <img src="images/network/user-04.jpg" alt="" referrerpolicy="no-referrer" draggable="false">
                 </div>
 
-                <div class="landing-slot-note" aria-hidden="true">
-                    <span class="landing-slot-bars">
-                        <i class="is-on"></i>
-                        <i></i>
-                        <i></i>
+                <!-- Плавающие иконки (только ПК) -->
+                <div class="landing-float-icon is-heart" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 19.2s-6.2-3.9-6.2-8.4a3.5 3.5 0 0 1 6.2-2.2 3.5 3.5 0 0 1 6.2 2.2c0 4.5-6.2 8.4-6.2 8.4Z" fill="currentColor" fill-opacity="0.22" />
+                        <path d="M3.2 9.4a7 7 0 0 0 0 5.2" opacity="0.65" />
+                        <path d="M20.8 9.4a7 7 0 0 1 0 5.2" opacity="0.65" />
+                    </svg>
+                </div>
+                <div class="landing-float-icon is-chat" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                        <circle cx="9.5" cy="12" r="0.9" fill="currentColor" stroke="none" />
+                        <circle cx="12.5" cy="12" r="0.9" fill="currentColor" stroke="none" />
+                        <circle cx="15.5" cy="12" r="0.9" fill="currentColor" stroke="none" />
+                    </svg>
+                </div>
+
+                <!-- Оболочка смартфона (на мобильных display: contents) -->
+                <div class="landing-phone">
+                    <div class="landing-phone-screen">
+                        <div class="landing-phone-status" aria-hidden="true">
+                            <span class="landing-phone-time">9:41</span>
+                            <span class="landing-phone-island"></span>
+                            <span class="landing-phone-sys">
+                                <svg viewBox="0 0 38 12" fill="none">
+                                    <rect x="0" y="7" width="2.4" height="5" rx="0.9" fill="currentColor" opacity="0.7" />
+                                    <rect x="4" y="5" width="2.4" height="7" rx="0.9" fill="currentColor" opacity="0.82" />
+                                    <rect x="8" y="2.5" width="2.4" height="9.5" rx="0.9" fill="currentColor" opacity="0.92" />
+                                    <rect x="12" y="0.5" width="2.4" height="11.5" rx="0.9" fill="currentColor" />
+                                    <rect x="19" y="2" width="16" height="8.5" rx="2.4" stroke="currentColor" stroke-width="1.2" opacity="0.75" />
+                                    <rect x="20.8" y="3.8" width="11.2" height="4.9" rx="1.2" fill="currentColor" />
+                                    <rect x="36" y="4.5" width="1.6" height="3.5" rx="0.7" fill="currentColor" opacity="0.7" />
+                                </svg>
+                            </span>
+                        </div>
+
+                        <div class="landing-phone-appbar" aria-hidden="true">
+                            <span class="landing-phone-appbar-spacer"></span>
+                            <span class="landing-phone-brand">
+                                <svg viewBox="0 0 24 14" fill="none">
+                                    <path d="M2 5.5C5 2.5 8 8.5 11.5 5.5C15 2.5 18 8.5 22 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                                    <path d="M2 10C5 7 8 13 11.5 10C15 7 18 13 22 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity="0.65" />
+                                </svg>
+                                <span>WAVE</span>
+                            </span>
+                            <span class="landing-phone-gear">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="3" />
+                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                                </svg>
+                            </span>
+                        </div>
+
+                        <div class="landing-deck" id="landingDeck" role="button" tabindex="0" aria-label="Переключить пример анкеты">
+                            <article class="landing-card is-back" data-card="1">
+                                <img src="images/landing-artem.jpg" alt="Артём, 24 — Петербург" referrerpolicy="no-referrer" draggable="false">
+                                <div class="landing-card-scrim">
+                                    <div class="landing-card-head">
+                                        <span class="landing-card-name">Артём, 24</span>
+                                        <span class="landing-card-sep" aria-hidden="true">·</span>
+                                        <span class="landing-card-city">Петербург</span>
+                                    </div>
+                                    <div class="landing-card-tags">
+                                        <span class="landing-card-tag">Ночные покатушки</span>
+                                        <span class="landing-card-tag">Музыка</span>
+                                        <span class="landing-card-tag">Спорт</span>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <article class="landing-card is-front" data-card="0">
+                                <img src="images/landing-alina.jpg" alt="Алина, 22 — Москва" referrerpolicy="no-referrer" draggable="false">
+                                <div class="landing-card-scrim">
+                                    <div class="landing-card-head">
+                                        <span class="landing-card-name">Алина, 22</span>
+                                        <span class="landing-card-sep" aria-hidden="true">·</span>
+                                        <span class="landing-card-city">Москва</span>
+                                    </div>
+                                    <div class="landing-card-tags">
+                                        <span class="landing-card-tag">Путешествия</span>
+                                        <span class="landing-card-tag">Вечерний кофе</span>
+                                        <span class="landing-card-tag">Музыка</span>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div class="landing-slot-note" aria-hidden="true">
+                            <span class="landing-slot-bars">
+                                <i class="is-on"></i>
+                                <i></i>
+                                <i></i>
+                            </span>
+                            <span class="landing-slot-text">Волна 1 из 3 · только живые диалоги</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Плавающие стеклянные карточки (только ПК) -->
+                <div class="landing-float-card is-wave" aria-hidden="true">
+                    <svg class="landing-float-wave-svg" viewBox="0 0 110 34" fill="none">
+                        <path d="M3 18 C 12 18, 16 8, 24 18 C 32 28, 38 6, 48 18 C 58 30, 64 5, 74 18 C 84 31, 90 12, 98 18 C 102 21, 105 18, 107 18" stroke="url(#landWaveA)" stroke-width="2.6" stroke-linecap="round" />
+                    </svg>
+                    <span class="landing-float-title">Взаимная волна!</span>
+                </div>
+
+                <div class="landing-float-card is-tg" aria-hidden="true">
+                    <span class="landing-float-tg-ico">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M21.2 4.6 3.5 11.4c-1.2.5-1.2 1.2-.2 1.5l4.5 1.4 10.5-6.6c.5-.3.9-.1.6.2l-8.5 7.7-.3 4.6c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.8-1Z" />
+                        </svg>
                     </span>
-                    <span class="landing-slot-text">Волна 1 из 3 · только живые диалоги</span>
+                    <span class="landing-float-title">Новый диалог в Telegram</span>
                 </div>
             </div>
 
@@ -295,15 +395,24 @@
             <p class="landing-footnote" id="landingFootnote">Бесплатно в Telegram · 18+</p>
             <div class="landing-pillars" aria-label="Особенности Wave">
                 <div class="landing-pillar">
-                    <span class="landing-pillar-val">3 слота</span>
+                    <span class="landing-pillar-head">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 10c2-3 4 3 6 0s4 3 6 0 2 1 2 0"/></svg>
+                        <span class="landing-pillar-val">3 слота</span>
+                    </span>
                     <span class="landing-pillar-lbl">Фокус на живых диалогах</span>
                 </div>
                 <div class="landing-pillar">
-                    <span class="landing-pillar-val">Общие интересы</span>
+                    <span class="landing-pillar-head">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5s-5.8-3.6-5.8-7.8A3.3 3.3 0 0 1 10 6.6a3.3 3.3 0 0 1 5.8 2.1c0 4.2-5.8 7.8-5.8 7.8Z"/></svg>
+                        <span class="landing-pillar-val">Общие интересы</span>
+                    </span>
                     <span class="landing-pillar-lbl">Темы для первого сообщения</span>
                 </div>
                 <div class="landing-pillar">
-                    <span class="landing-pillar-val">Единый аккаунт</span>
+                    <span class="landing-pillar-head">
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="M7.5 17h5"/></svg>
+                        <span class="landing-pillar-val">Единый аккаунт</span>
+                    </span>
                     <span class="landing-pillar-lbl">Telegram и веб-версия</span>
                 </div>
             </div>
@@ -563,33 +672,15 @@
         </div>
         <div class="deck" id="deck"></div>
         <div class="feed-actions" id="feedActions" hidden>
-            <div class="feed-act-col is-pass">
-                <button type="button" class="feed-act-btn feed-act-pass" id="feedActPass" aria-label="Пропустить анкету" title="Пропустить (←)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
-                <span class="feed-act-key" id="feedKeyPass" aria-hidden="true">
-                    <kbd class="keycap"><svg viewBox="0 0 16 16" fill="none"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></kbd>
-                    <span>Пропустить</span>
-                </span>
-            </div>
-            <div class="feed-act-col is-undo">
-                <button type="button" class="feed-act-btn feed-act-undo" id="feedActUndo" aria-label="Вернуть предыдущую анкету" title="Вернуть (Z)" disabled>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-                </button>
-                <span class="feed-act-key" id="feedKeyUndo" aria-hidden="true">
-                    <kbd class="keycap">Z</kbd>
-                    <span>Вернуть</span>
-                </span>
-            </div>
-            <div class="feed-act-col is-wave">
-                <button type="button" class="feed-act-btn feed-act-wave" id="feedActWave" aria-label="Отправить лайк" title="Волна (→)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                </button>
-                <span class="feed-act-key" id="feedKeyWave" aria-hidden="true">
-                    <kbd class="keycap"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8H12.5M9 4.5L12.5 8L9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></kbd>
-                    <span>Волна</span>
-                </span>
-            </div>
+            <button type="button" class="feed-act-btn feed-act-pass" id="feedActPass" aria-label="Пропустить анкету" title="Пропустить">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <button type="button" class="feed-act-btn feed-act-undo" id="feedActUndo" aria-label="Вернуть предыдущую анкету" title="Вернуть" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            </button>
+            <button type="button" class="feed-act-btn feed-act-wave" id="feedActWave" aria-label="Отправить лайк" title="Волна">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
         </div>
         <div class="sheet" id="waveSheet" hidden>
             <div class="sheet-box">
@@ -1736,11 +1827,11 @@
 
     <script src="js/supabase.js?v=73"></script>
 
-    <script src="js/landing.js?v=87"></script>
+    <script src="js/landing.js?v=88"></script>
 
-    <script src="js/feed.js?v=100"></script>
+    <script src="js/feed.js?v=101"></script>
 
-    <script src="js/nav.js?v=94"></script>
+    <script src="js/nav.js?v=95"></script>
 
 
     <script>
