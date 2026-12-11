@@ -76,14 +76,17 @@
         window.__waveErrors = [];
         window.addEventListener('error', function (e) {
             var t = e.target;
-            if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
-                var full = t.src || t.href || '';
-                if (full.indexOf(location.origin) !== 0) return;   // внешние ресурсы (шрифты, telegram.org) не считаем поломкой проекта
-                window.__waveErrors.push('Не загрузился файл: ' + full.split('?')[0].split('/').slice(-2).join('/'));
-            } else {
-                var f = (e.filename || '').split('?')[0].split('/').pop();
-                window.__waveErrors.push((e.message || 'Ошибка скрипта') + (f ? ' (' + f + ':' + e.lineno + ')' : ''));
+            if (t && t !== window) {
+                if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') {
+                    var full = t.src || t.href || '';
+                    if (full.indexOf(location.origin) !== 0) return;   // внешние ресурсы (шрифты, telegram.org) не считаем поломкой проекта
+                    window.__waveErrors.push('Не загрузился файл: ' + full.split('?')[0].split('/').slice(-2).join('/'));
+                }
+                return;
             }
+            var f = (e.filename || '').split('?')[0].split('/').pop();
+            if (!e.message && !f) return;
+            window.__waveErrors.push((e.message || 'Ошибка скрипта') + (f ? ' (' + f + ':' + e.lineno + ')' : ''));
         }, true);
     </script>
 
@@ -101,7 +104,7 @@
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=77"
+        href="css/landing.css?v=78"
     >
 
     <link
@@ -228,7 +231,6 @@
                         <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
                     </svg>
                 </button>
-                <button type="button" class="landing-login-btn" id="landingLoginBtn">Войти</button>
             </div>
         </div>
     </header>
@@ -264,7 +266,7 @@
                     <img src="images/landing-artem.jpg" alt="" referrerpolicy="no-referrer" draggable="false">
                 </div>
                 <div class="landing-flank-card is-right" aria-hidden="true">
-                    <img src="images/network/user-04.jpg" alt="" referrerpolicy="no-referrer" draggable="false">
+                    <img src="images/landing-sofia.jpg" alt="" referrerpolicy="no-referrer" draggable="false">
                 </div>
 
                 <!-- Плавающие иконки (только ПК) -->
@@ -395,24 +397,15 @@
             <p class="landing-footnote" id="landingFootnote">Бесплатно в Telegram · 18+</p>
             <div class="landing-pillars" aria-label="Особенности Wave">
                 <div class="landing-pillar">
-                    <span class="landing-pillar-head">
-                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 10c2-3 4 3 6 0s4 3 6 0 2 1 2 0"/></svg>
-                        <span class="landing-pillar-val">3 слота</span>
-                    </span>
+                    <span class="landing-pillar-val">3 слота</span>
                     <span class="landing-pillar-lbl">Фокус на живых диалогах</span>
                 </div>
                 <div class="landing-pillar">
-                    <span class="landing-pillar-head">
-                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5s-5.8-3.6-5.8-7.8A3.3 3.3 0 0 1 10 6.6a3.3 3.3 0 0 1 5.8 2.1c0 4.2-5.8 7.8-5.8 7.8Z"/></svg>
-                        <span class="landing-pillar-val">Общие интересы</span>
-                    </span>
+                    <span class="landing-pillar-val">Общие интересы</span>
                     <span class="landing-pillar-lbl">Темы для первого сообщения</span>
                 </div>
                 <div class="landing-pillar">
-                    <span class="landing-pillar-head">
-                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="10" rx="2"/><path d="M7.5 17h5"/></svg>
-                        <span class="landing-pillar-val">Единый аккаунт</span>
-                    </span>
+                    <span class="landing-pillar-val">Единый аккаунт</span>
                     <span class="landing-pillar-lbl">Telegram и веб-версия</span>
                 </div>
             </div>
@@ -1827,7 +1820,7 @@
 
     <script src="js/supabase.js?v=73"></script>
 
-    <script src="js/landing.js?v=88"></script>
+    <script src="js/landing.js?v=89"></script>
 
     <script src="js/feed.js?v=101"></script>
 

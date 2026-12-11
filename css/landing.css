@@ -44,8 +44,7 @@ body.has-screen .content {
     flex-shrink: 0;
 }
 
-.landing-nav,
-.landing-login-btn {
+.landing-nav {
     display: none;
 }
 
@@ -412,31 +411,6 @@ h1 {
         height: 40px;
     }
 
-    .landing-login-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 40px;
-        padding: 0 22px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(255, 255, 255, 0.04);
-        color: var(--accent);
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
-    }
-
-    [data-theme="light"] .landing-login-btn {
-        border-color: rgba(var(--l-accent-rgb), 0.34);
-        background: var(--l-card);
-        color: var(--l-accent-deep);
-        box-shadow: 0 2px 8px rgba(var(--l-ink-rgb), 0.05);
-    }
-
     .landing-main {
         width: 100%;
         max-width: 1180px;
@@ -508,59 +482,30 @@ h1 {
     .landing-pillars {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
+        gap: 22px;
         width: 100%;
-        margin-top: 16px;
+        margin-top: 22px;
     }
 
     .landing-pillar {
         display: flex;
         flex-direction: column;
-        gap: 5px;
-        padding: 11px 13px;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(var(--bg-elev-rgb), 0.44);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-    }
-
-    .landing-pillar-head {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        color: var(--accent);
-    }
-
-    .landing-pillar-head svg {
-        width: 15px;
-        height: 15px;
-        flex-shrink: 0;
+        gap: 4px;
     }
 
     .landing-pillar-val {
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 700;
-        color: rgba(255, 255, 255, 0.94);
+        color: rgba(255, 255, 255, 0.9);
         letter-spacing: -0.01em;
-        line-height: 1.2;
+        line-height: 1.25;
     }
 
     .landing-pillar-lbl {
-        font-size: 11.5px;
+        font-size: 12px;
         font-weight: 500;
-        line-height: 1.35;
-        color: rgba(255, 255, 255, 0.56);
-    }
-
-    [data-theme="light"] .landing-pillar {
-        border-color: rgba(var(--l-ink-rgb), 0.1);
-        background: rgba(255, 255, 255, 0.72);
-        box-shadow: 0 4px 14px rgba(var(--l-ink-rgb), 0.04);
-    }
-
-    [data-theme="light"] .landing-pillar-head {
-        color: var(--l-accent-deep);
+        line-height: 1.4;
+        color: rgba(255, 255, 255, 0.48);
     }
 
     [data-theme="light"] .landing-pillar-val {
@@ -587,17 +532,6 @@ h1 {
 
     [data-theme="light"] .landing-nav-link:hover {
         color: var(--l-ink);
-    }
-
-    .landing-login-btn:hover {
-        background: rgba(var(--accent-rgb), 0.14);
-        border-color: rgba(var(--accent-rgb), 0.5);
-        transform: translateY(-1px);
-    }
-
-    [data-theme="light"] .landing-login-btn:hover {
-        background: var(--l-surface);
-        border-color: rgba(var(--l-accent-rgb), 0.54);
     }
 
     .landing-theme-btn:hover {
