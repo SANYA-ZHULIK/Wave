@@ -156,7 +156,13 @@ const Nav = (() => {
             b.textContent = n;
         });
     }
+    const isDesktopDocked = () => window.innerWidth >= 960 && document.body.classList.contains('in-app');
+
     function openDrawer() {
+        if (isDesktopDocked()) {
+            markActive(); renderDrawer();
+            return;
+        }
         const drawer = $('drawer');
         const overlay = $('drawerOverlay');
         if (typeof Feed !== 'undefined' && Feed.hideToast) Feed.hideToast();
@@ -177,7 +183,7 @@ const Nav = (() => {
         drawer.style.transform = '';
         overlay.style.opacity = '';
         drawer.classList.remove('open'); overlay.classList.remove('open');
-        drawer.setAttribute('aria-hidden', 'true');
+        drawer.setAttribute('aria-hidden', isDesktopDocked() ? 'false' : 'true');
         applyBack();
     }
     let drawerSwipeJustEnded = false;
@@ -198,6 +204,7 @@ const Nav = (() => {
         }
 
         function onDown(e) {
+            if (isDesktopDocked()) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             const isOpen = drawer.classList.contains('open');
             if (isOpen) {
@@ -301,7 +308,7 @@ const Nav = (() => {
         document.addEventListener('pointercancel', onEnd);
     }
     function go(key) {
-        closeDrawer();
+        if (!isDesktopDocked()) closeDrawer();
         if (key === 'feed') show(FEED);
         else if (key === 'waves') Feed.openWaves();
         else if (key === 'notifs') openNotifs();
@@ -311,6 +318,7 @@ const Nav = (() => {
         else if (key === 'invite') openInviteSheet();
         else if (key === 'about') { TG.tap(); show(ABOUT); $('aboutBody').scrollTop = 0; }
         else if (key === 'rules') { TG.tap(); show(RULES); $('rulesBody').scrollTop = 0; }
+        markActive();
     }
 
     /* ---------- настройки: 1. параметры поиска ---------- */
@@ -406,6 +414,8 @@ const Nav = (() => {
             WaveSeasonal.syncSettingsRow();
         }
 
+        const hapticRow = $('setHapticRow');
+        if (hapticRow) hapticRow.hidden = typeof TG.isMiniApp === 'function' ? !TG.isMiniApp() : true;
         const hapticToggle = $('setHapticToggle');
         if (hapticToggle) {
             const hOn = typeof TG.hapticsOn === 'function' ? TG.hapticsOn() : true;
@@ -413,6 +423,7 @@ const Nav = (() => {
             hapticToggle.setAttribute('aria-checked', hOn ? 'true' : 'false');
         }
 
+        syncBrowserAuthRows();
         renderUsernameSetting();
         if (blacklistOpen) loadBlacklist();
     }
@@ -583,7 +594,7 @@ const Nav = (() => {
         const text = getInviteText();
         const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
         closeInviteSheet();
-        if (tg && tg.openTelegramLink) {
+        if (typeof TG.isMiniApp === 'function' && TG.isMiniApp() && tg && tg.openTelegramLink) {
             try {
                 tg.openTelegramLink(shareUrl);
                 return;
@@ -662,6 +673,9 @@ const Nav = (() => {
         const btn = $('setRefreshUsernameBtn');
         if (btn) btn.disabled = true;
         try {
+            if (typeof TG.isBrowser === 'function' && TG.isBrowser() && dbOn() && typeof Supa.refreshBrowserSession === 'function') {
+                await Supa.refreshBrowserSession().catch(() => {});
+            }
             const u = TG.user();
             const uname = (u && u.username) || '';
             if (!uname) {
@@ -775,9 +789,39 @@ const Nav = (() => {
         }
     }
 
+    function syncBrowserAuthRows() {
+        const showLogout = typeof TG.isBrowser === 'function' && TG.isBrowser() && dbOn();
+        if ($('setLogoutRow')) $('setLogoutRow').hidden = !showLogout;
+        if ($('drawerFooter')) $('drawerFooter').hidden = !showLogout;
+    }
+
+    async function onLogout() {
+        TG.tap();
+        const ok = await ask({
+            title: 'Выйти из аккаунта?',
+            text: 'Ваша анкета и активные волны останутся в безопасности — в любой момент можно войти снова через Telegram.',
+            okText: 'Выйти'
+        });
+        if (!ok) return;
+        closeDrawer();
+        try {
+            if (typeof Supa !== 'undefined' && typeof Supa.logoutBrowser === 'function') {
+                await Supa.logoutBrowser();
+            }
+        } catch (e) {}
+        blacklistOpen = false;
+        blockedList = [];
+        incomingList = [];
+        eventList = [];
+        if (typeof Feed !== 'undefined' && Feed.resetSession) Feed.resetSession();
+        if (typeof resetLocalAccount === 'function') resetLocalAccount();
+        syncBrowserAuthRows();
+        if (typeof Feed !== 'undefined' && Feed.toast) Feed.toast('Вы вышли из аккаунта', { type: 'info' });
+    }
+
     function onOpenSupport() {
         TG.tap();
-        if (tg && tg.openTelegramLink) {
+        if (typeof TG.isMiniApp === 'function' && TG.isMiniApp() && tg && tg.openTelegramLink) {
             tg.openTelegramLink(SUPPORT_TG_URL);
         } else {
             const a = document.createElement('a');
@@ -926,6 +970,7 @@ const Nav = (() => {
 
     /* ---------- уведомления (входящие симпатии) ---------- */
     function permissionBanner() {
+        if (typeof TG.isMiniApp !== 'function' || !TG.isMiniApp()) return null;
         const u = TG.user();
         if (notifAsked || !tg || !tg.requestWriteAccess || !u || u.allows_write_to_pm) return null;
         const box = el('div', 'notif-banner');
@@ -1157,8 +1202,9 @@ const Nav = (() => {
     }
 
     function init() {
-        buildMenu(); renderDrawer(); initDrawerSwipe();
+        buildMenu(); renderDrawer(); initDrawerSwipe(); syncBrowserAuthRows();
         document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', openDrawer));
+        document.querySelectorAll('[data-web-back]').forEach((b) => b.addEventListener('click', () => { TG.tap(); TG.triggerBack(); }));
         document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
         $('drawerOverlay').addEventListener('click', () => { if (!drawerSwipeJustEnded) closeDrawer(); });
         if ($('drawerUserBtn')) $('drawerUserBtn').addEventListener('click', () => {
@@ -1166,6 +1212,8 @@ const Nav = (() => {
             TG.tap();
             go('profile');
         });
+        if ($('drawerLogoutBtn')) $('drawerLogoutBtn').addEventListener('click', onLogout);
+        if ($('setLogoutBtn')) $('setLogoutBtn').addEventListener('click', onLogout);
         $('drawerNav').addEventListener('click', (e) => { if (drawerSwipeJustEnded) return; const b = e.target.closest('.menu-item'); if (b) go(b.dataset.go); });
         if ($('setLookingChips')) $('setLookingChips').addEventListener('click', onSetLooking);
         if ($('setGeoRow')) $('setGeoRow').addEventListener('click', onSetGeo);
@@ -1222,10 +1270,11 @@ const Nav = (() => {
             if (typeof changeCityFromFeed === 'function') changeCityFromFeed(SETTINGS);
             else show(4);
         });
+        document.addEventListener('wave:auth-changed', syncBrowserAuthRows);
         document.addEventListener('wave:status', (e) => updateBadges(e.detail));
         // пришло новое уведомление, пока открыт экран уведомлений — список обновляется сам
         document.addEventListener('wave:notification', () => { if (step === NOTIFS) loadNotifs(); });
     }
     init();
-    return { renderDrawer, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet };
+    return { renderDrawer, markActive, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet };
 })();

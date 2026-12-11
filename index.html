@@ -43,6 +43,9 @@
     </script>
 
     <title>Wave</title>
+    <meta name="description" content="Wave — дейтинг и поиск единомышленников в Telegram: анкеты, волны взаимных симпатий и ограниченные слоты для осознанного общения.">
+    <meta property="og:title" content="Wave">
+    <meta property="og:description" content="Wave — дейтинг и поиск единомышленников в Telegram: анкеты, волны взаимных симпатий и ограниченные слоты для осознанного общения.">
 
 
     <!-- Montserrat -->
@@ -93,12 +96,12 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=81"
+        href="css/base.css?v=82"
     >
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=74"
+        href="css/landing.css?v=75"
     >
 
     <link
@@ -108,7 +111,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=101"
+        href="css/auth.css?v=103"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -215,75 +218,84 @@
 
 
     <!-- =================================
-         ПЕРВЫЙ ЭКРАН (HERO)
+         ПЕРВЫЙ ЭКРАН (HERO + CTA)
     ================================== -->
-    <section class="landing-hero" id="landingHero">
-        <div class="landing-stage">
-            <svg class="landing-ribbons" viewBox="0 0 360 280" fill="none" aria-hidden="true">
-                <defs>
-                    <linearGradient id="landWaveA" x1="0" y1="140" x2="360" y2="140" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
-                        <stop offset="28%" style="stop-color: var(--sec-bright)" stop-opacity="0.72" />
-                        <stop offset="72%" style="stop-color: var(--accent-glow)" stop-opacity="0.72" />
-                        <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
-                    </linearGradient>
-                    <linearGradient id="landWaveB" x1="20" y1="180" x2="340" y2="100" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" style="stop-color: var(--accent)" stop-opacity="0" />
-                        <stop offset="50%" style="stop-color: var(--sec-soft)" stop-opacity="0.38" />
-                        <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
-                    </linearGradient>
-                </defs>
-                <path d="M-12 172 C 58 108, 128 214, 198 146 C 258 88, 314 118, 372 156" stroke="url(#landWaveA)" stroke-width="2.4" stroke-linecap="round" />
-                <path d="M-8 196 C 72 150, 148 222, 224 166 C 284 122, 326 138, 368 172" stroke="url(#landWaveB)" stroke-width="1.5" stroke-linecap="round" />
-            </svg>
+    <div class="landing-main" id="landingMain">
+        <section class="landing-hero" id="landingHero">
+            <div class="landing-stage">
+                <svg class="landing-ribbons" viewBox="0 0 360 280" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="landWaveA" x1="0" y1="140" x2="360" y2="140" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
+                            <stop offset="28%" style="stop-color: var(--sec-bright)" stop-opacity="0.72" />
+                            <stop offset="72%" style="stop-color: var(--accent-glow)" stop-opacity="0.72" />
+                            <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
+                        </linearGradient>
+                        <linearGradient id="landWaveB" x1="20" y1="180" x2="340" y2="100" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" style="stop-color: var(--accent)" stop-opacity="0" />
+                            <stop offset="50%" style="stop-color: var(--sec-soft)" stop-opacity="0.38" />
+                            <stop offset="100%" style="stop-color: var(--sec)" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M-12 172 C 58 108, 128 214, 198 146 C 258 88, 314 118, 372 156" stroke="url(#landWaveA)" stroke-width="2.4" stroke-linecap="round" />
+                    <path d="M-8 196 C 72 150, 148 222, 224 166 C 284 122, 326 138, 368 172" stroke="url(#landWaveB)" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
 
-            <div class="landing-deck" id="landingDeck" role="button" tabindex="0" aria-label="Переключить пример анкеты">
-                <article class="landing-card is-back" data-card="1">
-                    <img src="images/landing-artem.jpg" alt="Артём, 24 — Петербург" referrerpolicy="no-referrer" draggable="false">
-                    <div class="landing-card-scrim">
-                        <div class="landing-card-head">
-                            <span class="landing-card-name">Артём, 24</span>
-                            <span class="landing-card-sep" aria-hidden="true">·</span>
-                            <span class="landing-card-city">Петербург</span>
+                <div class="landing-deck" id="landingDeck" role="button" tabindex="0" aria-label="Переключить пример анкеты">
+                    <article class="landing-card is-back" data-card="1">
+                        <img src="images/landing-artem.jpg" alt="Артём, 24 — Петербург" referrerpolicy="no-referrer" draggable="false">
+                        <div class="landing-card-scrim">
+                            <div class="landing-card-head">
+                                <span class="landing-card-name">Артём, 24</span>
+                                <span class="landing-card-sep" aria-hidden="true">·</span>
+                                <span class="landing-card-city">Петербург</span>
+                            </div>
+                            <div class="landing-card-tags">Ночные покатушки · Музыка</div>
                         </div>
-                        <div class="landing-card-tags">Ночные покатушки · Музыка</div>
-                    </div>
-                </article>
+                    </article>
 
-                <article class="landing-card is-front" data-card="0">
-                    <img src="images/landing-alina.jpg" alt="Алина, 22 — Москва" referrerpolicy="no-referrer" draggable="false">
-                    <div class="landing-card-scrim">
-                        <div class="landing-card-head">
-                            <span class="landing-card-name">Алина, 22</span>
-                            <span class="landing-card-sep" aria-hidden="true">·</span>
-                            <span class="landing-card-city">Москва</span>
+                    <article class="landing-card is-front" data-card="0">
+                        <img src="images/landing-alina.jpg" alt="Алина, 22 — Москва" referrerpolicy="no-referrer" draggable="false">
+                        <div class="landing-card-scrim">
+                            <div class="landing-card-head">
+                                <span class="landing-card-name">Алина, 22</span>
+                                <span class="landing-card-sep" aria-hidden="true">·</span>
+                                <span class="landing-card-city">Москва</span>
+                            </div>
+                            <div class="landing-card-tags">Путешествия · Вечерний кофе</div>
                         </div>
-                        <div class="landing-card-tags">Путешествия · Вечерний кофе</div>
-                    </div>
-                </article>
+                    </article>
+                </div>
+
+                <div class="landing-slot-note" aria-hidden="true">
+                    <span class="landing-slot-bars">
+                        <i class="is-on"></i>
+                        <i></i>
+                        <i></i>
+                    </span>
+                    <span class="landing-slot-text">Волна 1 из 3 · только живые диалоги</span>
+                </div>
             </div>
 
-            <div class="landing-slot-note" aria-hidden="true">
-                <span class="landing-slot-bars">
-                    <i class="is-on"></i>
-                    <i></i>
-                    <i></i>
-                </span>
-                <span class="landing-slot-text">Волна 1 из 3 · только живые диалоги</span>
+            <div class="landing-copy">
+                <h2 class="landing-title">Знакомства, которые переходят в общение</h2>
+                <p class="subtitle">Максимум 3 взаимные волны одновременно — без бесконечных свайпов и забытых чатов.</p>
             </div>
-        </div>
+        </section>
 
-        <div class="landing-copy">
-            <h2 class="landing-title">Знакомства, которые переходят в общение</h2>
-            <p class="subtitle">Максимум 3 взаимные волны одновременно — без бесконечных свайпов и забытых чатов.</p>
-        </div>
-    </section>
+        <!-- ===== CONTENT (кнопка и подпись внизу) ===== -->
+        <main class="content">
+            <button class="cta-button" id="startButton" type="button">Создать анкету</button>
+            <p class="landing-footnote" id="landingFootnote">Бесплатно в Telegram · 18+</p>
+        </main>
+    </div>
 
-    <!-- ===== CONTENT (кнопка и подпись внизу) ===== -->
-    <main class="content">
-        <button class="cta-button" id="startButton" type="button">Создать анкету</button>
-        <p class="landing-footnote">Бесплатно в Telegram · 18+</p>
-    </main>
+    <button type="button" class="web-back-btn" id="webBackBtn" hidden aria-label="Назад">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Назад</span>
+    </button>
     <!-- =================================
          FOOTER
     ================================== -->
@@ -404,7 +416,10 @@
         </div>
 
         <header class="feed-head">
-            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <div class="feed-head-left">
+                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <h2>Профиль</h2>
             <span class="head-spacer"></span>
         </header>
@@ -529,6 +544,13 @@
             <button type="button" class="feed-act-btn feed-act-wave" id="feedActWave" aria-label="Отправить лайк" title="Лайк">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </button>
+        </div>
+        <div class="feed-key-hints" id="feedKeyHints" aria-hidden="true">
+            <span><kbd>←</kbd> Пропустить</span>
+            <span class="feed-key-sep">·</span>
+            <span><kbd>→</kbd> Волна</span>
+            <span class="feed-key-sep">·</span>
+            <span><kbd>Z</kbd> Отмена</span>
         </div>
         <div class="sheet" id="waveSheet" hidden>
             <div class="sheet-box">
@@ -684,7 +706,10 @@
             </svg>
         </div>
         <header class="feed-head">
-            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <div class="feed-head-left">
+                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <h2>Волны</h2>
             <span class="head-spacer"></span>
         </header>
@@ -730,7 +755,10 @@
             </svg>
         </div>
         <header class="feed-head">
-            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <div class="feed-head-left">
+                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <h2>Уведомления</h2>
             <span class="head-spacer"></span>
         </header>
@@ -759,7 +787,10 @@
             </svg>
         </div>
         <header class="feed-head">
-            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <div class="feed-head-left">
+                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <h2>О нас</h2>
             <span class="head-spacer"></span>
         </header>
@@ -866,7 +897,10 @@
             </svg>
         </div>
         <header class="feed-head">
-            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <div class="feed-head-left">
+                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <h2>Правила пользования</h2>
             <span class="head-spacer"></span>
         </header>
@@ -975,7 +1009,10 @@
             </svg>
         </div>
         <header class="feed-head">
-            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <div class="feed-head-left">
+                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <h2>Настройки</h2>
             <span class="head-spacer"></span>
         </header>
@@ -1247,6 +1284,14 @@
                         </div>
                         <button type="button" class="set-btn" id="setSupportBtn">Написать</button>
                     </div>
+
+                    <div class="set-item" id="setLogoutRow" hidden>
+                        <div class="set-item-text">
+                            <div class="set-title">Сессия в браузере</div>
+                            <p class="set-sub">Выйти из аккаунта на этом устройстве</p>
+                        </div>
+                        <button type="button" class="set-btn" id="setLogoutBtn">Выйти</button>
+                    </div>
                 </div>
             </div>
 
@@ -1266,11 +1311,28 @@
 
     <div class="drawer-overlay" id="drawerOverlay"></div>
     <aside class="drawer" id="drawer" aria-hidden="true">
+        <div class="drawer-brand" aria-hidden="true">
+            <svg class="drawer-brand-svg" viewBox="0 0 740 388" fill="none">
+                <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
+                <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
+            </svg>
+            <span class="drawer-brand-name">WAVE</span>
+        </div>
         <button type="button" class="drawer-user" id="drawerUserBtn" aria-label="Открыть профиль">
             <span class="drawer-ava" id="drawerAva"></span>
             <span class="drawer-user-meta"><span class="drawer-name" id="drawerName"></span><span class="drawer-city" id="drawerCity"></span></span>
         </button>
         <nav class="drawer-nav" id="drawerNav"></nav>
+        <div class="drawer-footer" id="drawerFooter" hidden>
+            <button type="button" class="drawer-logout-btn" id="drawerLogoutBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>Выйти из аккаунта</span>
+            </button>
+        </div>
     </aside>
 
     <div class="sheet sheet-global" id="personMenuSheet" hidden>
@@ -1589,24 +1651,57 @@
         </div>
     </div>
 
+    <div class="sheet sheet-global" id="browserAuthModal" hidden role="dialog" aria-modal="true" aria-labelledby="browserAuthTitle">
+        <div class="sheet-box browser-auth-box">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="prof-edit-head">
+                <h3 id="browserAuthTitle">Вход через Telegram</h3>
+                <button type="button" class="prof-edit-close" id="browserAuthCloseBtn" aria-label="Закрыть">✕</button>
+            </div>
+            <p class="browser-auth-sub">Откройте бота @DatingWave_bot и нажмите «Подтвердить вход» — эта страница обновится сама, а анкеты и волны синхронизируются с Telegram.</p>
+            <div class="browser-auth-body" id="browserAuthBody">
+                <div class="browser-auth-status" id="browserAuthStatus">
+                    <div class="browser-auth-spinner" aria-hidden="true"></div>
+                    <span id="browserAuthStatusText">Подготавливаем ссылку для входа…</span>
+                </div>
+                <a class="auth-button browser-auth-open" id="browserAuthOpenLink" href="https://t.me/DatingWave_bot" target="_blank" rel="noopener noreferrer" hidden>
+                    <svg class="invite-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z"/>
+                    </svg>
+                    <span>Открыть @DatingWave_bot</span>
+                </a>
+                <button type="button" class="invite-copy-btn" id="browserAuthCopyBtn" hidden>
+                    <svg class="invite-btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    <span>Скопировать ссылку для входа</span>
+                </button>
+                <div class="auth-error browser-auth-err" id="browserAuthError" role="alert"></div>
+                <button type="button" class="auth-button" id="browserAuthRetryBtn" hidden>Попробовать ещё раз</button>
+            </div>
+            <button type="button" class="person-menu-cancel" id="browserAuthCancelBtn">Отмена</button>
+        </div>
+    </div>
+
     <div class="toast" id="toast" hidden></div>
 
     <!-- =================================
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=77"></script>
+    <script src="js/telegram.js?v=78"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
-    <script src="js/supabase.js?v=71"></script>
+    <script src="js/supabase.js?v=73"></script>
 
-    <script src="js/landing.js?v=82"></script>
+    <script src="js/landing.js?v=84"></script>
 
-    <script src="js/feed.js?v=97"></script>
+    <script src="js/feed.js?v=98"></script>
 
-    <script src="js/nav.js?v=93"></script>
+    <script src="js/nav.js?v=94"></script>
 
 
     <script>

@@ -1,5 +1,10 @@
-/* Telegram WebApp bridge. Безопасно работает и в обычном браузере. */
+/* Telegram WebApp bridge. Безопасно работает как в Mini App, так и в обычном браузере. */
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const isMiniApp = !!(tg && tg.initData);
+try {
+    document.documentElement.classList.toggle('is-miniapp', isMiniApp);
+    document.documentElement.classList.toggle('is-browser', !isMiniApp);
+} catch (e) {}
 
 const THEME_STORAGE_KEY = 'wave_theme';
 const PALETTE_STORAGE_KEY = 'wave_palette';
@@ -58,7 +63,7 @@ function applyPalette(paletteId) {
     return currentPalette;
 }
 
-if (tg) {
+if (tg && isMiniApp) {
     try { tg.ready(); } catch (e) {}
     try { tg.expand(); } catch (e) {}
 
@@ -142,14 +147,39 @@ let haptics = true;
 try { haptics = localStorage.getItem('wave_haptics') !== '0'; } catch (e) {}
 
 const DEV_ADMIN_ID = 1117178124;
+let webUser = null;
+const backListeners = new Set();
+
+function notifyBackState(fn) {
+    try {
+        document.documentElement.classList.toggle('has-web-back', !isMiniApp && !!fn);
+    } catch (e) {}
+    backListeners.forEach((cb) => {
+        try { cb(!!fn); } catch (e) {}
+    });
+}
 
 const TG = {
-    user: () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null,
+    isMiniApp: () => isMiniApp,
+    isBrowser: () => !isMiniApp,
+    setWebUser: (u) => {
+        if (u && typeof u.id === 'number' && Number.isSafeInteger(u.id)) {
+            webUser = {
+                id: u.id,
+                username: u.username ? String(u.username).replace(/^@/, '').trim() : '',
+                first_name: u.first_name ? String(u.first_name).trim() : ''
+            };
+        } else {
+            webUser = null;
+        }
+        return webUser;
+    },
+    user: () => (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || webUser || null,
     isDevAdmin: () => {
-        const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+        const u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || webUser || null;
         return !!(u && Number(u.id) === DEV_ADMIN_ID);
     },
-    isFullscreen: () => !!(tg && tg.isFullscreen),
+    isFullscreen: () => !!(isMiniApp && tg && tg.isFullscreen),
     safeTop: () => safeTopPx,
     safeBottom: () => safeBottomPx,
     syncSafeAreas,
@@ -171,16 +201,28 @@ const TG = {
         haptics = !!on;
         try { localStorage.setItem('wave_haptics', haptics ? '1' : '0'); } catch (e) {}
     },
-    tap:  () => haptics && tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'),
-    pick: () => haptics && tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(),
-    ok:   () => haptics && tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'),
-    fail: () => haptics && tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'),
+    tap:  () => isMiniApp && haptics && tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'),
+    pick: () => isMiniApp && haptics && tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(),
+    ok:   () => isMiniApp && haptics && tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success'),
+    fail: () => isMiniApp && haptics && tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'),
+    onBackChange: (cb) => {
+        if (typeof cb === 'function') backListeners.add(cb);
+    },
+    hasBack: () => !!TG._fn,
+    triggerBack: () => {
+        if (typeof TG._fn === 'function') TG._fn();
+    },
     back: (fn) => {
-        if (!tg || !tg.BackButton) return;
-        tg.BackButton.offClick(TG._fn);
-        TG._fn = fn;
-        if (fn) { tg.BackButton.onClick(fn); tg.BackButton.show(); }
-        else tg.BackButton.hide();
+        const nextFn = typeof fn === 'function' ? fn : null;
+        if (isMiniApp && tg && tg.BackButton) {
+            tg.BackButton.offClick(TG._fn);
+            TG._fn = nextFn;
+            if (nextFn) { tg.BackButton.onClick(nextFn); tg.BackButton.show(); }
+            else tg.BackButton.hide();
+        } else {
+            TG._fn = nextFn;
+        }
+        notifyBackState(nextFn);
     },
     _fn: null
 };

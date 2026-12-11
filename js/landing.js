@@ -31,6 +31,7 @@ let cityReturnStep = null; // Куда вернуть после быстрой 
 
 const $ = (id) => document.getElementById(id);
 const dbOn = () => typeof Supa !== 'undefined' && Supa.enabled();
+const isBrowserMode = () => typeof TG !== 'undefined' && typeof TG.isBrowser === 'function' && TG.isBrowser();
 
 const WAVE_LOADER_SVG = `
 <svg viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -147,9 +148,31 @@ function backTarget(n) {
     if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS) return isComplete() ? FEED : 0;
     return null;
 }
+function syncWebBackBtn(hasBack = (typeof TG !== 'undefined' && TG.hasBack ? TG.hasBack() : false)) {
+    const btn = $('webBackBtn');
+    if (!btn) return;
+    const cropOpen = typeof cropState !== 'undefined' && !!cropState.active;
+    const authOpen = $('browserAuthModal') && !$('browserAuthModal').hidden;
+    const visible = isBrowserMode() && !!hasBack && step > 0 && step < DONE && !cropOpen && !authOpen;
+    btn.hidden = !visible;
+}
 function applyBack() {
     const t = backTarget(step);
     TG.back(t === null || step === 0 ? null : () => show(t));
+    syncWebBackBtn();
+}
+
+function syncAuthVisibility() {
+    const startBtn = $('startButton');
+    const footnote = $('landingFootnote');
+    const browserLoggedOut = isBrowserMode() && !dbOn();
+    if (startBtn) {
+        startBtn.textContent = browserLoggedOut ? 'Войти через Telegram' : 'Создать анкету';
+    }
+    if (footnote) {
+        footnote.textContent = isBrowserMode() ? 'Работает в Telegram и браузере · 18+' : 'Бесплатно в Telegram · 18+';
+    }
+    try { document.dispatchEvent(new CustomEvent('wave:auth-changed')); } catch (e) {}
 }
 
 function show(n) {
@@ -163,12 +186,14 @@ function show(n) {
     }
 
     step = n;
+    document.body.classList.toggle('in-app', n >= DONE);
     if (n === 0) {
         document.body.classList.remove('has-screen');
         STEPS.slice(1).forEach((id) => {
             const node = $(id);
             if (node) node.classList.remove('active');
         });
+        syncAuthVisibility();
     } else {
         document.body.classList.add('has-screen');
         STEPS.slice(1).forEach((id, i) => {
@@ -544,6 +569,7 @@ async function cropPhotoInteractive(file) {
     cropState.pointers.clear();
 
     modal.hidden = false;
+    syncWebBackBtn(false);
     await new Promise((r) => requestAnimationFrame(r));
     measureCropFrame();
     resetCropView();
@@ -891,6 +917,9 @@ async function checkProfileUsername() {
         btn.textContent = 'Проверяем…';
     }
     try {
+        if (isBrowserMode() && dbOn() && typeof Supa.refreshBrowserSession === 'function') {
+            await Supa.refreshBrowserSession().catch(() => {});
+        }
         const u = TG.user();
         const uname = (u && u.username) ? String(u.username).replace(/^@/, '').trim() : '';
         if (!uname) {
@@ -1325,6 +1354,7 @@ function editProfile() {
 }
 
 /* ---------- init ---------- */
+let debugToggleBound = false;
 function bindDebugToggle() {
     const logo = document.querySelector('.logo-area h1');
     const paint = () => { if (logo) logo.textContent = DEBUG ? 'WAVE·dev' : 'WAVE'; };
@@ -1334,6 +1364,10 @@ function bindDebugToggle() {
         paint();
         return;
     }
+    DEBUG = localStorage.getItem('wave_debug') === '1';
+    paint();
+    if (debugToggleBound) return;
+    debugToggleBound = true;
     let taps = 0, timer;
     const onTap = () => {
         if (!canUseDebug()) return;
@@ -1348,7 +1382,219 @@ function bindDebugToggle() {
         paint(); setSync(false); TG.ok();
     };
     [logo, $('doneTitle')].forEach((el) => el && el.addEventListener('click', onTap));
-    paint();
+}
+
+/* ---------- вход из браузера через бота @DatingWave_bot ---------- */
+const browserAuthState = {
+    active: false,
+    code: '',
+    botUrl: '',
+    expiresAt: 0,
+    timer: null
+};
+
+function stopBrowserAuthPolling() {
+    browserAuthState.active = false;
+    browserAuthState.code = '';
+    if (browserAuthState.timer) {
+        clearTimeout(browserAuthState.timer);
+        browserAuthState.timer = null;
+    }
+}
+
+function showBrowserAuthError(msg, allowRetry = true) {
+    const status = $('browserAuthStatus');
+    const openLink = $('browserAuthOpenLink');
+    const copyBtn = $('browserAuthCopyBtn');
+    const errEl = $('browserAuthError');
+    const retryBtn = $('browserAuthRetryBtn');
+    if (status) status.hidden = true;
+    if (openLink) openLink.hidden = true;
+    if (copyBtn) copyBtn.hidden = true;
+    if (errEl) errEl.textContent = msg || '';
+    if (retryBtn) retryBtn.hidden = !allowRetry;
+}
+
+function closeBrowserAuth() {
+    const modal = $('browserAuthModal');
+    stopBrowserAuthPolling();
+    if (!modal || modal.hidden) return;
+    if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(modal);
+    modal.hidden = true;
+    applyBack();
+}
+
+async function copyBrowserAuthLink() {
+    if (!browserAuthState.botUrl) return;
+    TG.tap();
+    const url = browserAuthState.botUrl;
+    let copied = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+            await navigator.clipboard.writeText(url);
+            copied = true;
+        } catch (e) {}
+    }
+    if (!copied) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, url.length);
+            copied = document.execCommand('copy');
+            ta.remove();
+        } catch (e) {}
+    }
+    const btn = $('browserAuthCopyBtn');
+    const span = btn ? btn.querySelector('span') : null;
+    if (copied && span) {
+        const prev = span.textContent;
+        span.textContent = 'Ссылка скопирована';
+        setTimeout(() => {
+            if (span.isConnected) span.textContent = prev;
+        }, 2000);
+    }
+    if (typeof Feed !== 'undefined' && Feed.toast) {
+        Feed.toast(copied ? 'Ссылка для входа скопирована' : 'Не удалось скопировать ссылку', { type: copied ? 'ok' : 'error' });
+    }
+}
+
+async function pollBrowserAuthTick(expectedCode) {
+    if (!browserAuthState.active || browserAuthState.code !== expectedCode) return;
+    if (Date.now() > browserAuthState.expiresAt) {
+        stopBrowserAuthPolling();
+        showBrowserAuthError('Время ожидания истекло. Сформируйте новую ссылку.', true);
+        return;
+    }
+    try {
+        const res = await Supa.pollBrowserAuth(expectedCode);
+        if (!browserAuthState.active || browserAuthState.code !== expectedCode) return;
+        if (res && res.status === 'authenticated') {
+            stopBrowserAuthPolling();
+            const modal = $('browserAuthModal');
+            if (modal) modal.hidden = true;
+            TG.ok();
+            bindDebugToggle();
+            syncAuthVisibility();
+
+            try {
+                const remote = await Supa.loadProfile();
+                if (remote) {
+                    applyProfile(remote);
+                    saveProfile();
+                    if (typeof remote.is_hidden === 'boolean' && typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
+                        Feed.setSearchPrefs({ isHidden: remote.is_hidden });
+                    }
+                    renderDone();
+                    route();
+                    setSync(true);
+                    refreshPhoto();
+                } else {
+                    const u = TG.user();
+                    if (u && u.first_name && !$('nameInput').value.trim()) {
+                        $('nameInput').value = u.first_name.slice(0, 20);
+                    }
+                    show(1);
+                }
+                if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
+                if (typeof Feed !== 'undefined' && Feed.toast) {
+                    Feed.toast('Вход выполнен', { type: 'ok', ms: 2800 });
+                }
+            } catch (syncErr) {
+                console.error('Post-login profile load error:', syncErr);
+                show(1);
+                if (typeof Feed !== 'undefined' && Feed.toast) {
+                    Feed.toast('Вход выполнен, но не удалось загрузить анкету', { type: 'error' });
+                }
+            }
+            return;
+        }
+        if (res && res.status === 'cancelled') {
+            stopBrowserAuthPolling();
+            showBrowserAuthError('Вход отменён в боте. Нажмите ниже, чтобы попробовать снова.', true);
+            return;
+        }
+        if (res && res.status === 'expired') {
+            stopBrowserAuthPolling();
+            showBrowserAuthError('Ссылка устарела. Получите новую и подтвердите вход в боте.', true);
+            return;
+        }
+    } catch (err) {
+        console.warn('Browser auth poll error:', err);
+    }
+    if (browserAuthState.active && browserAuthState.code === expectedCode) {
+        browserAuthState.timer = setTimeout(() => pollBrowserAuthTick(expectedCode), 2000);
+    }
+}
+
+async function startBrowserAuthFlow() {
+    const status = $('browserAuthStatus');
+    const statusText = $('browserAuthStatusText');
+    const openLink = $('browserAuthOpenLink');
+    const copyBtn = $('browserAuthCopyBtn');
+    const errEl = $('browserAuthError');
+    const retryBtn = $('browserAuthRetryBtn');
+
+    stopBrowserAuthPolling();
+    browserAuthState.active = true;
+    browserAuthState.botUrl = '';
+
+    if (errEl) errEl.textContent = '';
+    if (retryBtn) retryBtn.hidden = true;
+    if (openLink) openLink.hidden = true;
+    if (copyBtn) copyBtn.hidden = true;
+    if (status) status.hidden = false;
+    if (statusText) statusText.textContent = 'Подготавливаем ссылку для входа…';
+
+    try {
+        const res = await Supa.startBrowserAuth();
+        if (!browserAuthState.active) return;
+        const code = res && res.code;
+        const botUrl = res && (res.botUrl || res.bot_url);
+        const expiresIn = Math.max(60, Number((res && (res.expiresIn || res.expires_in)) || 300));
+        if (!code || !botUrl) throw new Error('Некорректный ответ сервера входа');
+
+        browserAuthState.code = code;
+        browserAuthState.botUrl = botUrl;
+        browserAuthState.expiresAt = Date.now() + expiresIn * 1000;
+
+        if (openLink) {
+            openLink.href = botUrl;
+            openLink.hidden = false;
+        }
+        if (copyBtn) copyBtn.hidden = false;
+        if (statusText) statusText.textContent = 'Ждём подтверждения в @DatingWave_bot…';
+
+        browserAuthState.timer = setTimeout(() => pollBrowserAuthTick(code), 2000);
+    } catch (err) {
+        if (!browserAuthState.active) return;
+        const code = err && err.code;
+        const msg = String((err && err.message) || '');
+        console.warn('Browser auth start unavailable:', msg);
+        let friendly = 'Не удалось создать ссылку для входа. Проверьте интернет и попробуйте снова.';
+        if (code === 'OFFLINE') {
+            friendly = 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.';
+        } else if (code === 'NOT_DEPLOYED' || msg.includes('404')) {
+            friendly = 'Сервис входа (browser-auth) ещё не развёрнут в Supabase. Выполните шаги из supabase/BROWSER_AUTH_SETUP.md и нажмите «Попробовать ещё раз».';
+        } else if (code === 'CORS_OR_NETWORK' || (err && err.status === 403)) {
+            friendly = 'Браузерный домен пока не разрешён на сервере входа — проверьте деплой browser-auth и добавьте адрес сайта в ALLOWED_ORIGINS в Supabase.';
+        }
+        showBrowserAuthError(friendly, true);
+    }
+}
+
+function openBrowserAuth() {
+    const modal = $('browserAuthModal');
+    if (!modal || typeof Supa === 'undefined' || typeof Supa.startBrowserAuth !== 'function') return;
+    TG.tap();
+    if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(modal);
+    modal.hidden = false;
+    syncWebBackBtn(false);
+    TG.back(closeBrowserAuth);
+    startBrowserAuthFlow();
 }
 
 function bindLandingDeck() {
@@ -1402,12 +1648,56 @@ function init() {
     $('intentChips').innerHTML = Object.entries(INTENTS)
         .map(([k, v]) => `<button type="button" class="chip sm" data-value="${k}">${v}</button>`).join('');
     renderCities();
+    syncAuthVisibility();
+
+    if (typeof TG.onBackChange === 'function') {
+        TG.onBackChange((hasBack) => syncWebBackBtn(hasBack));
+    }
+    if ($('webBackBtn')) {
+        $('webBackBtn').addEventListener('click', () => {
+            TG.tap();
+            TG.triggerBack();
+        });
+    }
+
+    if ($('browserAuthCloseBtn')) $('browserAuthCloseBtn').addEventListener('click', () => { TG.pick(); closeBrowserAuth(); });
+    if ($('browserAuthCancelBtn')) $('browserAuthCancelBtn').addEventListener('click', () => { TG.pick(); closeBrowserAuth(); });
+    if ($('browserAuthCopyBtn')) $('browserAuthCopyBtn').addEventListener('click', copyBrowserAuthLink);
+    if ($('browserAuthRetryBtn')) $('browserAuthRetryBtn').addEventListener('click', () => { TG.tap(); startBrowserAuthFlow(); });
+    if ($('browserAuthModal')) {
+        $('browserAuthModal').addEventListener('click', (e) => {
+            if (e.target === $('browserAuthModal') && !$('browserAuthModal').classList.contains('is-closing')) {
+                closeBrowserAuth();
+            }
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && $('browserAuthModal') && !$('browserAuthModal').hidden) {
+            closeBrowserAuth();
+        }
+    });
+    document.addEventListener('wave:open-browser-auth', openBrowserAuth);
+    document.addEventListener('wave:auth-expired', () => {
+        if (typeof Feed !== 'undefined' && Feed.resetSession) Feed.resetSession();
+        resetLocalAccount();
+        syncAuthVisibility();
+        if (typeof Feed !== 'undefined' && Feed.toast) {
+            Feed.toast('Сессия в браузере завершилась — войдите снова', { type: 'info', ms: 4200 });
+        }
+    });
 
     const u = TG.user();
     if (u && u.first_name) $('nameInput').value = u.first_name.slice(0, 20);
 
     // Кнопки подключаем первыми — работают, даже если что-то дальше не загрузится
-    $('startButton').addEventListener('click', () => { TG.tap(); show(1); });
+    $('startButton').addEventListener('click', () => {
+        TG.tap();
+        if (isBrowserMode() && !dbOn()) {
+            openBrowserAuth();
+            return;
+        }
+        show(1);
+    });
     $('nameNext').addEventListener('click', submitName);
     $('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitName(); });
     $('ageNext').addEventListener('click', () => { TG.tap(); show(3); });
@@ -1502,15 +1792,22 @@ function init() {
         if (typeof Feed !== 'undefined' && Feed.initSheetSwipe && $('profileEditSheet')) {
             Feed.initSheetSwipe($('profileEditSheet'), closeProfileEdit);
         }
+        if (typeof Feed !== 'undefined' && Feed.initSheetSwipe && $('browserAuthModal')) {
+            Feed.initSheetSwipe($('browserAuthModal'), closeBrowserAuth);
+        }
     }, 0);
 
-    // Сохранённый локально профиль
+    // Сохранённый локально профиль (в браузере без активной сессии остаёмся на экране входа)
     const saved = loadProfile();
-    if (saved && saved.name) { applyProfile(saved); route(); setSync(false); refreshPhoto(); }
+    if (saved && saved.name && (!isBrowserMode() || dbOn())) {
+        applyProfile(saved); route(); setSync(false); refreshPhoto();
+    }
 
     // Источник правды — БД
     if (dbOn()) {
         Supa.loadProfile().then(async (remote) => {
+            bindDebugToggle();
+            syncAuthVisibility();
             if (remote) {
                 applyProfile(remote); saveProfile();
                 if (typeof remote.is_hidden === 'boolean' && typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
@@ -1527,7 +1824,14 @@ function init() {
                     resetLocalAccount();
                 }
             }
-        }).catch((e) => { console.error('Sync error:', e); setSync(false, e.message); });
+        }).catch((e) => {
+            if (e && (e.code === 'NOT_DEPLOYED' || e.code === 'CORS_OR_NETWORK' || e.code === 'OFFLINE')) {
+                console.warn('Sync paused:', e.message);
+            } else {
+                console.error('Sync error:', e);
+            }
+            setSync(false, e.message);
+        });
     }
 }
 

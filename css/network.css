@@ -262,3 +262,56 @@
     background: var(--l-accent-border);
     box-shadow: 0 0 8px rgba(var(--l-accent-rgb), 0.32);
 }
+
+/* =========================================
+   DESKTOP / ПК-АДАПТИВ (Landing Stage)
+========================================= */
+
+@media (min-width: 960px) {
+    .landing-stage {
+        gap: 18px;
+    }
+
+    .landing-ribbons {
+        width: 420px;
+        height: 310px;
+    }
+
+    .landing-deck {
+        width: 268px;
+        height: 320px;
+    }
+
+    .landing-card {
+        width: 224px;
+        border-radius: 26px;
+    }
+
+    .landing-card-scrim {
+        padding: 40px 16px 15px;
+    }
+
+    .landing-card-name {
+        font-size: 16.5px;
+    }
+
+    .landing-card-sep,
+    .landing-card-city {
+        font-size: 13px;
+    }
+
+    .landing-card-tags {
+        font-size: 12px;
+    }
+}
+
+@media (hover: hover) {
+    .landing-deck:hover .landing-card.is-front {
+        transform: translate3d(-44%, -52%, 0) rotate(2deg) scale(1.015);
+    }
+
+    .landing-deck:hover .landing-card.is-back {
+        transform: translate3d(-64%, -49%, 0) rotate(-8.5deg) scale(0.92);
+        opacity: 0.88;
+    }
+}

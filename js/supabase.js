@@ -3,7 +3,8 @@ const SUPA_URL = 'https://jutfmqseclffgyfchiqv.supabase.co';
 const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp1dGZtcXNlY2xmZmd5ZmNoaXF2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4Mjg0ODksImV4cCI6MjEwNzQwNDQ4OX0.yggbeiIyIHDgQ0zHXLNmk-8KcyKah0kFO4sy1bs8V5M';
 
 const Supa = (() => {
-    let session = null;   // { token, tg_id, exp }
+    const BROWSER_SESSION_KEY = 'wave_browser_session';
+    let session = null;   // { token, tg_id, exp } — только в памяти
     let pending = null;   // идущий запрос входа (чтобы не слать несколько одновременно)
     let rt = null;        // подписка realtime
     let rtStatus = 'CLOSED';
@@ -28,9 +29,20 @@ const Supa = (() => {
         signedUrlCache.set(path, { url, exp: Date.now() + ttlMs });
     }
 
-    // В обычном браузере initData пустой — работаем только локально
+    function getBrowserToken() {
+        try { return localStorage.getItem(BROWSER_SESSION_KEY) || ''; } catch (e) { return ''; }
+    }
+    function setBrowserToken(tok) {
+        try {
+            if (tok) localStorage.setItem(BROWSER_SESSION_KEY, tok);
+            else localStorage.removeItem(BROWSER_SESSION_KEY);
+        } catch (e) {}
+    }
+
     const initData = () => (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '';
-    const enabled = () => !!initData();
+    const isMiniApp = () => !!initData();
+    const isBrowserSession = () => !isMiniApp() && (!!getBrowserToken() || !!(session && session.token));
+    const enabled = () => isMiniApp() || isBrowserSession();
 
     // Достаёт текст ошибки из ответа сервера
     async function errText(res) {
@@ -62,25 +74,97 @@ const Supa = (() => {
         } catch (e) { return 0; }
     };
 
-    async function login() {
+    function syncWebUserFromPayload(j) {
+        if (!isMiniApp() && j && j.user && typeof TG !== 'undefined' && typeof TG.setWebUser === 'function') {
+            TG.setWebUser(j.user);
+        }
+    }
+
+    async function callBrowserAuth(payload) {
+        const url = `${SUPA_URL}/functions/v1/browser-auth`;
         let res;
         try {
-            res = await fetch(`${SUPA_URL}/functions/v1/telegram-auth`, {
+            res = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', apikey: SUPA_ANON, Authorization: `Bearer ${SUPA_ANON}` },
-                body: JSON.stringify({ initData: initData() })
+                body: JSON.stringify(payload)
             });
         } catch (e) {
-            throw new Error('функция входа недоступна (' + e.message + ')');
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                const off = new Error('нет подключения к интернету');
+                off.code = 'OFFLINE';
+                throw off;
+            }
+            // Пробуем простой GET без custom-заголовков (не вызывает CORS preflight),
+            // чтобы отличить неразвёрнутую функцию (404) от блокировки CORS/ALLOWED_ORIGINS.
+            try {
+                const probe = await fetch(url, { method: 'GET', cache: 'no-store' });
+                if (probe.status === 404) {
+                    const notDeployed = new Error('функция browser-auth не развёрнута в Supabase (404)');
+                    notDeployed.status = 404;
+                    notDeployed.code = 'NOT_DEPLOYED';
+                    throw notDeployed;
+                }
+            } catch (probeErr) {
+                if (probeErr && probeErr.code === 'NOT_DEPLOYED') throw probeErr;
+            }
+            const corsOrNet = new Error('сервер входа недоступен или origin не добавлен в ALLOWED_ORIGINS');
+            corsOrNet.code = 'CORS_OR_NETWORK';
+            throw corsOrNet;
         }
         if (!res.ok) {
             const t = await errText(res);
-            throw new Error('auth ' + res.status + (t ? ': ' + t : ''));
+            const err = new Error('browser-auth ' + res.status + (t ? ': ' + t : ''));
+            err.status = res.status;
+            if (res.status === 404) err.code = 'NOT_DEPLOYED';
+            else if (res.status === 403) err.code = 'CORS_OR_NETWORK';
+            throw err;
         }
-        const j = await res.json();
-        session = { ...j, exp: jwtExp(j.token) };
-        if (rt) rt.client.realtime.setAuth(session.token);   // realtime тоже получает свежий токен
-        return session;
+        return res.json();
+    }
+
+    async function login() {
+        const rawInit = initData();
+        if (rawInit) {
+            let res;
+            try {
+                res = await fetch(`${SUPA_URL}/functions/v1/telegram-auth`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', apikey: SUPA_ANON, Authorization: `Bearer ${SUPA_ANON}` },
+                    body: JSON.stringify({ initData: rawInit })
+                });
+            } catch (e) {
+                throw new Error('функция входа недоступна (' + e.message + ')');
+            }
+            if (!res.ok) {
+                const t = await errText(res);
+                throw new Error('auth ' + res.status + (t ? ': ' + t : ''));
+            }
+            const j = await res.json();
+            session = { ...j, exp: jwtExp(j.token) };
+            if (rt) rt.client.realtime.setAuth(session.token);   // realtime тоже получает свежий токен
+            return session;
+        }
+
+        const browserToken = getBrowserToken();
+        if (!browserToken) {
+            throw new Error('Требуется вход через Telegram');
+        }
+        try {
+            const j = await callBrowserAuth({ action: 'refresh', browser_token: browserToken });
+            session = { token: j.token, tg_id: j.tg_id, exp: jwtExp(j.token) };
+            syncWebUserFromPayload(j);
+            if (rt) rt.client.realtime.setAuth(session.token);
+            return session;
+        } catch (err) {
+            if (err && (err.status === 401 || err.status === 403)) {
+                setBrowserToken('');
+                session = null;
+                if (typeof TG !== 'undefined' && typeof TG.setWebUser === 'function') TG.setWebUser(null);
+                try { document.dispatchEvent(new CustomEvent('wave:auth-expired')); } catch (e) {}
+            }
+            throw err;
+        }
     }
     async function auth() {
         if (session && session.exp - Date.now() > 120000) return session;   // обновляем за 2 минуты до конца
@@ -108,6 +192,38 @@ const Supa = (() => {
 
     return {
         enabled,
+        isMiniApp,
+        isBrowserSession,
+        async startBrowserAuth() {
+            return await callBrowserAuth({ action: 'start' });
+        },
+        async pollBrowserAuth(code) {
+            const j = await callBrowserAuth({ action: 'poll', code });
+            if (j && j.status === 'authenticated' && j.token) {
+                if (j.browser_token) setBrowserToken(j.browser_token);
+                session = { token: j.token, tg_id: j.tg_id, exp: jwtExp(j.token) };
+                syncWebUserFromPayload(j);
+                if (rt) rt.client.realtime.setAuth(session.token);
+            }
+            return j;
+        },
+        async refreshBrowserSession() {
+            session = null;
+            return await auth();
+        },
+        async logoutBrowser() {
+            const tok = getBrowserToken();
+            setBrowserToken('');
+            this.unsubscribeNotifications();
+            lastSeenSentAt = 0;
+            lastSeenDisabled = false;
+            signedUrlCache.clear();
+            session = null;
+            if (typeof TG !== 'undefined' && typeof TG.setWebUser === 'function') TG.setWebUser(null);
+            if (tok) {
+                await callBrowserAuth({ action: 'logout', browser_token: tok }).catch(() => {});
+            }
+        },
         async loadProfile() {
             const s = await auth();
             const res = await rest(`profiles?tg_id=eq.${s.tg_id}&select=name,age,gender,looking,city,intents,bio,photo_path,is_hidden,tg_username`);
@@ -380,6 +496,9 @@ const Supa = (() => {
             lastSeenDisabled = false;
             signedUrlCache.clear();
             session = null;
+            if (!isMiniApp()) {
+                await this.logoutBrowser();
+            }
         }
     };
 })();

@@ -1259,7 +1259,11 @@ const Feed = (() => {
         try {
             if (!dbOn()) {
                 await waitMin;
-                if (gen === st.gen) st.err = 'Лента доступна только внутри Telegram';
+                if (gen === st.gen) {
+                    st.err = (typeof TG.isBrowser === 'function' && TG.isBrowser())
+                        ? 'Войдите через Telegram, чтобы видеть анкеты'
+                        : 'Лента доступна только внутри Telegram';
+                }
             } else {
                 const have = new Set(st.queue.map((r) => String(r.id)));
                 if (st.cur) have.add(String(st.cur.id));
@@ -1408,15 +1412,25 @@ const Feed = (() => {
         };
 
         if (st.err) {
-            titleEl.textContent = 'Что-то пошло не так';
-            desc.textContent = st.err;
-            primaryBtn.textContent = 'Попробовать снова';
-            primaryBtn.addEventListener('click', () => { TG.tap(); resetDeck(); });
-            addSecBtn(PIN_ICON_SVG, 'Изменить город', () => {
-                TG.tap();
-                if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
-                else show(4);
-            });
+            if (!dbOn() && typeof TG.isBrowser === 'function' && TG.isBrowser()) {
+                titleEl.textContent = 'Требуется вход';
+                desc.textContent = st.err;
+                primaryBtn.textContent = 'Войти через Telegram';
+                primaryBtn.addEventListener('click', () => {
+                    TG.tap();
+                    document.dispatchEvent(new CustomEvent('wave:open-browser-auth'));
+                });
+            } else {
+                titleEl.textContent = 'Что-то пошло не так';
+                desc.textContent = st.err;
+                primaryBtn.textContent = 'Попробовать снова';
+                primaryBtn.addEventListener('click', () => { TG.tap(); resetDeck(); });
+                addSecBtn(PIN_ICON_SVG, 'Изменить город', () => {
+                    TG.tap();
+                    if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
+                    else show(4);
+                });
+            }
         } else {
             const ageMode = prefs.ageMode || 'peer';
             const hasIntent = !!st.intent;
@@ -3147,7 +3161,7 @@ const Feed = (() => {
 
     function openChat(username) {
         const url = 'https://t.me/' + encodeURIComponent(username);
-        if (tg && tg.openTelegramLink) {
+        if (typeof TG.isMiniApp === 'function' && TG.isMiniApp() && tg && tg.openTelegramLink) {
             tg.openTelegramLink(url);
         } else {
             const a = document.createElement('a');
@@ -3678,7 +3692,7 @@ const Feed = (() => {
     // Один раз предлагаем разрешить боту писать — иначе push-уведомления не дойдут
     function askNotifyPermission() {
         const u = TG.user();
-        if (!dbOn() || !tg || !tg.requestWriteAccess || !tg.showConfirm || !(tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) || !u || u.allows_write_to_pm) return;
+        if (!dbOn() || typeof TG.isMiniApp !== 'function' || !TG.isMiniApp() || !tg || !tg.requestWriteAccess || !tg.showConfirm || !(tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')) || !u || u.allows_write_to_pm) return;
         try { if (localStorage.getItem('wave_wa')) return; localStorage.setItem('wave_wa', '1'); } catch (e) { return; }
         setTimeout(() => {
             try { tg.showConfirm('Присылать уведомления о лайках и волнах в Telegram?', (ok) => { if (ok) tg.requestWriteAccess(() => {}); }); } catch (e) {}
@@ -3943,6 +3957,18 @@ const Feed = (() => {
                     if (e.key === 'Escape') closeFilterSheet();
                     return;
                 }
+                if ($('waveSheet') && !$('waveSheet').hidden) {
+                    if (e.key === 'Escape') closeSheet();
+                    return;
+                }
+                if ($('personMenuSheet') && !$('personMenuSheet').hidden) {
+                    if (e.key === 'Escape') closePersonMenu();
+                    return;
+                }
+                if ($('reportSheet') && !$('reportSheet').hidden) {
+                    if (e.key === 'Escape') closeReportSheet();
+                    return;
+                }
                 if (matchActive) {
                     if (e.key === 'Escape') closeMatchOverlay();
                     return;
@@ -3953,7 +3979,44 @@ const Feed = (() => {
                     else if (e.key === 'ArrowLeft' && onboardStep > 0) goOnboardStep(onboardStep - 1);
                     return;
                 }
-                if (e.key === 'Escape') closePhotoViewer();
+                if ($('photoViewer') && !$('photoViewer').hidden) {
+                    if (e.key === 'Escape') closePhotoViewer();
+                    return;
+                }
+                if (e.key === 'Escape') {
+                    closePhotoViewer();
+                    return;
+                }
+
+                // Клавиатурные сокращения в ленте для ПК
+                if (step !== FEED || e.ctrlKey || e.metaKey || e.altKey) return;
+                const activeEl = document.activeElement;
+                if (activeEl && activeEl.closest('input, textarea, select, [contenteditable]')) return;
+                const hasBlockingOverlay = !!document.querySelector(
+                    '.sheet:not([hidden]), .photo-viewer:not([hidden]), .match-overlay:not([hidden]), .crop-modal:not([hidden]), .prof-preview-modal:not([hidden]), .drawer.open'
+                );
+                if (hasBlockingOverlay) return;
+
+                if (e.key === 'ArrowLeft') {
+                    if (!st.cur || st.busy) return;
+                    e.preventDefault();
+                    pass();
+                } else if (e.key === 'ArrowRight') {
+                    if (!st.cur || st.busy) return;
+                    e.preventDefault();
+                    wave(null);
+                } else if (e.code === 'KeyZ' || (e.key === 'Backspace' && !activeEl?.closest('button'))) {
+                    if (!lastPassed || st.busy || st.loading) return;
+                    e.preventDefault();
+                    undoLastPass();
+                } else if (e.code === 'KeyF') {
+                    e.preventDefault();
+                    openFilterSheet();
+                } else if (e.key === 'ArrowUp' || (e.key === 'Enter' && (!activeEl || activeEl === document.body))) {
+                    if (!st.cur || st.busy) return;
+                    e.preventDefault();
+                    openSheet('');
+                }
             });
             initPhotoViewerDrag();
         }

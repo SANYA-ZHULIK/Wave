@@ -18,6 +18,7 @@
 const DEFAULT_BOT_USERNAME = "DatingWave_bot";
 const DEFAULT_SUPPORT_URL = "https://t.me/zhul1nsky";
 const SAFE_PAYLOAD_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const AUTH_CODE_RE = /^auth_[A-Za-z0-9_-]{16,56}$/;
 
 function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder();
@@ -89,6 +90,217 @@ async function sendTelegramMessage(
   }
 }
 
+async function callTelegramMethod(
+  botToken: string,
+  method: string,
+  payload: Record<string, unknown>,
+): Promise<boolean> {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    console.error(`Telegram ${method} failed:`, res.status, body.slice(0, 200));
+    return false;
+  }
+  return true;
+}
+
+async function supaAdminFetch(
+  supabaseUrl: string,
+  serviceKey: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return fetch(`${supabaseUrl}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+}
+
+async function handleBrowserAuthStart(
+  botToken: string,
+  chatId: number,
+  firstName: string,
+  code: string,
+): Promise<void> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey || !AUTH_CODE_RE.test(code)) {
+    await sendTelegramMessage(botToken, {
+      chat_id: chatId,
+      text: "Ссылка для входа недействительна или устарела. Запросите вход в браузере заново.",
+    });
+    return;
+  }
+
+  const qs = new URLSearchParams({
+    code: `eq.${code}`,
+    select: "code,status,expires_at",
+    limit: "1",
+  });
+  const res = await supaAdminFetch(supabaseUrl, serviceKey, `browser_auth_challenges?${qs.toString()}`);
+  const rows = res.ok
+    ? (await res.json()) as Array<{ code: string; status: string; expires_at: string }>
+    : [];
+  const row = Array.isArray(rows) ? rows[0] : null;
+  const expMs = row ? Date.parse(row.expires_at) : 0;
+
+  if (!row || row.status !== "pending" || !Number.isFinite(expMs) || expMs <= Date.now()) {
+    await sendTelegramMessage(botToken, {
+      chat_id: chatId,
+      text: "Эта ссылка для входа в браузере уже использована или истекла. Нажмите «Войти через Telegram» на сайте заново.",
+    });
+    return;
+  }
+
+  const nameHint = firstName ? ` как <b>${escapeHtml(firstName)}</b>` : "";
+  await sendTelegramMessage(botToken, {
+    chat_id: chatId,
+    text:
+      `<b>Подтверждение входа в Wave</b>\n\n` +
+      `Вы входите в свой аккаунт в браузере${nameHint}.\n` +
+      `Если это были не вы — нажмите «Отмена».`,
+    parse_mode: "HTML",
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: "Подтвердить вход", callback_data: `ba_ok:${code}` }],
+        [{ text: "Отмена", callback_data: `ba_no:${code}` }],
+      ],
+    },
+  });
+}
+
+interface TelegramCallbackQuery {
+  id?: string;
+  from?: { id?: number; is_bot?: boolean; username?: string; first_name?: string };
+  data?: string;
+  message?: { chat?: { id?: number }; message_id?: number };
+}
+
+async function handleBrowserAuthCallback(
+  botToken: string,
+  cq: TelegramCallbackQuery,
+): Promise<void> {
+  const cqId = typeof cq.id === "string" ? cq.id : "";
+  const from = cq.from;
+  const data = typeof cq.data === "string" ? cq.data : "";
+  const chatId = cq.message?.chat?.id;
+  const messageId = cq.message?.message_id;
+
+  if (!cqId || !from || from.is_bot || typeof from.id !== "number" || !Number.isSafeInteger(from.id)) {
+    return;
+  }
+
+  const isApprove = data.startsWith("ba_ok:");
+  const isCancel = data.startsWith("ba_no:");
+  if (!isApprove && !isCancel) {
+    await callTelegramMethod(botToken, "answerCallbackQuery", { callback_query_id: cqId });
+    return;
+  }
+
+  const code = data.slice(6).trim();
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceKey || !AUTH_CODE_RE.test(code)) {
+    await callTelegramMethod(botToken, "answerCallbackQuery", {
+      callback_query_id: cqId,
+      text: "Ссылка устарела — запросите вход на сайте заново.",
+      show_alert: true,
+    });
+    return;
+  }
+
+  const nowIso = new Date().toISOString();
+  if (isCancel) {
+    await supaAdminFetch(
+      supabaseUrl,
+      serviceKey,
+      `browser_auth_challenges?code=eq.${encodeURIComponent(code)}&status=eq.pending`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ status: "cancelled" }),
+      },
+    ).catch(() => {});
+
+    await callTelegramMethod(botToken, "answerCallbackQuery", {
+      callback_query_id: cqId,
+      text: "Вход отменён",
+    });
+    if (typeof chatId === "number" && typeof messageId === "number") {
+      await callTelegramMethod(botToken, "editMessageText", {
+        chat_id: chatId,
+        message_id: messageId,
+        text: "Вход через браузер отменён.",
+      });
+    }
+    return;
+  }
+
+  const tgUsername = typeof from.username === "string" && from.username.trim()
+    ? from.username.trim().replace(/^@/, "").slice(0, 64)
+    : null;
+  const tgFirstName = typeof from.first_name === "string" && from.first_name.trim()
+    ? from.first_name.trim().slice(0, 64)
+    : null;
+
+  const patchRes = await supaAdminFetch(
+    supabaseUrl,
+    serviceKey,
+    `browser_auth_challenges?code=eq.${encodeURIComponent(code)}&status=eq.pending&expires_at=gt.${encodeURIComponent(nowIso)}`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        status: "confirmed",
+        tg_id: from.id,
+        tg_username: tgUsername,
+        tg_first_name: tgFirstName,
+        confirmed_at: nowIso,
+      }),
+    },
+  );
+  const updated = patchRes.ok ? (await patchRes.json()) as Array<{ code?: string }> : [];
+  if (!Array.isArray(updated) || !updated.length) {
+    await callTelegramMethod(botToken, "answerCallbackQuery", {
+      callback_query_id: cqId,
+      text: "Код уже использован или истёк. Запросите вход в браузере заново.",
+      show_alert: true,
+    });
+    if (typeof chatId === "number" && typeof messageId === "number") {
+      await callTelegramMethod(botToken, "editMessageText", {
+        chat_id: chatId,
+        message_id: messageId,
+        text: "Ссылка для входа устарела. Запросите новую на сайте Wave.",
+      });
+    }
+    return;
+  }
+
+  await callTelegramMethod(botToken, "answerCallbackQuery", {
+    callback_query_id: cqId,
+    text: "Вход подтверждён!",
+  });
+  if (typeof chatId === "number" && typeof messageId === "number") {
+    await callTelegramMethod(botToken, "editMessageText", {
+      chat_id: chatId,
+      message_id: messageId,
+      text: "<b>Вход в Wave подтверждён</b>\n\nВернитесь во вкладку браузера — приложение откроется автоматически.",
+      parse_mode: "HTML",
+    });
+  }
+}
+
 function parseCommand(text: string): { cmd: string; arg: string } {
   const trimmed = text.trim();
   if (!trimmed.startsWith("/")) return { cmd: "", arg: "" };
@@ -132,6 +344,11 @@ Deno.serve(async (req) => {
     return new Response("Bad Request", { status: 400 });
   }
 
+  if (update?.callback_query) {
+    await handleBrowserAuthCallback(botToken, update.callback_query as TelegramCallbackQuery);
+    return new Response("ok");
+  }
+
   const msg = (update?.message ?? null) as {
     chat?: { id?: number; type?: string };
     from?: { id?: number; first_name?: string; is_bot?: boolean };
@@ -173,6 +390,11 @@ Deno.serve(async (req) => {
   }
 
   if (cmd === "/start") {
+    if (safePayload.startsWith("auth_")) {
+      await handleBrowserAuthStart(botToken, chatId, firstName, safePayload);
+      return new Response("ok");
+    }
+
     const greeting = firstName
       ? `Привет, ${escapeHtml(firstName)}!`
       : "Привет!";
