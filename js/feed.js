@@ -814,7 +814,9 @@ const Feed = (() => {
         img.style.transition = 'none';
         img.style.transform = '';
         img.style.borderRadius = '';
-        img.style.opacity = '';
+        img.style.width = '';
+        img.style.height = '';
+        img.style.opacity = '0';
         viewer.style.background = '';
         img.src = url;
         if (cap) {
@@ -826,6 +828,23 @@ const Feed = (() => {
 
         const runFlip = () => {
             if (viewerClosing || viewer.hidden) return;
+            const stage = $('photoViewerStage');
+            const nw = img.naturalWidth || 0;
+            const nh = img.naturalHeight || 0;
+            if (stage && nw > 0 && nh > 0) {
+                const capReserve = cap && !cap.hidden ? Math.max(44, cap.offsetHeight + 24) : 44;
+                const availW = Math.min(540, Math.max(200, stage.clientWidth));
+                const availH = Math.max(220, stage.clientHeight - capReserve);
+                const ratio = nw / nh;
+                let fitW = availW;
+                let fitH = fitW / ratio;
+                if (fitH > availH) {
+                    fitH = availH;
+                    fitW = fitH * ratio;
+                }
+                img.style.width = Math.round(fitW) + 'px';
+                img.style.height = Math.round(fitH) + 'px';
+            }
             const dst = img.getBoundingClientRect();
             const startRadius = viewerSourceEl && viewerSourceEl.classList.contains('deck-photo') ? '26px' : '50%';
             if (srcRect && dst.width > 10 && dst.height > 10) {
@@ -901,6 +920,8 @@ const Feed = (() => {
                 img.style.transition = '';
                 img.style.transform = '';
                 img.style.borderRadius = '';
+                img.style.width = '';
+                img.style.height = '';
                 img.style.opacity = '';
                 img.removeAttribute('src');
             }
@@ -1935,11 +1956,10 @@ const Feed = (() => {
     }
     function maybeShowSwipeHint(card) {
         if (!card || step !== FEED || onboardActive || !shouldShowOnboard()) return;
-        markOnboardSeen();
         clearTimeout(onboardTimer);
         const start = () => {
             onboardTimer = setTimeout(() => {
-                if (step !== FEED || !card.isConnected) return;
+                if (step !== FEED || !card.isConnected || onboardActive || !shouldShowOnboard()) return;
                 const overlay = $('feedOnboard');
                 const scr = $('screen-feed');
                 if (!overlay || !scr) return;
@@ -1948,6 +1968,7 @@ const Feed = (() => {
                 onboardSteps = steps;
                 onboardStep = 0;
                 onboardActive = true;
+                markOnboardSeen();
                 hideToast();
                 scr.classList.add('is-onboarding');
                 overlay.hidden = false;
@@ -1960,7 +1981,7 @@ const Feed = (() => {
                         overlay.classList.add('is-open');
                     });
                 });
-            }, 320);
+            }, 260);
         };
         if (window.__waveSplashDone && typeof window.__waveSplashDone.then === 'function') {
             window.__waveSplashDone.then(start);
@@ -1972,7 +1993,10 @@ const Feed = (() => {
         try { localStorage.removeItem(ONBOARD_KEY); } catch (e) {}
         closeFeedOnboard(true);
         show(FEED);
-        if (!st.cur && !st.loading) {
+        const curCard = document.querySelector('#deck .deck-card');
+        if (curCard) {
+            maybeShowSwipeHint(curCard);
+        } else if (!st.cur && !st.loading) {
             toast('Обучение откроется, как только в ленте появится анкета', 3500);
         }
     }
@@ -2020,6 +2044,8 @@ const Feed = (() => {
             : `empty|${st.loading ? 1 : 0}|${st.err || ''}|${st.intent || ''}|${st.sameCity ? 1 : 0}|${prefs.ageMode}|${prefs.onlyWithBio ? 1 : 0}|${lastPassed ? 1 : 0}`;
         if (opts.skipIfSame && deck.dataset.renderKey === deckKey && deck.childElementCount > 0) {
             syncFeedActions();
+            const existingCard = deck.querySelector('.deck-card');
+            if (existingCard) maybeShowSwipeHint(existingCard);
             return;
         }
         deck.dataset.renderKey = deckKey;

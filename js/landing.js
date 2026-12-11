@@ -493,7 +493,7 @@ function confirmCropModal() {
     const sx = Math.max(0, Math.min(cropState.natW - sw, cx - sw / 2));
     const sy = Math.max(0, Math.min(cropState.natH - sh, cy - sh / 2));
 
-    const outW = Math.round(Math.min(PHOTO_W, sw));
+    const outW = Math.round(Math.min(PHOTO_W, Math.max(540, sw)));
     const outH = Math.round(outW / PHOTO_RATIO);
     const c = document.createElement('canvas');
     c.width = outW;
