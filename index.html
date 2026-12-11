@@ -101,17 +101,17 @@
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=75"
+        href="css/landing.css?v=76"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=70"
+        href="css/network.css?v=71"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=104"
+        href="css/auth.css?v=105"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -202,7 +202,13 @@
 
     <header class="logo-area">
 
-        <h1>WAVE</h1>
+        <div class="logo-brand">
+            <svg class="logo-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
+                <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
+                <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
+            </svg>
+            <h1>WAVE</h1>
+        </div>
         <button type="button" class="landing-theme-btn" id="landingThemeBtn" aria-label="Цветовая тема" title="Цветовая тема">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
@@ -287,6 +293,20 @@
         <main class="content">
             <button class="cta-button" id="startButton" type="button">Создать анкету</button>
             <p class="landing-footnote" id="landingFootnote">Бесплатно в Telegram · 18+</p>
+            <div class="landing-pillars" aria-label="Особенности Wave">
+                <div class="landing-pillar">
+                    <span class="landing-pillar-val">3 слота</span>
+                    <span class="landing-pillar-lbl">Фокус на живых диалогах</span>
+                </div>
+                <div class="landing-pillar">
+                    <span class="landing-pillar-val">Общие интересы</span>
+                    <span class="landing-pillar-lbl">Темы для первого сообщения</span>
+                </div>
+                <div class="landing-pillar">
+                    <span class="landing-pillar-val">Единый аккаунт</span>
+                    <span class="landing-pillar-lbl">Telegram и веб-версия</span>
+                </div>
+            </div>
         </main>
     </div>
 
@@ -532,25 +552,44 @@
             <button class="slots" id="slots" type="button" aria-label="Слоты волн"></button>
             <button class="feed-pill" id="feedWaves">Волны<span class="badge" id="wavesBadge" hidden>0</span></button>
         </header>
-        <div class="feed-chips" id="feedChips"></div>
-        <div class="deck" id="deck"></div>
-        <div class="feed-actions" id="feedActions" hidden>
-            <button type="button" class="feed-act-btn feed-act-pass" id="feedActPass" aria-label="Пропустить анкету" title="Пропустить">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <div class="feed-chips-bar" id="feedChipsBar">
+            <button type="button" class="feed-chips-nav is-prev" id="feedChipsPrev" aria-label="Прокрутить фильтры влево" hidden>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button type="button" class="feed-act-btn feed-act-undo" id="feedActUndo" aria-label="Вернуть предыдущую анкету" title="Назад" disabled>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-            </button>
-            <button type="button" class="feed-act-btn feed-act-wave" id="feedActWave" aria-label="Отправить лайк" title="Лайк">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <div class="feed-chips" id="feedChips"></div>
+            <button type="button" class="feed-chips-nav is-next" id="feedChipsNext" aria-label="Прокрутить фильтры вправо" hidden>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
         </div>
-        <div class="feed-key-hints" id="feedKeyHints" aria-hidden="true">
-            <span><kbd>←</kbd> Пропустить</span>
-            <span class="feed-key-sep">·</span>
-            <span><kbd>→</kbd> Волна</span>
-            <span class="feed-key-sep">·</span>
-            <span><kbd>Z</kbd> Отмена</span>
+        <div class="deck" id="deck"></div>
+        <div class="feed-actions" id="feedActions" hidden>
+            <div class="feed-act-col is-pass">
+                <button type="button" class="feed-act-btn feed-act-pass" id="feedActPass" aria-label="Пропустить анкету" title="Пропустить (←)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+                <span class="feed-act-key" id="feedKeyPass" aria-hidden="true">
+                    <kbd class="keycap"><svg viewBox="0 0 16 16" fill="none"><path d="M12.5 8H3.5M7 4.5L3.5 8L7 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></kbd>
+                    <span>Пропустить</span>
+                </span>
+            </div>
+            <div class="feed-act-col is-undo">
+                <button type="button" class="feed-act-btn feed-act-undo" id="feedActUndo" aria-label="Вернуть предыдущую анкету" title="Вернуть (Z)" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                </button>
+                <span class="feed-act-key" id="feedKeyUndo" aria-hidden="true">
+                    <kbd class="keycap">Z</kbd>
+                    <span>Вернуть</span>
+                </span>
+            </div>
+            <div class="feed-act-col is-wave">
+                <button type="button" class="feed-act-btn feed-act-wave" id="feedActWave" aria-label="Отправить лайк" title="Волна (→)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+                <span class="feed-act-key" id="feedKeyWave" aria-hidden="true">
+                    <kbd class="keycap"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8H12.5M9 4.5L12.5 8L9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></kbd>
+                    <span>Волна</span>
+                </span>
+            </div>
         </div>
         <div class="sheet" id="waveSheet" hidden>
             <div class="sheet-box">
@@ -1699,7 +1738,7 @@
 
     <script src="js/landing.js?v=87"></script>
 
-    <script src="js/feed.js?v=99"></script>
+    <script src="js/feed.js?v=100"></script>
 
     <script src="js/nav.js?v=94"></script>
 

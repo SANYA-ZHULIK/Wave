@@ -1701,7 +1701,7 @@ const Feed = (() => {
     function buildOnboardSteps() {
         const cardEl = document.querySelector('#deck .deck-card');
         const slotsEl = $('slots');
-        const chipsEl = $('feedChips');
+        const chipsEl = $('feedChipsBar') || $('feedChips');
         const hintEl = cardEl ? cardEl.querySelector('.hint') : null;
         const msgEl = cardEl ? cardEl.querySelector('.deck-msg-btn') : null;
         const list = [];
@@ -3084,11 +3084,110 @@ const Feed = (() => {
         resetDeck();
     }
 
+    function syncChipsNav() {
+        const bar = $('feedChipsBar');
+        const box = $('feedChips');
+        const prev = $('feedChipsPrev');
+        const next = $('feedChipsNext');
+        if (!bar || !box) return;
+        const maxScroll = Math.max(0, box.scrollWidth - box.clientWidth);
+        const canLeft = box.scrollLeft > 4;
+        const canRight = maxScroll > 4 && box.scrollLeft < maxScroll - 4;
+        bar.classList.toggle('has-scroll-left', canLeft);
+        bar.classList.toggle('has-scroll-right', canRight);
+        if (prev) prev.hidden = !canLeft;
+        if (next) next.hidden = !canRight;
+    }
+
+    function initChipsScroll() {
+        const box = $('feedChips');
+        const prev = $('feedChipsPrev');
+        const next = $('feedChipsNext');
+        if (!box) return;
+        let dragDown = false;
+        let dragMoved = false;
+        let startX = 0;
+        let startLeft = 0;
+
+        box.addEventListener('scroll', syncChipsNav, { passive: true });
+        window.addEventListener('resize', syncChipsNav, { passive: true });
+
+        box.addEventListener('wheel', (e) => {
+            if (box.scrollWidth <= box.clientWidth + 2) return;
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                box.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+
+        box.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            dragDown = true;
+            dragMoved = false;
+            startX = e.clientX;
+            startLeft = box.scrollLeft;
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!dragDown) return;
+            const dx = e.clientX - startX;
+            if (!dragMoved && Math.abs(dx) > 5) {
+                dragMoved = true;
+                box.classList.add('is-dragging');
+            }
+            if (dragMoved) {
+                box.scrollLeft = startLeft - dx;
+            }
+        });
+        const endDrag = () => {
+            if (!dragDown) return;
+            dragDown = false;
+            box.classList.remove('is-dragging');
+            if (dragMoved) {
+                setTimeout(() => { dragMoved = false; }, 0);
+            }
+        };
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+        box.addEventListener('click', (e) => {
+            if (dragMoved) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        }, true);
+
+        if (prev) {
+            prev.addEventListener('click', () => {
+                box.scrollBy({ left: -200, behavior: 'smooth' });
+            });
+        }
+        if (next) {
+            next.addEventListener('click', () => {
+                box.scrollBy({ left: 200, behavior: 'smooth' });
+            });
+        }
+    }
+
+    const keyPressTimers = {};
+    function flashFeedKey(btnId, keyId) {
+        [btnId, keyId].forEach((id) => {
+            const node = $(id);
+            if (!node) return;
+            node.classList.remove('is-key-press');
+            void node.offsetWidth;
+            node.classList.add('is-key-press');
+            clearTimeout(keyPressTimers[id]);
+            keyPressTimers[id] = setTimeout(() => node.classList.remove('is-key-press'), 190);
+        });
+    }
+
     function buildChips() {
-        const box = $('feedChips'); box.innerHTML = '';
-        const mk = (label, key, sel) => {
+        const box = $('feedChips');
+        const prevScroll = box.scrollLeft;
+        box.innerHTML = '';
+        const mk = (label, key, sel, parent) => {
             const b = el('button', 'chip sm' + (sel ? ' selected' : ''), label);
-            b.type = 'button'; b.dataset.key = key; box.appendChild(b);
+            b.type = 'button'; b.dataset.key = key; (parent || box).appendChild(b);
+            return b;
         };
         const sep = () => {
             const s = el('span', 'chips-sep');
@@ -3099,17 +3198,20 @@ const Feed = (() => {
         fBtn.type = 'button';
         fBtn.dataset.key = 'open_filters';
         fBtn.setAttribute('aria-label', 'Фильтры поиска');
-        fBtn.setAttribute('title', 'Фильтры поиска');
+        fBtn.setAttribute('title', 'Фильтры поиска (F)');
         fBtn.innerHTML = FILTER_ICON_SVG;
         box.appendChild(fBtn);
-        sep();
 
         const mine = (profile.intents || []).filter((k) => INTENTS[k]);          // только интересы из вашей анкеты
         if (st.intent && !mine.includes(st.intent)) st.intent = null;            // выбранной темы больше нет в анкете — сбрасываем
-        mk((profile.city || 'Мой город'), 'city', st.sameCity);                  // только ваш город
-        mk('Все города', 'all_cities', !st.sameCity);                            // поиск по всем городам
+        const geoGroup = el('div', 'chips-geo-group');
+        mk((profile.city || 'Мой город'), 'city', st.sameCity, geoGroup);        // только ваш город
+        mk('Все города', 'all_cities', !st.sameCity, geoGroup);                  // поиск по всем городам
+        box.appendChild(geoGroup);
         if (mine.length) sep();
         mine.forEach((k) => mk(INTENTS[k], k, st.intent === k));
+        box.scrollLeft = prevScroll;
+        requestAnimationFrame(syncChipsNav);
     }
     function onChip(e) {
         const c = e.target.closest('.chip');
@@ -3807,6 +3909,7 @@ const Feed = (() => {
         }
         const prevIntent = st.intent;
         buildChips(); renderStatus();
+        requestAnimationFrame(() => requestAnimationFrame(syncChipsNav));
         if (prevIntent !== st.intent) { resetDeck(); return; }
         if (dbOn()) {
             if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
@@ -4035,14 +4138,17 @@ const Feed = (() => {
                 if (e.key === 'ArrowLeft') {
                     if (!st.cur || st.busy) return;
                     e.preventDefault();
+                    flashFeedKey('feedActPass', 'feedKeyPass');
                     pass();
                 } else if (e.key === 'ArrowRight') {
                     if (!st.cur || st.busy) return;
                     e.preventDefault();
+                    flashFeedKey('feedActWave', 'feedKeyWave');
                     wave(null);
                 } else if (e.code === 'KeyZ' || (e.key === 'Backspace' && !activeEl?.closest('button'))) {
                     if (!lastPassed || st.busy || st.loading) return;
                     e.preventDefault();
+                    flashFeedKey('feedActUndo', 'feedKeyUndo');
                     undoLastPass();
                 } else if (e.code === 'KeyF') {
                     e.preventDefault();
@@ -4066,6 +4172,7 @@ const Feed = (() => {
             });
         }
         $('feedChips').addEventListener('click', onChip);
+        initChipsScroll();
         document.addEventListener('visibilitychange', () => {
             if (!dbOn() || !isComplete()) return;
             if (document.visibilityState === 'visible') {

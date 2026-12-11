@@ -269,39 +269,69 @@
 
 @media (min-width: 960px) {
     .landing-stage {
-        gap: 18px;
+        gap: 20px;
+    }
+
+    .landing-stage::before {
+        display: block;
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 420px;
+        height: 420px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(
+            circle,
+            rgba(var(--accent-rgb), 0.16) 0%,
+            rgba(var(--sec-rgb), 0.1) 42%,
+            transparent 72%
+        );
+        filter: blur(26px);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    [data-theme="light"] .landing-stage::before {
+        background: radial-gradient(
+            circle,
+            rgba(var(--l-accent-rgb), 0.14) 0%,
+            rgba(var(--l-sec-rgb), 0.08) 42%,
+            transparent 72%
+        );
     }
 
     .landing-ribbons {
-        width: 420px;
-        height: 310px;
+        width: 472px;
+        height: 346px;
     }
 
     .landing-deck {
-        width: 268px;
-        height: 320px;
+        width: 312px;
+        height: 372px;
     }
 
     .landing-card {
-        width: 224px;
-        border-radius: 26px;
+        width: 262px;
+        border-radius: 28px;
     }
 
     .landing-card-scrim {
-        padding: 40px 16px 15px;
+        padding: 48px 18px 17px;
     }
 
     .landing-card-name {
-        font-size: 16.5px;
+        font-size: 18px;
     }
 
     .landing-card-sep,
     .landing-card-city {
-        font-size: 13px;
+        font-size: 13.5px;
     }
 
     .landing-card-tags {
-        font-size: 12px;
+        font-size: 12.5px;
     }
 }
 
