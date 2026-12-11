@@ -1792,9 +1792,17 @@ const Feed = (() => {
 
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const isDesktopInApp = vw >= 960 && document.body.classList.contains('in-app');
+        const drawerEl = $('drawer');
+        const areaLeft = isDesktopInApp && drawerEl
+            ? Math.max(0, Math.round(drawerEl.getBoundingClientRect().width || 264))
+            : 0;
+        const areaRight = vw;
+        const areaW = Math.max(260, areaRight - areaLeft);
+
         const r = cur.el.getBoundingClientRect();
-        const padX = cur.padX || 0;
-        const padY = cur.padY || 0;
+        const padX = cur.id === 'filters' && isDesktopInApp ? 2 : (cur.padX || 0);
+        const padY = cur.id === 'filters' && isDesktopInApp ? 4 : (cur.padY || 0);
 
         const sx = Math.max(4, r.left - padX);
         const sy = Math.max(4, r.top - padY);
@@ -1808,11 +1816,20 @@ const Feed = (() => {
         spot.style.borderRadius = (cur.radius >= 999 ? Math.round(Math.max(sw, sh) / 2) : cur.radius) + 'px';
         spot.classList.toggle('is-dimmed', cur.id === 'swipe');
 
-        // Позиционируем компактную карточку подсказки так, чтобы она не перекрывала подсвеченный элемент
+        // Позиционируем компактную карточку подсказки внутри рабочей области ленты
+        const cardW = Math.round(Math.min(380, areaW - 32));
+        cardBox.style.width = cardW + 'px';
+        cardBox.style.right = 'auto';
+        cardBox.style.margin = '0';
+
         const cardRect = cardBox.getBoundingClientRect();
-        const cardH = Math.max(150, cardBox.offsetHeight || cardRect.height || 180);
-        const cardW = Math.max(220, cardRect.width || Math.min(380, vw - 32));
-        const cardLeft = (vw - cardW) / 2;
+        const cardH = Math.max(150, cardBox.offsetHeight || cardRect.height || 184);
+        const targetCx = sx + sw / 2;
+        const desiredLeft = cur.placement === 'bottom'
+            ? targetCx - cardW / 2
+            : targetCx - cardW / 2;
+        const cardLeft = Math.max(areaLeft + 16, Math.min(areaRight - cardW - 16, desiredLeft));
+
         const deckCard = document.querySelector('#deck .deck-card');
         const deckBottom = deckCard ? deckCard.getBoundingClientRect().bottom : vh - 12;
         const safeTop = Math.max(16, (typeof TG !== 'undefined' && TG.safeTop ? TG.safeTop() : 0) + 12);
@@ -1822,29 +1839,30 @@ const Feed = (() => {
         let caretMode = 'is-none';
 
         if (cur.placement === 'bottom') {
-            cardTop = Math.max(safeTop, vh - cardH - safeBottom);
+            const anchorBottom = deckCard ? Math.min(vh - 20, deckBottom - 14) : (vh - safeBottom);
+            cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, anchorBottom - cardH));
             caretMode = 'is-none';
         } else if (cur.placement === 'below') {
             cardTop = sy + sh + gap;
-            if (cardTop + cardH > vh - safeBottom) cardTop = Math.max(safeTop, vh - cardH - safeBottom);
+            if (cardTop + cardH > vh - 16) cardTop = Math.max(safeTop, vh - cardH - safeBottom);
             caretMode = 'is-top';
         } else {
             cardTop = sy - cardH - gap;
             if (cardTop < safeTop) {
-                cardTop = Math.min(vh - cardH - safeBottom, sy + sh + gap);
+                cardTop = Math.min(vh - cardH - 16, sy + sh + gap);
                 caretMode = 'is-top';
             } else {
                 caretMode = 'is-bottom';
             }
         }
 
+        cardBox.style.left = Math.round(cardLeft) + 'px';
         cardBox.style.top = Math.round(cardTop) + 'px';
 
         if (caret) {
             caret.classList.remove('is-top', 'is-bottom', 'is-none');
             caret.classList.add(caretMode);
             if (caretMode !== 'is-none') {
-                const targetCx = sx + sw / 2;
                 const localX = Math.max(26, Math.min(cardW - 26, targetCx - cardLeft));
                 caret.style.left = Math.round(localX) + 'px';
             }
@@ -1854,8 +1872,13 @@ const Feed = (() => {
             const isSwipe = cur.id === 'swipe';
             gesture.hidden = !isSwipe;
             if (isSwipe) {
-                const freeH = Math.max(80, cardTop - sy);
-                const gy = Math.round(sy + Math.min(freeH * 0.46, sh * 0.36));
+                gesture.style.left = Math.round(targetCx) + 'px';
+                gesture.style.maxWidth = Math.round(Math.min(360, Math.max(240, sw - 24))) + 'px';
+                const freeTop = sy + 24;
+                const freeBot = cardTop - 14;
+                const gy = freeBot > freeTop + 44
+                    ? Math.round((freeTop + freeBot) / 2)
+                    : Math.round(sy + sh * 0.32);
                 gesture.style.top = Math.max(sy + 44, gy) + 'px';
             }
         }
@@ -3516,7 +3539,10 @@ const Feed = (() => {
             }
             if (scr) scr.classList.remove('is-empty');
             body.appendChild(el('p', 'sec-note', `Ответ взаимностью откроет волну (1 из ${s.max || 3} слотов)`));
-            inc.forEach((r) => body.appendChild(incomingCard(r, () => loadWaves(false, 'likes'))));
+            const incGrid = el('div', 'waves-incoming-grid');
+            incGrid.dataset.count = String(inc.length);
+            inc.forEach((r) => incGrid.appendChild(incomingCard(r, () => loadWaves(false, 'likes'))));
+            body.appendChild(incGrid);
             return;
         }
 
@@ -3560,28 +3586,37 @@ const Feed = (() => {
         }
 
         if (scr) scr.classList.remove('is-empty');
+        const maxSlots = s.max || 3;
         const headStrip = el('div', 'waves-slot-head');
         const headTop = el('div', 'waves-slot-top');
-        headTop.appendChild(el('span', 'sec-title', `Активные волны · ${s.used} из ${s.max}`));
+        headTop.appendChild(el('span', 'sec-title', `Активные волны · ${s.used} из ${maxSlots}`));
         const meter = el('span', 'waves-slot-meter');
         meter.setAttribute('aria-hidden', 'true');
-        for (let i = 0; i < (s.max || 3); i++) {
+        for (let i = 0; i < maxSlots; i++) {
             meter.appendChild(el('i', 'waves-slot-pip' + (i < s.used ? ' is-used' : '')));
         }
         headTop.appendChild(meter);
         headStrip.append(headTop, el('p', 'sec-note', 'Нажмите на карточку, чтобы открыть анкету'));
         body.appendChild(headStrip);
 
-        mat.forEach((r) => body.appendChild(activeCard(r)));
-        for (let i = mat.length; i < s.max; i++) {
-            const freeSlot = el('button', 'slot-empty is-clickable');
-            freeSlot.type = 'button';
-            freeSlot.append(
-                el('span', 'slot-empty-lbl', 'Свободный слот'),
-                el('span', 'slot-empty-cta', 'Найти в ленте')
-            );
-            freeSlot.addEventListener('click', () => { TG.tap(); show(FEED); });
-            body.appendChild(freeSlot);
+        const cardsList = el('div', 'waves-cards-list');
+        mat.forEach((r) => cardsList.appendChild(activeCard(r)));
+        body.appendChild(cardsList);
+
+        if (mat.length < maxSlots) {
+            const freeGrid = el('div', 'waves-free-grid');
+            freeGrid.dataset.count = String(maxSlots - mat.length);
+            for (let i = mat.length; i < maxSlots; i++) {
+                const freeSlot = el('button', 'slot-empty is-clickable');
+                freeSlot.type = 'button';
+                freeSlot.append(
+                    el('span', 'slot-empty-lbl', 'Свободный слот'),
+                    el('span', 'slot-empty-cta', 'Найти в ленте')
+                );
+                freeSlot.addEventListener('click', () => { TG.tap(); show(FEED); });
+                freeGrid.appendChild(freeSlot);
+            }
+            body.appendChild(freeGrid);
         }
     }
 

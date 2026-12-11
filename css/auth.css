@@ -6490,6 +6490,18 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     background: rgba(255, 107, 107, 0.15);
 }
 
+.waves-cards-list,
+.waves-incoming-grid,
+.waves-free-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.waves-free-grid {
+    gap: 10px;
+}
+
 .slot-empty.is-clickable {
     width: 100%;
     padding: 14px 16px;
@@ -7186,7 +7198,8 @@ html.is-miniapp .web-sub-back {
         justify-content: flex-start;
     }
 
-    body.in-app .feed-screen:not(#screen-feed) .head-spacer {
+    body.in-app .feed-screen:not(#screen-feed) .head-spacer,
+    body.in-app .feed-screen:not(#screen-feed) .feed-head-left {
         display: none;
     }
 
@@ -7231,6 +7244,7 @@ html.is-miniapp .web-sub-back {
     .waves-tabs {
         max-width: 740px;
         width: calc(100% - 40px);
+        margin: 4px auto 12px;
     }
 
     .waves-body,
@@ -7251,17 +7265,74 @@ html.is-miniapp .web-sub-back {
         max-width: 720px;
     }
 
-    #screen-waves .waves-body:has(.card) {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-content: start;
+    #screen-waves .waves-body {
         gap: 14px;
     }
 
-    #screen-waves .waves-body:has(.card) > .waves-slot-head,
-    #screen-waves .waves-body:has(.card) > .sec-note,
-    #screen-waves .waves-body:has(.card) > .waves-inc-callout {
+    #screen-waves .waves-slot-head {
+        padding: 2px 0 4px;
+        gap: 6px;
+    }
+
+    #screen-waves .waves-cards-list .card,
+    #screen-waves .waves-incoming-grid[data-count="1"] .card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px 20px;
+        padding: 16px 18px;
+    }
+
+    #screen-waves .waves-cards-list .card .card-top,
+    #screen-waves .waves-incoming-grid[data-count="1"] .card .card-top {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    #screen-waves .waves-cards-list .card .w-btns,
+    #screen-waves .waves-incoming-grid[data-count="1"] .card .w-btns {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    #screen-waves .waves-cards-list .card .w-btn,
+    #screen-waves .waves-incoming-grid[data-count="1"] .card .w-btn {
+        min-width: 124px;
+        padding: 10px 18px;
+    }
+
+    #screen-waves .waves-cards-list .card .w-msg,
+    #screen-waves .waves-cards-list .card .sec-note,
+    #screen-waves .waves-incoming-grid[data-count="1"] .card .w-msg,
+    #screen-waves .waves-incoming-grid[data-count="1"] .card .sec-note {
         grid-column: 1 / -1;
+    }
+
+    #screen-waves .waves-free-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        margin-top: 2px;
+    }
+
+    #screen-waves .waves-free-grid[data-count="2"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #screen-waves .slot-empty.is-clickable {
+        min-height: 60px;
+        padding: 16px 18px;
+    }
+
+    #screen-waves .waves-incoming-grid:not([data-count="1"]) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
     }
 
     #screen-notifs .notif-sec:has(.card) {
@@ -7391,6 +7462,22 @@ html.is-miniapp .web-sub-back {
         border-color: rgba(var(--accent-rgb), 0.36);
     }
 
+    .slot-empty.is-clickable:hover {
+        background: rgba(var(--bg-elev-rgb), 0.62);
+    }
+
+    .onboard-skip:hover {
+        color: rgba(255, 255, 255, 0.88);
+    }
+
+    .onboard-btn-back:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .onboard-btn-next:hover {
+        filter: brightness(1.06);
+    }
+
     .prof-row:hover,
     .set-toggle-row:hover,
     .info-nav-row:hover {
@@ -7415,6 +7502,19 @@ html.is-miniapp .web-sub-back {
     [data-theme="light"] .feed-pill:hover {
         background: var(--l-surface);
         border-color: rgba(var(--l-ink-rgb), 0.2);
+    }
+
+    [data-theme="light"] .slot-empty.is-clickable:hover {
+        background: rgba(var(--l-card-rgb), 0.92);
+        border-color: rgba(var(--l-accent-rgb), 0.45);
+    }
+
+    [data-theme="light"] .onboard-skip:hover {
+        color: var(--l-ink);
+    }
+
+    [data-theme="light"] .onboard-btn-back:hover {
+        background: var(--l-surface-alt);
     }
 
     [data-theme="light"] .prof-row:hover,

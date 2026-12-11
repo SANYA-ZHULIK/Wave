@@ -34,10 +34,10 @@
 /* Праздничная гирлянда вдоль верхнего края */
 .ny-garland {
     position: fixed;
-    top: calc(var(--safe-top) - 7px);
+    top: var(--safe-top);
     left: 0;
     right: 0;
-    height: 28px;
+    height: 30px;
     z-index: 166;
     pointer-events: none;
     overflow: hidden;
@@ -46,9 +46,9 @@
     backface-visibility: hidden;
 }
 .ny-garland svg {
-    width: 100%;
-    height: 100%;
     display: block;
+    height: 30px;
+    max-width: none;
 }
 .ny-garland-wire {
     stroke: rgba(210, 228, 255, 0.24);
