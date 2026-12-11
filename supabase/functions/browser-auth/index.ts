@@ -286,8 +286,37 @@ Deno.serve(async (req) => {
       }),
     });
     if (!ins.ok) {
-      console.error("Failed to insert auth challenge:", ins.status, await ins.text().catch(() => ""));
-      return jsonResponse({ error: "Failed to start auth" }, 500, corsHeaders);
+      const errBody = await ins.text().catch(() => "");
+      console.error("Failed to insert auth challenge:", ins.status, errBody);
+      let dbCode = "";
+      try {
+        const parsed = JSON.parse(errBody) as { code?: unknown };
+        if (typeof parsed?.code === "string") dbCode = parsed.code;
+      } catch {
+        // ignore non-json
+      }
+      const isMissingTable = ins.status === 404 || dbCode === "PGRST205" || dbCode === "42P01";
+      if (isMissingTable) {
+        return jsonResponse({
+          error: "Database schema missing: run supabase/sql/browser_auth.sql",
+          code: "SCHEMA_MISSING",
+          dbStatus: ins.status,
+          dbCode,
+        }, 503, corsHeaders);
+      }
+      if (dbCode === "42501") {
+        return jsonResponse({
+          error: "Permission denied for browser_auth_challenges: grant to service_role",
+          code: "PERMISSION_DENIED",
+          dbStatus: ins.status,
+          dbCode,
+        }, 500, corsHeaders);
+      }
+      return jsonResponse({
+        error: "Failed to start auth",
+        code: dbCode || "DB_INSERT_ERROR",
+        dbStatus: ins.status,
+      }, 500, corsHeaders);
     }
     const botUrl = `https://t.me/${encodeURIComponent(botUsername)}?start=${encodeURIComponent(code)}`;
     return jsonResponse({

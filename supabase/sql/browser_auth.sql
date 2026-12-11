@@ -35,3 +35,10 @@ create index if not exists idx_browser_sessions_expires
 -- Доступ только через service_role (Edge Functions), без публичных политик для anon/authenticated
 alter table public.browser_auth_challenges enable row level security;
 alter table public.browser_sessions enable row level security;
+
+revoke all on table public.browser_auth_challenges from anon, authenticated;
+revoke all on table public.browser_sessions from anon, authenticated;
+grant all on table public.browser_auth_challenges to service_role;
+grant all on table public.browser_sessions to service_role;
+
+notify pgrst, 'reload schema';

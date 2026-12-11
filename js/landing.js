@@ -1577,10 +1577,14 @@ async function startBrowserAuthFlow() {
         let friendly = 'Не удалось создать ссылку для входа. Проверьте интернет и попробуйте снова.';
         if (code === 'OFFLINE') {
             friendly = 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.';
-        } else if (code === 'NOT_DEPLOYED' || msg.includes('404')) {
+        } else if (code === 'NOT_DEPLOYED' || (err && err.status === 404)) {
             friendly = 'Сервис входа (browser-auth) ещё не развёрнут в Supabase. Выполните шаги из supabase/BROWSER_AUTH_SETUP.md и нажмите «Попробовать ещё раз».';
         } else if (code === 'CORS_OR_NETWORK' || (err && err.status === 403)) {
             friendly = 'Браузерный домен пока не разрешён на сервере входа — проверьте деплой browser-auth и добавьте адрес сайта в ALLOWED_ORIGINS в Supabase.';
+        } else if ((err && (err.status === 500 || err.status === 503)) || /SCHEMA_MISSING|PERMISSION_DENIED|Permission denied|Failed to start auth|Server misconfigured/i.test(msg)) {
+            friendly = /PERMISSION_DENIED|Permission denied/i.test(msg)
+                ? 'Нет прав доступа (GRANT) для таблиц браузерного входа — выполните SQL из supabase/sql/browser_auth.sql в Supabase SQL Editor.'
+                : 'В Supabase не применены таблицы или права для браузерного входа — выполните SQL из supabase/sql/browser_auth.sql и проверьте секреты функции browser-auth.';
         }
         showBrowserAuthError(friendly, true);
     }
