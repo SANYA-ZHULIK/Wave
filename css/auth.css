@@ -476,8 +476,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     transform: translate3d(0, 0, 0);
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    contain: layout paint;
-    isolation: isolate;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     will-change: transform, opacity;
     touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
@@ -526,8 +524,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     -webkit-user-select: none;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    contain: layout paint;
-    isolation: isolate;
     transform: translate3d(0, 8px, 0) scale(0.95);
     opacity: 0.72;
     will-change: transform, opacity;
@@ -913,18 +909,16 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     pointer-events: none;
     opacity: 0;
     will-change: opacity;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     transition: opacity 0.22s ease;
 }
 .deck-card.dragging .swipe-aura { transition: none; }
 .swipe-aura-like {
     background: radial-gradient(circle at 82% 38%, rgba(var(--accent-rgb), 0.34) 0%, rgba(var(--accent-rgb), 0.1) 42%, transparent 74%);
-    box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.65);
+    border: 1.5px solid rgba(var(--accent-rgb), 0.65);
 }
 .swipe-aura-pass {
     background: radial-gradient(circle at 18% 38%, rgba(255, 107, 107, 0.32) 0%, rgba(255, 107, 107, 0.1) 42%, transparent 74%);
-    box-shadow: inset 0 0 0 1.5px rgba(255, 107, 107, 0.62);
+    border: 1.5px solid rgba(255, 107, 107, 0.62);
 }
 
 .swipe-badge {
@@ -942,8 +936,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     opacity: 0;
     transform: translate3d(-50%, -50%, 0) scale(0.55);
     will-change: opacity, transform;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
 }
 .deck-card.dragging .swipe-badge {
@@ -1003,7 +995,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transform: translateZ(0);
     transition: transform 0.15s, background 0.2s, color 0.2s;
 }
 .deck-more-btn svg { width: 20px; height: 20px; }
@@ -1013,9 +1004,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     font-size: 120px; font-weight: 800; color: rgba(255,255,255,0.35);
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     background:
         radial-gradient(circle at 28% 22%, rgba(var(--sec-rgb), 0.22), transparent 62%),
         radial-gradient(circle at 76% 74%, rgba(var(--accent-rgb), 0.12), transparent 64%),
@@ -1024,9 +1012,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .deck-photo.is-tap-zoomable { cursor: pointer; }
 .deck-photo img {
     width: 100%; height: 100%; object-fit: cover;
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     pointer-events: none;
     -webkit-user-drag: none;
     transition: opacity 0.18s ease;
@@ -1055,9 +1040,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .deck-info {
     position: absolute; left: 0; right: 0; bottom: 0; padding: 84px 18px 20px;
     background: linear-gradient(transparent, rgba(var(--bg-rgb),0.58) 32%, rgba(var(--bg-rgb),0.96));
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
     display: flex; flex-direction: column; gap: 9px;
 }
 .deck-head-row {

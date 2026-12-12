@@ -1536,14 +1536,6 @@ const Feed = (() => {
         let underCard = null;
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
         let tracking = false, dragging = false, tapEligible = false, pointerId = null, readyDir = null;
-        let rafId = 0;
-
-        function cancelFrame() {
-            if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = 0;
-            }
-        }
 
         function clearFeedback() {
             readyDir = null;
@@ -1567,78 +1559,18 @@ const Feed = (() => {
             }
         }
 
-        function applyDragFrame() {
-            rafId = 0;
-            if (!tracking || !dragging || !card.isConnected) return;
-
-            const rot = Math.max(-16, Math.min(16, dx * 0.05));
-            const moveY = dy * 0.14;
-            card.style.transform = `translate3d(${dx.toFixed(1)}px, ${moveY.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-
-            const progress = Math.min(1, Math.abs(dx) / 96);
-            const eased = Math.pow(progress, 0.85);
-            const scale = 0.56 + eased * 0.5;
-            const shiftX = Math.max(-22, Math.min(22, dx * 0.14));
-            const isReady = progress >= 0.88;
-
-            const under = underCard || (underCard = getUnder());
-            if (under) {
-                const underP = Math.min(1, Math.abs(dx) / 115);
-                const uScale = 0.95 + underP * 0.05;
-                const uY = 8 * (1 - underP);
-                const uOpacity = 0.72 + underP * 0.28;
-                under.classList.remove('is-under-enter');
-                under.classList.add('is-tracking');
-                under.style.transform = `translate3d(0, ${uY.toFixed(2)}px, 0) scale(${uScale.toFixed(4)})`;
-                under.style.opacity = uOpacity.toFixed(3);
-            }
-
-            if (dx > 0) {
-                if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
-                else if (!isReady && readyDir === 'right') readyDir = null;
-
-                if (auraLike) auraLike.style.opacity = eased.toFixed(3);
-                if (auraPass) auraPass.style.opacity = '0';
-                if (badgeLike) {
-                    badgeLike.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
-                    badgeLike.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(-8 * (1 - eased)).toFixed(1)}deg)`;
-                    badgeLike.classList.toggle('is-ready', isReady);
-                }
-                if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
-            } else {
-                if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
-                else if (!isReady && readyDir === 'left') readyDir = null;
-
-                if (auraPass) auraPass.style.opacity = eased.toFixed(3);
-                if (auraLike) auraLike.style.opacity = '0';
-                if (badgePass) {
-                    badgePass.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
-                    badgePass.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(8 * (1 - eased)).toFixed(1)}deg)`;
-                    badgePass.classList.toggle('is-ready', isReady);
-                }
-                if (badgeLike) { badgeLike.style.opacity = '0'; badgeLike.classList.remove('is-ready'); }
-            }
-        }
-
         function resetCard() {
-            cancelFrame();
-            card.dataset.leaveToken = String((Number(card.dataset.leaveToken || 0)) + 1);
             card.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
+            void card.offsetWidth;
             card.classList.add('snap-back');
-            requestAnimationFrame(() => {
-                if (tracking || dragging || !card.isConnected) return;
-                card.style.transform = '';
-                clearFeedback();
-            });
-            setTimeout(() => {
-                if (!tracking && !dragging) card.classList.remove('snap-back');
-            }, 310);
+            card.style.transform = '';
+            clearFeedback();
+            setTimeout(() => card.classList.remove('snap-back'), 300);
         }
 
         card.addEventListener('pointerdown', (e) => {
             if (st.busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
             if (e.target.closest('button, a, input, textarea, .hint')) return;
-            cancelFrame();
             tracking = true;
             dragging = false;
             underCard = getUnder();
@@ -1674,12 +1606,57 @@ const Feed = (() => {
             }
 
             e.preventDefault();
-            if (!rafId) rafId = requestAnimationFrame(applyDragFrame);
+            const rot = Math.max(-16, Math.min(16, dx * 0.05));
+            const moveY = dy * 0.14;
+            card.style.transform = `translate3d(${dx}px, ${moveY}px, 0) rotate(${rot}deg)`;
+
+            const progress = Math.min(1, Math.abs(dx) / 96);
+            const eased = Math.pow(progress, 0.85);
+            const scale = 0.56 + eased * 0.5;
+            const shiftX = Math.max(-22, Math.min(22, dx * 0.14));
+            const isReady = progress >= 0.88;
+
+            const under = underCard || (underCard = getUnder());
+            if (under) {
+                const underP = Math.min(1, Math.abs(dx) / 115);
+                const uScale = 0.95 + underP * 0.05;
+                const uY = 8 * (1 - underP);
+                const uOpacity = 0.72 + underP * 0.28;
+                under.classList.remove('is-under-enter');
+                under.classList.add('is-tracking');
+                under.style.transform = `translate3d(0, ${uY.toFixed(2)}px, 0) scale(${uScale.toFixed(4)})`;
+                under.style.opacity = uOpacity.toFixed(3);
+            }
+
+            if (dx > 0) {
+                if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
+                else if (!isReady && readyDir === 'right') readyDir = null;
+
+                if (auraLike) auraLike.style.opacity = String(eased);
+                if (auraPass) auraPass.style.opacity = '0';
+                if (badgeLike) {
+                    badgeLike.style.opacity = String(Math.min(1, eased * 1.15));
+                    badgeLike.style.transform = `translate3d(calc(-50% + ${shiftX}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(-8 * (1 - eased)).toFixed(1)}deg)`;
+                    badgeLike.classList.toggle('is-ready', isReady);
+                }
+                if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
+            } else {
+                if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
+                else if (!isReady && readyDir === 'left') readyDir = null;
+
+                if (auraPass) auraPass.style.opacity = String(eased);
+                if (auraLike) auraLike.style.opacity = '0';
+                if (badgePass) {
+                    badgePass.style.opacity = String(Math.min(1, eased * 1.15));
+                    badgePass.style.transform = `translate3d(calc(-50% + ${shiftX}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(8 * (1 - eased)).toFixed(1)}deg)`;
+                    badgePass.classList.toggle('is-ready', isReady);
+                }
+                if (badgeLike) { badgeLike.style.opacity = '0'; badgeLike.classList.remove('is-ready'); }
+            }
         });
 
         function onEnd(e) {
             if (!tracking || e.pointerId !== pointerId) return;
-            cancelFrame();
             tracking = false;
             if (!dragging) {
                 underCard = null;
@@ -2284,19 +2261,15 @@ const Feed = (() => {
                 under.classList.add('is-promoting');
             }
             if (c) {
-                const tok = String((Number(c.dataset.leaveToken || 0)) + 1);
-                c.dataset.leaveToken = tok;
                 const badge = c.querySelector(dir === 'right' ? '.swipe-badge-like' : '.swipe-badge-pass');
                 const aura = c.querySelector(dir === 'right' ? '.swipe-aura-like' : '.swipe-aura-pass');
                 if (aura) aura.style.opacity = '1';
                 if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
                 c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
-                requestAnimationFrame(() => {
-                    if (!c.isConnected || c.dataset.leaveToken !== tok) return;
-                    c.classList.add('leave-' + dir);
-                });
+                void c.offsetWidth;
+                c.classList.add('leave-' + dir);
             }
-            setTimeout(res, c ? 295 : 0);
+            setTimeout(res, c ? 280 : 0);
         });
     }
     function restoreDeckCard() {
@@ -2308,20 +2281,17 @@ const Feed = (() => {
             under.style.opacity = '';
         }
         if (!c) return;
-        c.dataset.leaveToken = String((Number(c.dataset.leaveToken || 0)) + 1);
         c.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
+        void c.offsetWidth;
         c.classList.add('snap-back');
-        requestAnimationFrame(() => {
-            if (!c.isConnected) return;
-            c.style.transform = '';
-            c.querySelectorAll('.swipe-aura').forEach((a) => { a.style.opacity = '0'; });
-            c.querySelectorAll('.swipe-badge').forEach((b) => {
-                b.style.opacity = '0';
-                b.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
-                b.classList.remove('is-ready', 'is-commit');
-            });
+        c.style.transform = '';
+        c.querySelectorAll('.swipe-aura').forEach((a) => { a.style.opacity = '0'; });
+        c.querySelectorAll('.swipe-badge').forEach((b) => {
+            b.style.opacity = '0';
+            b.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
+            b.classList.remove('is-ready', 'is-commit');
         });
-        setTimeout(() => c.classList.remove('snap-back'), 310);
+        setTimeout(() => c.classList.remove('snap-back'), 300);
     }
 
     /* ---------- действия ---------- */
