@@ -59,7 +59,6 @@
     fill: rgba(255, 255, 255, 0.28);
 }
 .ny-lamp {
-    will-change: opacity;
     animation: nyLampTwinkle 3.2s ease-in-out infinite;
 }
 .ny-lamp.d1 { animation-delay: 0s; }

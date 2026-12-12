@@ -933,43 +933,49 @@ const Feed = (() => {
         const viewer = $('photoViewer');
         const img = $('photoViewerImg');
         if (!viewer || !img) return;
-        let startY = 0, dy = 0, tracking = false, dragging = false, pointerId = null;
+        let startX = 0, startY = 0, dy = 0;
+        let mode = null; // 'touch' | 'pointer' | null
+        let pointerId = null, activeTouchId = null, dragging = false;
 
-        img.addEventListener('pointerdown', (e) => {
-            if (viewerClosing || (e.pointerType === 'mouse' && e.button !== 0)) return;
-            tracking = true;
-            dragging = false;
-            pointerId = e.pointerId;
-            startY = e.clientY;
-            dy = 0;
-        });
-
-        img.addEventListener('pointermove', (e) => {
-            if (!tracking || e.pointerId !== pointerId) return;
-            dy = e.clientY - startY;
+        function handleMove(clientX, clientY, ev) {
+            const dx = clientX - startX;
+            dy = clientY - startY;
             if (!dragging) {
-                if (Math.abs(dy) < 10) return;
+                if (Math.abs(dy) < 10 && Math.abs(dx) < 10) return;
+                if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+                    mode = null;
+                    pointerId = null;
+                    activeTouchId = null;
+                    return;
+                }
                 dragging = true;
                 viewer.classList.add('is-dragging');
                 img.style.transition = 'none';
-                try { img.setPointerCapture(pointerId); } catch (err) {}
+                if (mode === 'pointer' && pointerId !== null) {
+                    try { img.setPointerCapture(pointerId); } catch (err) {}
+                }
             }
-            e.preventDefault();
+            if (ev && ev.cancelable) ev.preventDefault();
             const progress = Math.min(1, Math.abs(dy) / 220);
             const scale = Math.max(0.76, 1 - progress * 0.22);
             img.style.transform = `translate3d(0, ${dy}px, 0) scale(${scale})`;
             viewer.style.background = `rgba(var(--bg-deep-rgb), ${(0.94 * (1 - progress * 0.72)).toFixed(2)})`;
-        });
+        }
 
-        function onEnd(e) {
-            if (!tracking || e.pointerId !== pointerId) return;
-            tracking = false;
+        function finish(cancelled) {
+            const prevMode = mode;
+            const prevPid = pointerId;
+            mode = null;
+            pointerId = null;
+            activeTouchId = null;
             if (!dragging) return;
             dragging = false;
-            try { img.releasePointerCapture(pointerId); } catch (err) {}
+            if (prevMode === 'pointer' && prevPid !== null) {
+                try { img.releasePointerCapture(prevPid); } catch (err) {}
+            }
             viewer.classList.remove('is-dragging');
 
-            if (Math.abs(dy) >= 85) {
+            if (!cancelled && Math.abs(dy) >= 85) {
                 closePhotoViewer();
             } else {
                 viewer.style.background = '';
@@ -978,8 +984,66 @@ const Feed = (() => {
             }
         }
 
-        img.addEventListener('pointerup', onEnd);
-        img.addEventListener('pointercancel', onEnd);
+        img.addEventListener('touchstart', (e) => {
+            if (viewerClosing || e.touches.length !== 1) {
+                if (mode === 'touch') finish(true);
+                return;
+            }
+            const t = e.touches[0];
+            mode = 'touch';
+            activeTouchId = t.identifier;
+            dragging = false;
+            startX = t.clientX;
+            startY = t.clientY;
+            dy = 0;
+        }, { passive: true });
+
+        img.addEventListener('touchmove', (e) => {
+            if (mode !== 'touch') return;
+            let t = null;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { t = e.touches[i]; break; }
+            }
+            if (!t) return;
+            handleMove(t.clientX, t.clientY, e);
+        }, { passive: false });
+
+        img.addEventListener('touchend', (e) => {
+            if (mode !== 'touch') return;
+            let stillActive = false;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { stillActive = true; break; }
+            }
+            if (!stillActive) finish(false);
+        }, { passive: true });
+
+        img.addEventListener('touchcancel', () => {
+            if (mode === 'touch') finish(true);
+        }, { passive: true });
+
+        img.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch' || mode === 'touch') return;
+            if (viewerClosing || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            mode = 'pointer';
+            dragging = false;
+            pointerId = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            dy = 0;
+        });
+
+        img.addEventListener('pointermove', (e) => {
+            if (mode !== 'pointer' || e.pointerId !== pointerId) return;
+            handleMove(e.clientX, e.clientY, e);
+        });
+
+        function onPointerEnd(e) {
+            if (mode !== 'pointer' || e.pointerId !== pointerId) return;
+            finish(e.type === 'pointercancel');
+        }
+
+        img.addEventListener('pointerup', onPointerEnd);
+        img.addEventListener('pointercancel', onPointerEnd);
     }
 
     function avatar(r, cls, zoomable = false) {
@@ -1017,6 +1081,7 @@ const Feed = (() => {
                 im.onload = () => (im.decode ? im.decode().then(reveal, reveal) : reveal());
                 im.onerror = () => showFallback();
             } else {
+                rememberImage(r.photo_path, im);
                 a.classList.remove('is-photo-loading');
                 a.dataset.photoUrl = u;
                 if (zoomable) a.classList.add('is-zoomable');
@@ -1535,7 +1600,8 @@ const Feed = (() => {
         const getUnder = () => card.parentElement && card.parentElement.querySelector('.deck-card-under');
         let underCard = null;
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
-        let tracking = false, dragging = false, tapEligible = false, pointerId = null, readyDir = null;
+        let mode = null; // 'touch' | 'pointer' | null
+        let dragging = false, tapEligible = false, pointerId = null, activeTouchId = null, readyDir = null;
 
         function clearFeedback() {
             readyDir = null;
@@ -1564,32 +1630,29 @@ const Feed = (() => {
             void card.offsetWidth;
             card.classList.add('snap-back');
             card.style.transform = '';
-            card.style.boxShadow = '';
             clearFeedback();
             setTimeout(() => card.classList.remove('snap-back'), 300);
         }
 
-        card.addEventListener('pointerdown', (e) => {
-            if (st.busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
-            if (e.target.closest('button, a, input, textarea, .hint')) return;
-            tracking = true;
+        function beginTracking(nextMode, target, clientX, clientY) {
+            if (st.busy || (target && target.closest('button, a, input, textarea, .hint'))) return false;
+            mode = nextMode;
             dragging = false;
             underCard = getUnder();
-            tapEligible = !e.target.closest('.deck-head-row, .tags, .deck-bio-wrap, .deck-more-btn');
-            pointerId = e.pointerId;
-            startX = e.clientX;
-            startY = e.clientY;
+            tapEligible = !(target && target.closest('.deck-head-row, .tags, .deck-bio-wrap, .deck-more-btn'));
+            startX = clientX;
+            startY = clientY;
             dx = 0;
             dy = 0;
             readyDir = null;
             startTime = Date.now();
             card.classList.remove('snap-back', 'is-entering', 'is-undo-entering');
-        });
+            return true;
+        }
 
-        card.addEventListener('pointermove', (e) => {
-            if (!tracking || e.pointerId !== pointerId) return;
-            dx = e.clientX - startX;
-            dy = e.clientY - startY;
+        function handleMove(clientX, clientY, ev) {
+            dx = clientX - startX;
+            dy = clientY - startY;
 
             if (tapEligible && (Math.abs(dx) >= 8 || Math.abs(dy) >= 8)) {
                 tapEligible = false;
@@ -1598,15 +1661,20 @@ const Feed = (() => {
             if (!dragging) {
                 if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
                 if (Math.abs(dy) > Math.abs(dx) * 1.25) {
-                    tracking = false;
+                    mode = null;
+                    pointerId = null;
+                    activeTouchId = null;
+                    underCard = null;
                     return;
                 }
                 dragging = true;
                 card.classList.add('dragging');
-                try { card.setPointerCapture(pointerId); } catch (err) {}
+                if (mode === 'pointer' && pointerId !== null) {
+                    try { card.setPointerCapture(pointerId); } catch (err) {}
+                }
             }
 
-            e.preventDefault();
+            if (ev && ev.cancelable) ev.preventDefault();
             const rot = Math.max(-16, Math.min(16, dx * 0.05));
             const moveY = dy * 0.14;
             card.style.transform = `translate3d(${dx}px, ${moveY}px, 0) rotate(${rot}deg)`;
@@ -1629,7 +1697,6 @@ const Feed = (() => {
                 under.style.opacity = uOpacity.toFixed(3);
             }
 
-            const skipShadow = typeof isAndroid !== 'undefined' && isAndroid;
             if (dx > 0) {
                 if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
                 else if (!isReady && readyDir === 'right') readyDir = null;
@@ -1642,9 +1709,6 @@ const Feed = (() => {
                     badgeLike.classList.toggle('is-ready', isReady);
                 }
                 if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
-                if (!skipShadow) {
-                    card.style.boxShadow = `0 0 0 1.5px rgba(var(--accent-rgb), ${(eased * 0.72).toFixed(2)}), 0 18px 42px rgba(0,0,0,0.48), 0 0 36px rgba(var(--accent-rgb), ${(eased * 0.24).toFixed(2)})`;
-                }
             } else {
                 if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
                 else if (!isReady && readyDir === 'left') readyDir = null;
@@ -1657,24 +1721,32 @@ const Feed = (() => {
                     badgePass.classList.toggle('is-ready', isReady);
                 }
                 if (badgeLike) { badgeLike.style.opacity = '0'; badgeLike.classList.remove('is-ready'); }
-                if (!skipShadow) {
-                    card.style.boxShadow = `0 0 0 1.5px rgba(255, 107, 107, ${(eased * 0.68).toFixed(2)}), 0 18px 42px rgba(0,0,0,0.48), 0 0 36px rgba(255, 107, 107, ${(eased * 0.22).toFixed(2)})`;
-                }
             }
-        });
+        }
 
-        function onEnd(e) {
-            if (!tracking || e.pointerId !== pointerId) return;
-            tracking = false;
+        function finishSwipe(cancelled) {
+            const prevMode = mode;
+            const prevPid = pointerId;
+            mode = null;
+            pointerId = null;
+            activeTouchId = null;
             if (!dragging) {
                 underCard = null;
-                if (e.type === 'pointerup' && tapEligible && typeof onTapPhoto === 'function') {
+                if (!cancelled && tapEligible && typeof onTapPhoto === 'function') {
                     onTapPhoto();
                 }
                 return;
             }
             dragging = false;
-            try { card.releasePointerCapture(pointerId); } catch (err) {}
+            if (prevMode === 'pointer' && prevPid !== null) {
+                try { card.releasePointerCapture(prevPid); } catch (err) {}
+            }
+
+            if (cancelled) {
+                resetCard();
+                underCard = null;
+                return;
+            }
 
             const elapsed = Math.max(1, Date.now() - startTime);
             const velocity = Math.abs(dx) / elapsed;
@@ -1698,8 +1770,58 @@ const Feed = (() => {
             underCard = null;
         }
 
-        card.addEventListener('pointerup', onEnd);
-        card.addEventListener('pointercancel', onEnd);
+        card.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) {
+                if (mode === 'touch') finishSwipe(true);
+                return;
+            }
+            const t = e.touches[0];
+            if (!beginTracking('touch', e.target, t.clientX, t.clientY)) return;
+            activeTouchId = t.identifier;
+        }, { passive: true });
+
+        card.addEventListener('touchmove', (e) => {
+            if (mode !== 'touch') return;
+            let t = null;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { t = e.touches[i]; break; }
+            }
+            if (!t) return;
+            handleMove(t.clientX, t.clientY, e);
+        }, { passive: false });
+
+        card.addEventListener('touchend', (e) => {
+            if (mode !== 'touch') return;
+            let stillActive = false;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { stillActive = true; break; }
+            }
+            if (!stillActive) finishSwipe(false);
+        }, { passive: true });
+
+        card.addEventListener('touchcancel', () => {
+            if (mode === 'touch') finishSwipe(true);
+        }, { passive: true });
+
+        card.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch' || mode === 'touch') return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (!beginTracking('pointer', e.target, e.clientX, e.clientY)) return;
+            pointerId = e.pointerId;
+        });
+
+        card.addEventListener('pointermove', (e) => {
+            if (mode !== 'pointer' || e.pointerId !== pointerId) return;
+            handleMove(e.clientX, e.clientY, e);
+        });
+
+        function onPointerEnd(e) {
+            if (mode !== 'pointer' || e.pointerId !== pointerId) return;
+            finishSwipe(e.type === 'pointercancel');
+        }
+
+        card.addEventListener('pointerup', onPointerEnd);
+        card.addEventListener('pointercancel', onPointerEnd);
     }
 
     function shouldShowOnboard() {
@@ -2275,7 +2397,6 @@ const Feed = (() => {
                 if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
                 c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
                 void c.offsetWidth;
-                c.style.boxShadow = '';
                 c.classList.add('leave-' + dir);
             }
             setTimeout(res, c ? 280 : 0);
@@ -2294,7 +2415,6 @@ const Feed = (() => {
         void c.offsetWidth;
         c.classList.add('snap-back');
         c.style.transform = '';
-        c.style.boxShadow = '';
         c.querySelectorAll('.swipe-aura').forEach((a) => { a.style.opacity = '0'; });
         c.querySelectorAll('.swipe-badge').forEach((b) => {
             b.style.opacity = '0';

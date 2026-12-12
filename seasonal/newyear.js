@@ -84,11 +84,74 @@ const WaveSeasonal = (() => {
         let flakes = [];
         let width = 0;
         let height = 0;
+        let dpr = 1;
         let lastTs = 0;
         let bound = false;
+        let spriteTheme = '';
+        let sprites = null;
 
         const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
+
+        function buildCrystalSprite(size, strokeColor, lineWidth) {
+            const c = document.createElement('canvas');
+            const scale = 2;
+            c.width = size * scale;
+            c.height = size * scale;
+            const g = c.getContext('2d');
+            if (!g) return c;
+            g.scale(scale, scale);
+            const cx = size / 2;
+            const r = size * 0.42;
+            const branchAt = r * 0.58;
+            const branchLen = r * 0.34;
+            g.translate(cx, cx);
+            g.strokeStyle = strokeColor;
+            g.lineWidth = lineWidth;
+            g.lineCap = 'round';
+            g.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i;
+                const ca = Math.cos(a);
+                const sa = Math.sin(a);
+                g.moveTo(0, 0);
+                g.lineTo(ca * r, sa * r);
+                const bx = ca * branchAt;
+                const by = sa * branchAt;
+                g.moveTo(bx, by);
+                g.lineTo(bx + Math.cos(a + 0.65) * branchLen, by + Math.sin(a + 0.65) * branchLen);
+                g.moveTo(bx, by);
+                g.lineTo(bx + Math.cos(a - 0.65) * branchLen, by + Math.sin(a - 0.65) * branchLen);
+            }
+            g.stroke();
+            return c;
+        }
+
+        function buildDotSprite(color) {
+            const c = document.createElement('canvas');
+            c.width = 16;
+            c.height = 16;
+            const g = c.getContext('2d');
+            if (!g) return c;
+            g.fillStyle = color;
+            g.beginPath();
+            g.arc(8, 8, 6.5, 0, Math.PI * 2);
+            g.fill();
+            return c;
+        }
+
+        function ensureSprites(isLight) {
+            const key = isLight ? 'light' : 'dark';
+            if (sprites && spriteTheme === key) return sprites;
+            spriteTheme = key;
+            sprites = {
+                crystalSm: buildCrystalSprite(22, isLight ? 'rgba(74, 108, 162, 0.78)' : 'rgba(236, 246, 255, 0.96)', 1.15),
+                crystalLg: buildCrystalSprite(26, isLight ? 'rgba(74, 108, 162, 0.78)' : 'rgba(236, 246, 255, 0.96)', 1.3),
+                dotCool: buildDotSprite(isLight ? 'rgba(82, 114, 166, 0.75)' : 'rgba(245, 250, 255, 0.98)'),
+                dotWarm: buildDotSprite(isLight ? 'rgba(186, 132, 24, 0.78)' : 'rgba(253, 224, 128, 0.96)')
+            };
+            return sprites;
+        }
 
         function createFlake(randomY) {
             const roll = Math.random();
@@ -122,13 +185,13 @@ const WaveSeasonal = (() => {
 
         function resize() {
             if (!canvas) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             width = window.innerWidth || document.documentElement.clientWidth || 390;
             height = window.innerHeight || document.documentElement.clientHeight || 844;
             canvas.width = Math.round(width * dpr);
             canvas.height = Math.round(height * dpr);
             if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const target = width < 480 ? 58 : 78;
+            const target = width < 480 ? 52 : 72;
             if (!flakes.length) {
                 for (let i = 0; i < target; i++) flakes.push(createFlake(true));
             } else if (flakes.length < target) {
@@ -138,37 +201,12 @@ const WaveSeasonal = (() => {
             }
         }
 
-        function drawSnowflake(x, y, r, rot, color) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(rot);
-            ctx.strokeStyle = color;
-            ctx.lineWidth = r > 5.5 ? 1.25 : 1.05;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            const branchAt = r * 0.58;
-            const branchLen = r * 0.34;
-            for (let i = 0; i < 6; i++) {
-                const a = (Math.PI / 3) * i;
-                const ca = Math.cos(a);
-                const sa = Math.sin(a);
-                ctx.moveTo(0, 0);
-                ctx.lineTo(ca * r, sa * r);
-                const bx = ca * branchAt;
-                const by = sa * branchAt;
-                ctx.moveTo(bx, by);
-                ctx.lineTo(bx + Math.cos(a + 0.65) * branchLen, by + Math.sin(a + 0.65) * branchLen);
-                ctx.moveTo(bx, by);
-                ctx.lineTo(bx + Math.cos(a - 0.65) * branchLen, by + Math.sin(a - 0.65) * branchLen);
-            }
-            ctx.stroke();
-            ctx.restore();
-        }
-
         function renderFrame(dt, animate) {
             if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, width, height);
             const isLight = isLightTheme();
+            const bank = ensureSprites(isLight);
 
             for (let i = 0; i < flakes.length; i++) {
                 const f = flakes[i];
@@ -187,25 +225,34 @@ const WaveSeasonal = (() => {
                 }
 
                 const a = isLight ? Math.min(0.82, f.alpha * 0.92) : f.alpha;
+                ctx.globalAlpha = a;
                 if (f.layer === 2) {
-                    const strokeColor = isLight
-                        ? `rgba(74, 108, 162, ${(a * 0.72).toFixed(2)})`
-                        : `rgba(236, 246, 255, ${a.toFixed(2)})`;
-                    drawSnowflake(f.x, f.y, f.r, f.rot, strokeColor);
+                    const sprite = f.r > 5.5 ? bank.crystalLg : bank.crystalSm;
+                    const drawSize = f.r * 2.38;
+                    const half = drawSize * 0.5;
+                    ctx.save();
+                    ctx.translate(f.x, f.y);
+                    ctx.rotate(f.rot);
+                    ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
+                    ctx.restore();
                 } else {
-                    const fillColor = isLight
-                        ? (f.warm ? `rgba(186, 132, 24, ${(a * 0.72).toFixed(2)})` : `rgba(82, 114, 166, ${(a * 0.68).toFixed(2)})`)
-                        : (f.warm ? `rgba(253, 224, 128, ${(a * 0.9).toFixed(2)})` : `rgba(245, 250, 255, ${a.toFixed(2)})`);
-                    ctx.fillStyle = fillColor;
-                    ctx.beginPath();
-                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                    ctx.fill();
+                    const dot = f.warm ? bank.dotWarm : bank.dotCool;
+                    const drawSize = f.r * 2.46;
+                    const half = drawSize * 0.5;
+                    ctx.drawImage(dot, f.x - half, f.y - half, drawSize, drawSize);
                 }
             }
+            ctx.globalAlpha = 1;
         }
 
         function tick(ts) {
             if (!running || !ctx) return;
+            const splash = document.getElementById('appSplash');
+            if (splash && !splash.classList.contains('is-hiding')) {
+                lastTs = ts;
+                rafId = requestAnimationFrame(tick);
+                return;
+            }
             const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
             lastTs = ts;
             renderFrame(dt, true);
@@ -219,7 +266,10 @@ const WaveSeasonal = (() => {
                 rafId = 0;
             }
             lastTs = 0;
-            if (ctx && width && height) ctx.clearRect(0, 0, width, height);
+            if (ctx && width && height) {
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, width, height);
+            }
         }
 
         function start() {
@@ -294,17 +344,25 @@ const WaveSeasonal = (() => {
             d: pathD
         }));
 
+        const groups = {
+            d1: svgEl('g', { class: 'ny-lamp d1' }),
+            d2: svgEl('g', { class: 'ny-lamp d2' }),
+            d3: svgEl('g', { class: 'ny-lamp d3' }),
+            d4: svgEl('g', { class: 'ny-lamp d4' })
+        };
         for (let i = 0; i < tiles; i++) {
             const ox = i * GARLAND_TILE_W;
-            GARLAND_LAMPS.forEach((lamp, idx) => {
-                const g = svgEl('g', { class: `ny-lamp ${lamp.d}` });
-                if (i > 0) g.style.animationDelay = `${((idx + i * 2) % 4) * 0.8}s`;
+            GARLAND_LAMPS.forEach((lamp) => {
+                const g = groups[lamp.d] || groups.d1;
                 g.appendChild(svgEl('rect', { class: 'ny-socket', x: (ox + lamp.x).toFixed(1), y: lamp.y, width: 2.8, height: 3.2, rx: 0.8 }));
                 g.appendChild(svgEl('circle', { class: `ny-bulb-halo ${lamp.b}`, cx: (ox + lamp.cx).toFixed(1), cy: lamp.cy, r: lamp.rh }));
                 g.appendChild(svgEl('circle', { class: `ny-bulb ${lamp.b}`, cx: (ox + lamp.cx).toFixed(1), cy: lamp.cy, r: lamp.rb }));
-                garlandSvgEl.appendChild(g);
             });
         }
+        garlandSvgEl.appendChild(groups.d1);
+        garlandSvgEl.appendChild(groups.d2);
+        garlandSvgEl.appendChild(groups.d3);
+        garlandSvgEl.appendChild(groups.d4);
     }
 
     function mountOverlay() {

@@ -36,13 +36,6 @@ const isBrowserMode = () => typeof TG !== 'undefined' && typeof TG.isBrowser ===
 const WAVE_LOADER_SVG = `
 <svg viewBox="0 0 260 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-        <filter id="wlGlow" x="-80%" y="-140%" width="260%" height="380%" color-interpolation-filters="sRGB">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-            </feMerge>
-        </filter>
         <linearGradient id="wlGradMain" x1="26" y1="60" x2="234" y2="60" gradientUnits="userSpaceOnUse">
             <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
             <stop offset="22%" style="stop-color: var(--sec-bright)" />
@@ -66,8 +59,10 @@ const WAVE_LOADER_SVG = `
           stroke="url(#wlGradDeep)" stroke-width="1.6" stroke-linecap="round" />
     <path class="wl-path wl-sub" d="M32 67 C 68 39, 102 83, 132 59 C 162 35, 196 79, 228 53"
           stroke="url(#wlGradSub)" stroke-width="2.2" stroke-linecap="round" />
+    <path class="wl-path wl-main-glow" d="M28 59 C 64 31, 96 87, 128 59 C 160 31, 192 85, 228 57"
+          stroke="url(#wlGradMain)" stroke-width="10" stroke-opacity="0.22" stroke-linecap="round" />
     <path class="wl-path wl-main" d="M28 59 C 64 31, 96 87, 128 59 C 160 31, 192 85, 228 57"
-          stroke="url(#wlGradMain)" stroke-width="3.6" stroke-linecap="round" filter="url(#wlGlow)" />
+          stroke="url(#wlGradMain)" stroke-width="3.6" stroke-linecap="round" />
     <circle class="wl-dot wl-dot-1" cx="72" cy="43" r="2.2" style="fill: var(--sec-soft)" />
     <circle class="wl-dot wl-dot-2" cx="130" cy="59" r="2.6" style="fill: var(--accent-glow)" />
     <circle class="wl-dot wl-dot-3" cx="186" cy="45" r="2.2" style="fill: var(--accent)" />
@@ -81,7 +76,7 @@ function waveLoader(text, sub) {
     wrap.className = 'wave-loader';
     const art = document.createElement('div');
     art.className = 'wave-loader-art';
-    art.innerHTML = WAVE_LOADER_SVG.replace(/\b(wlGlow|wlGradMain|wlGradSub|wlGradDeep)\b/g, (_, id) => `${id}_${uid}`);
+    art.innerHTML = WAVE_LOADER_SVG.replace(/\b(wlGradMain|wlGradSub|wlGradDeep)\b/g, (_, id) => `${id}_${uid}`);
     wrap.appendChild(art);
     if (text) {
         const lbl = document.createElement('div');

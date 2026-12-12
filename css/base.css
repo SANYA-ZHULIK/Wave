@@ -451,13 +451,11 @@ img    { display: block; max-width: 100%; }
     justify-content: center;
     will-change: transform, opacity;
     animation:
-        splashWaveSurge 0.92s cubic-bezier(0.22, 1, 0.36, 1) both,
-        splashWaveFloat 1.8s ease-in-out 0.92s infinite;
-    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+        splashWaveSurge 0.88s cubic-bezier(0.22, 1, 0.36, 1) both,
+        splashWaveFloat 2.1s ease-in-out 0.88s infinite;
 }
-.app-splash.is-hiding .app-splash-mark {
-    animation: none;
-    transform: translate3d(6px, -10px, 0) scale(1.07) rotate(1.5deg);
+.app-splash.is-hiding .app-splash-stage {
+    transform: translate3d(0, -10px, 0) scale(1.04);
     opacity: 0;
 }
 .app-splash-logo {
@@ -470,13 +468,8 @@ img    { display: block; max-width: 100%; }
     object-fit: contain;
     user-select: none;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 54%, rgba(0, 0, 0, 0.5) 72%, transparent 88%);
-    mask-image: linear-gradient(to top, #000 0%, #000 54%, rgba(0, 0, 0, 0.5) 72%, transparent 88%);
-    -webkit-mask-size: 100% 240%;
-    mask-size: 100% 240%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    animation: splashLogoReveal 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: transform, opacity;
+    animation: splashLogoFade 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Брызги энергии вокруг гребня */
@@ -542,7 +535,7 @@ img    { display: block; max-width: 100%; }
 }
 .app-splash.is-hiding .app-splash-word {
     opacity: 0;
-    transform: translateY(6px) scale(0.96);
+    transform: translate3d(0, 6px, 0) scale(0.96);
 }
 .app-splash-word span {
     display: inline-block;
@@ -569,15 +562,15 @@ img    { display: block; max-width: 100%; }
 @keyframes splashWaveSurge {
     0% {
         opacity: 0;
-        transform: translate3d(-16px, 20px, 0) scale(0.76, 0.88) rotate(-5deg);
+        transform: translate3d(-14px, 18px, 0) scale(0.8, 0.88) rotate(-4deg);
     }
-    46% {
+    48% {
         opacity: 1;
-        transform: translate3d(3px, -5px, 0) scale(1.05, 0.97) rotate(1.8deg);
+        transform: translate3d(2px, -4px, 0) scale(1.04, 0.98) rotate(1.4deg);
     }
-    74% {
+    76% {
         opacity: 1;
-        transform: translate3d(-1px, 2px, 0) scale(0.985, 1.015) rotate(-0.6deg);
+        transform: translate3d(-1px, 1.5px, 0) scale(0.99, 1.01) rotate(-0.5deg);
     }
     100% {
         opacity: 1;
@@ -588,10 +581,9 @@ img    { display: block; max-width: 100%; }
     0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
     50%      { transform: translate3d(0, -5px, 0) rotate(0.8deg); }
 }
-@keyframes splashLogoReveal {
-    0%   { opacity: 0.15; -webkit-mask-position: 0% 0%; mask-position: 0% 0%; }
-    35%  { opacity: 1; }
-    100% { opacity: 1; -webkit-mask-position: 0% 100%; mask-position: 0% 100%; }
+@keyframes splashLogoFade {
+    0%   { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.94); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes splashSpark1 {
     0%   { opacity: 0; transform: translate3d(-4px, 4px, 0) scale(0.3); }
