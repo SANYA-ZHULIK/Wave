@@ -403,37 +403,18 @@ img    { display: block; max-width: 100%; }
 .app-splash-glow {
     position: absolute;
     left: 50%;
-    top: 44%;
-    width: 280px;
-    height: 280px;
-    transform: translate(-50%, -50%) scale(0.82);
-    border-radius: 50%;
+    top: 46%;
+    width: min(115vw, 560px);
+    height: min(115vw, 560px);
+    transform: translate(-50%, -50%) scale(0.86);
     background: radial-gradient(circle,
-        rgba(240, 128, 139, 0.24) 0%,
-        rgba(var(--sec-bright-rgb), 0.16) 44%,
-        transparent 72%);
+        rgba(240, 128, 139, 0.2) 0%,
+        rgba(var(--sec-bright-rgb), 0.12) 28%,
+        rgba(var(--sec-bright-rgb), 0.03) 50%,
+        transparent 68%);
     pointer-events: none;
-    filter: blur(8px);
+    will-change: transform, opacity;
     animation: splashGlowPulse 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.app-splash-ripple {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    transform: translate(-50%, -50%) scale(0.5);
-    border: 1.5px solid rgba(var(--accent-rgb), 0.42);
-    opacity: 0;
-    pointer-events: none;
-}
-.app-splash-ripple.r1 {
-    animation: splashRippleOut 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
-}
-.app-splash-ripple.r2 {
-    border-color: rgba(var(--sec-bright-rgb), 0.38);
-    animation: splashRippleOut 1.18s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
 }
 .app-splash-stage {
     position: relative;
@@ -450,17 +431,18 @@ img    { display: block; max-width: 100%; }
     display: flex;
     align-items: center;
     justify-content: center;
-    will-change: transform, opacity, filter;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform, opacity;
     animation:
         splashWaveSurge 0.92s cubic-bezier(0.22, 1, 0.36, 1) both,
         splashWaveFloat 1.8s ease-in-out 0.92s infinite;
-    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease, filter 0.36s ease;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
 }
 .app-splash.is-hiding .app-splash-mark {
     animation: none;
     transform: translate3d(6px, -10px, 0) scale(1.07) rotate(1.5deg);
     opacity: 0;
-    filter: drop-shadow(0 0 34px rgba(var(--accent-rgb), 0.55));
 }
 .app-splash-logo {
     position: relative;
@@ -472,8 +454,10 @@ img    { display: block; max-width: 100%; }
     object-fit: contain;
     user-select: none;
     pointer-events: none;
-    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.44));
-    animation: splashLogoReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform, opacity;
+    animation: splashLogoReveal 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Брызги энергии вокруг гребня */
@@ -554,34 +538,26 @@ img    { display: block; max-width: 100%; }
 .app-splash-word span:nth-child(4) { animation-delay: 0.63s; }
 
 @keyframes splashGlowPulse {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.56); }
-    45%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-    100% { opacity: 0.84; transform: translate(-50%, -50%) scale(0.96); }
-}
-@keyframes splashRippleOut {
-    0%   { opacity: 0.72; transform: translate(-50%, -50%) scale(0.55); }
-    100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.68); }
+    45%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    100% { opacity: 0.84; transform: translate(-50%, -50%) scale(0.98); }
 }
 @keyframes splashWaveSurge {
     0% {
         opacity: 0;
-        transform: translate3d(-16px, 20px, 0) scale(0.76, 0.88) rotate(-5deg);
-        filter: drop-shadow(0 0 0 rgba(var(--sec-bright-rgb), 0));
+        transform: translate3d(-14px, 18px, 0) scale(0.8, 0.9) rotate(-4deg);
     }
     46% {
         opacity: 1;
-        transform: translate3d(3px, -5px, 0) scale(1.05, 0.97) rotate(1.8deg);
-        filter: drop-shadow(0 0 28px rgba(240, 128, 139, 0.38)) drop-shadow(0 12px 26px rgba(161, 128, 210, 0.34));
+        transform: translate3d(2px, -4px, 0) scale(1.04, 0.98) rotate(1.5deg);
     }
     74% {
         opacity: 1;
-        transform: translate3d(-1px, 2px, 0) scale(0.985, 1.015) rotate(-0.6deg);
-        filter: drop-shadow(0 0 20px rgba(240, 128, 139, 0.28)) drop-shadow(0 8px 20px rgba(161, 128, 210, 0.26));
+        transform: translate3d(-1px, 2px, 0) scale(0.99, 1.01) rotate(-0.5deg);
     }
     100% {
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
-        filter: drop-shadow(0 0 18px rgba(240, 128, 139, 0.24)) drop-shadow(0 8px 20px rgba(161, 128, 210, 0.24));
     }
 }
 @keyframes splashWaveFloat {
@@ -589,9 +565,8 @@ img    { display: block; max-width: 100%; }
     50%      { transform: translate3d(0, -5px, 0) rotate(0.8deg); }
 }
 @keyframes splashLogoReveal {
-    0%   { clip-path: inset(100% 0 0 0); opacity: 0.2; }
-    35%  { opacity: 1; }
-    100% { clip-path: inset(0 0 0 0); opacity: 1; }
+    0%   { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.92); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes splashSpark1 {
     0%   { opacity: 0; transform: translate3d(-4px, 4px, 0) scale(0.3); }
@@ -637,20 +612,10 @@ img    { display: block; max-width: 100%; }
 
 [data-theme="light"] .app-splash-glow {
     background: radial-gradient(circle,
-        rgba(var(--l-sec-rgb), 0.16) 0%,
-        rgba(var(--l-accent-rgb), 0.12) 44%,
-        transparent 72%);
-}
-
-[data-theme="light"] .app-splash-ripple.r1 {
-    border-color: rgba(var(--l-accent-rgb), 0.34);
-}
-[data-theme="light"] .app-splash-ripple.r2 {
-    border-color: rgba(var(--l-sec-rgb), 0.28);
-}
-
-[data-theme="light"] .app-splash-logo {
-    filter: drop-shadow(0 8px 18px rgba(var(--l-ink-rgb), 0.18));
+        rgba(var(--l-sec-rgb), 0.14) 0%,
+        rgba(var(--l-accent-rgb), 0.09) 28%,
+        rgba(var(--l-accent-rgb), 0.025) 50%,
+        transparent 68%);
 }
 
 [data-theme="light"] .app-splash-word {
