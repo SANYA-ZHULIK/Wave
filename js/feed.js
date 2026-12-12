@@ -566,23 +566,18 @@ const Feed = (() => {
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
         let tracking = false, dragging = false, axis = null, pointerId = null;
 
-        t.addEventListener('pointerdown', (e) => {
-            if (t.hidden || (e.pointerType === 'mouse' && e.button !== 0)) return;
-            tracking = true;
-            dragging = false;
-            axis = null;
-            pointerId = e.pointerId;
-            startX = e.clientX;
-            startY = e.clientY;
-            dx = 0;
-            dy = 0;
-            startTime = Date.now();
-            clearTimeout(toastTimer);
-            toastRemainingMs = Math.max(1200, toastRemainingMs - (Date.now() - toastShownAt));
-            t.classList.remove('snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up');
-        });
+        function bindActive() {
+            t.addEventListener('pointermove', onMove);
+            t.addEventListener('pointerup', onEnd);
+            t.addEventListener('pointercancel', onEnd);
+        }
+        function unbindActive() {
+            t.removeEventListener('pointermove', onMove);
+            t.removeEventListener('pointerup', onEnd);
+            t.removeEventListener('pointercancel', onEnd);
+        }
 
-        t.addEventListener('pointermove', (e) => {
+        function onMove(e) {
             if (!tracking || e.pointerId !== pointerId) return;
             dx = e.clientX - startX;
             dy = e.clientY - startY;
@@ -591,6 +586,7 @@ const Feed = (() => {
                 if (Math.abs(dy) > Math.abs(dx) * 1.15) {
                     if (dy > 0) {
                         tracking = false;
+                        unbindActive();
                         scheduleToastHide(toastRemainingMs);
                         return;
                     }
@@ -605,17 +601,18 @@ const Feed = (() => {
             e.preventDefault();
             if (axis === 'y') {
                 const clampedY = Math.min(0, dy);
-                t.style.transform = `translate(-50%, ${clampedY}px)`;
+                t.style.transform = `translate3d(-50%, ${clampedY}px, 0)`;
                 t.style.opacity = String(Math.max(0.18, 1 - Math.abs(clampedY) / 96));
             } else {
-                t.style.transform = `translate(calc(-50% + ${dx}px), 0)`;
+                t.style.transform = `translate3d(calc(-50% + ${dx}px), 0, 0)`;
                 t.style.opacity = String(Math.max(0.18, 1 - Math.abs(dx) / 160));
             }
-        });
+        }
 
         function onEnd(e) {
             if (!tracking || e.pointerId !== pointerId) return;
             tracking = false;
+            unbindActive();
             if (!dragging) {
                 if (e.type === 'pointerup' && activeToast && typeof activeToast.onClick === 'function') {
                     const fn = activeToast.onClick;
@@ -652,8 +649,22 @@ const Feed = (() => {
             scheduleToastHide(toastRemainingMs);
         }
 
-        t.addEventListener('pointerup', onEnd);
-        t.addEventListener('pointercancel', onEnd);
+        t.addEventListener('pointerdown', (e) => {
+            if (t.hidden || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            tracking = true;
+            dragging = false;
+            axis = null;
+            pointerId = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            dx = 0;
+            dy = 0;
+            startTime = Date.now();
+            clearTimeout(toastTimer);
+            toastRemainingMs = Math.max(1200, toastRemainingMs - (Date.now() - toastShownAt));
+            t.classList.remove('snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up');
+            bindActive();
+        });
         window.addEventListener('resize', () => {
             if (!t.hidden) positionToast(t);
         });
@@ -767,7 +778,7 @@ const Feed = (() => {
             if (!u) { imgPreloads.delete(path); return res(); }
             const im = new Image();
             im.decoding = 'async';
-            const finishOk = () => { rememberImage(path, im); res(); };
+            const finishOk = () => { imgPreloads.delete(path); rememberImage(path, im); res(); };
             im.onload = () => (im.decode ? im.decode().then(finishOk, finishOk) : finishOk());
             im.onerror = () => { imgPreloads.delete(path); res(); };
             im.src = u;
@@ -775,17 +786,21 @@ const Feed = (() => {
         imgPreloads.set(path, p);
         return p;
     }
-    async function preloadPhotos(list, timeoutMs = 0) {
+    async function preloadPhotos(list, timeoutMs = 0, signOnly = false) {
         const paths = [...new Set((list || []).map((r) => r && r.photo_path).filter(Boolean))];
         if (!paths.length) return;
         const missing = paths.filter((p) => !getCachedUrl(p));
-        const work = (async () => {
-            if (missing.length && dbOn() && typeof Supa.signedUrls === 'function') {
-                const signed = await Supa.signedUrls(missing);
+        const signWork = (missing.length && dbOn() && typeof Supa.signedUrls === 'function')
+            ? Supa.signedUrls(missing).then((signed) => {
                 Object.keys(signed).forEach((k) => { if (signed[k]) setCachedUrl(k, signed[k]); });
-            }
-            await Promise.all(paths.map((p) => preloadImage(p)));
-        })().catch(() => {});
+            }).catch(() => {})
+            : Promise.resolve();
+        if (signOnly) {
+            await signWork;
+            paths.forEach((p) => preloadImage(p));
+            return;
+        }
+        const work = signWork.then(() => Promise.all(paths.map((p) => preloadImage(p)))).catch(() => {});
         if (timeoutMs > 0) {
             await Promise.race([work, new Promise((r) => setTimeout(r, timeoutMs))]);
         } else {
@@ -1373,7 +1388,7 @@ const Feed = (() => {
                         });
                         await Promise.all([
                             waitMin,
-                            Promise.race([firstReady, new Promise((r) => setTimeout(r, 2200))])
+                            Promise.race([firstReady, new Promise((r) => setTimeout(r, 900))])
                         ]);
                     } else {
                         batchSign.then(() => {
@@ -3249,14 +3264,7 @@ const Feed = (() => {
             }
         }, { passive: false });
 
-        box.addEventListener('pointerdown', (e) => {
-            if (e.pointerType !== 'mouse' || e.button !== 0) return;
-            dragDown = true;
-            dragMoved = false;
-            startX = e.clientX;
-            startLeft = box.scrollLeft;
-        });
-        window.addEventListener('pointermove', (e) => {
+        const onMouseMove = (e) => {
             if (!dragDown) return;
             const dx = e.clientX - startX;
             if (!dragMoved && Math.abs(dx) > 5) {
@@ -3266,17 +3274,28 @@ const Feed = (() => {
             if (dragMoved) {
                 box.scrollLeft = startLeft - dx;
             }
-        });
+        };
         const endDrag = () => {
             if (!dragDown) return;
             dragDown = false;
+            window.removeEventListener('pointermove', onMouseMove);
+            window.removeEventListener('pointerup', endDrag);
+            window.removeEventListener('pointercancel', endDrag);
             box.classList.remove('is-dragging');
             if (dragMoved) {
                 setTimeout(() => { dragMoved = false; }, 0);
             }
         };
-        window.addEventListener('pointerup', endDrag);
-        window.addEventListener('pointercancel', endDrag);
+        box.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            dragDown = true;
+            dragMoved = false;
+            startX = e.clientX;
+            startLeft = box.scrollLeft;
+            window.addEventListener('pointermove', onMouseMove);
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+        });
         box.addEventListener('click', (e) => {
             if (dragMoved) {
                 e.preventDefault();
@@ -3296,8 +3315,14 @@ const Feed = (() => {
         }
     }
 
-    function buildChips() {
+    let lastChipsSig = '';
+    function buildChips(force = false) {
         const box = $('feedChips');
+        const mine = (profile.intents || []).filter((k) => INTENTS[k]);          // только интересы из вашей анкеты
+        if (st.intent && !mine.includes(st.intent)) st.intent = null;            // выбранной темы больше нет в анкете — сбрасываем
+        const sig = `${profile.city || ''}|${st.sameCity ? 1 : 0}|${st.intent || ''}|${mine.join(',')}`;
+        if (!force && sig === lastChipsSig && box.children.length) return;
+        lastChipsSig = sig;
         const prevScroll = box.scrollLeft;
         box.innerHTML = '';
         const mk = (label, key, sel, parent) => {
@@ -3318,8 +3343,6 @@ const Feed = (() => {
         fBtn.innerHTML = FILTER_ICON_SVG;
         box.appendChild(fBtn);
 
-        const mine = (profile.intents || []).filter((k) => INTENTS[k]);          // только интересы из вашей анкеты
-        if (st.intent && !mine.includes(st.intent)) st.intent = null;            // выбранной темы больше нет в анкете — сбрасываем
         const geoGroup = el('div', 'chips-geo-group');
         mk((profile.city || 'Мой город'), 'city', st.sameCity, geoGroup);        // только ваш город
         mk('Все города', 'all_cities', !st.sameCity, geoGroup);                  // поиск по всем городам
@@ -3857,7 +3880,7 @@ const Feed = (() => {
             const mat = Array.isArray(rawMat) ? rawMat : [];
             const inc = Array.isArray(rawInc) ? rawInc : [];
             const preloadList = [...mat, ...inc];
-            if (preloadList.length) await preloadPhotos(preloadList, 1500);
+            if (preloadList.length) await preloadPhotos(preloadList, 0, true);
             st.status = status;
             st.wavesData = { matches: mat, incoming: inc };
             wavesLoadedOnce = true;
@@ -4021,7 +4044,10 @@ const Feed = (() => {
     function open() {
         const u = TG.user();
         if (dbOn() && u && u.username && !st.nameSent) {   // username нужен, чтобы после мэтча можно было написать
-            st.nameSent = true; Supa.setUsername(u.username).catch(() => {});
+            st.nameSent = true;
+            if (profile.tg_username !== u.username) {
+                Supa.setUsername(u.username).catch(() => {});
+            }
         }
         const prevIntent = st.intent;
         buildChips(); renderStatus();
@@ -4029,7 +4055,8 @@ const Feed = (() => {
         if (prevIntent !== st.intent) { resetDeck(); return; }
         if (dbOn()) {
             if (typeof Supa.touchLastSeen === 'function') Supa.touchLastSeen();
-            refreshStatus(); askNotifyPermission(); startRealtime();
+            if (!lastStatusAt || Date.now() - lastStatusAt > 6000) refreshStatus();
+            askNotifyPermission(); startRealtime();
         }
         if (!st.cur && !st.queue.length) { st.exhausted = false; loadQueue(); } else renderDeck({ skipIfSame: true, enter: false });
     }
@@ -4040,6 +4067,7 @@ const Feed = (() => {
         stopRealtime();
         offlineMatchChecked = false;
         lastStatusAt = 0;
+        lastChipsSig = '';
         localBlocked = [];
         Object.assign(prefs, { ageMode: 'peer', sameCity: false, isHidden: false, onlyWithBio: false });
         st.queue = []; st.cur = null; st.intent = null; st.sameCity = false; st.lastZone = null;

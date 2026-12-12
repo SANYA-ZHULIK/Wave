@@ -195,6 +195,7 @@ function show(n) {
     }
     applyBack();
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
+    if (n === 4) ensureCitiesLoaded();
     if (n === DONE) renderDone();
     if (n === FEED && typeof Feed !== 'undefined') Feed.open();
 }
@@ -207,6 +208,7 @@ function changeCityFromFeed(returnTo = FEED) {
     $('cityNext').textContent = 'Сохранить';
     $('cityInput').value = profile.city || '';
     clearErr('cityError');
+    ensureCitiesLoaded();
     renderCities();
     show(4);
     setTimeout(() => $('cityInput').focus(), 350);
@@ -240,10 +242,16 @@ function submitName() {
 
 /* ---------- 2. возраст (колесо как в iPhone) ---------- */
 const AGE_MIN = 18, AGE_MAX = 99, ITEM_H = 44;
+let lastWheelIdx = -1;
 
 function paintWheel(age) {
     const items = $('ageList').children;
-    for (let i = 0; i < items.length; i++) items[i].classList.toggle('selected', AGE_MIN + i === age);
+    const nextIdx = age - AGE_MIN;
+    if (lastWheelIdx >= 0 && lastWheelIdx !== nextIdx && items[lastWheelIdx]) {
+        items[lastWheelIdx].classList.remove('selected');
+    }
+    if (items[nextIdx]) items[nextIdx].classList.add('selected');
+    lastWheelIdx = nextIdx;
 }
 function setWheel(age) {
     profile.age = age;
@@ -284,9 +292,20 @@ function submitGender() {
 
 /* ---------- 4. город (единый справочник из базы, таблица cities) ---------- */
 let citiesFailed = false;
-let cityList = [];                                                     // [{ name, region, population }]
+let cityList = [];                                                     // [{ name, region, population, _k }]
+let citiesLoadPromise = null;
 const cityKey = (s) => (s || '').trim().toLowerCase().replace(/ё/g, 'е');   // так же, как _city_key в базе
-const findCity = (s) => cityList.find((c) => cityKey(c.name) === cityKey(s));
+const findCity = (s) => {
+    const k = cityKey(s);
+    return cityList.find((c) => (c._k || cityKey(c.name)) === k);
+};
+function prepareCityList(list) {
+    if (!Array.isArray(list)) return [];
+    for (let i = 0; i < list.length; i++) {
+        if (list[i] && !list[i]._k) list[i]._k = cityKey(list[i].name);
+    }
+    return list;
+}
 
 const CITIES_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 async function loadCities() {
@@ -295,11 +314,11 @@ async function loadCities() {
         const cached = JSON.parse(localStorage.getItem('wave_cities'));
         const cachedTs = Number(localStorage.getItem('wave_cities_ts') || 0);
         if (cached && cached.length) {
-            cityList = cached;
+            cityList = prepareCityList(cached);
             cacheFresh = cachedTs > 0 && (Date.now() - cachedTs) < CITIES_CACHE_TTL;
         }
     } catch (e) {}
-    renderCities();
+    if (step === 4) renderCities();
     if (cacheFresh) {
         validateCity();
         return;
@@ -307,15 +326,20 @@ async function loadCities() {
     try {
         const fresh = await Supa.cities();
         if (fresh.length) {
-            cityList = fresh;
+            cityList = prepareCityList(fresh);
             try {
                 localStorage.setItem('wave_cities', JSON.stringify(fresh));
                 localStorage.setItem('wave_cities_ts', String(Date.now()));
             } catch (e) {}
         }
     } catch (e) { citiesFailed = true; console.error('Cities error:', e); }
-    renderCities();
+    if (step === 4) renderCities();
     validateCity();
+}
+function ensureCitiesLoaded() {
+    if (typeof Supa === 'undefined') return Promise.resolve();
+    if (!citiesLoadPromise) citiesLoadPromise = loadCities();
+    return citiesLoadPromise;
 }
 function renderCities() {
     const box = $('cityList');
@@ -325,8 +349,8 @@ function renderCities() {
         return;
     }
     const q = cityKey($('cityInput').value);
-    const hits = cityList.filter((c) => !q || cityKey(c.name).includes(q))
-        .sort((a, b) => (cityKey(b.name).startsWith(q) - cityKey(a.name).startsWith(q)) || (b.population || 0) - (a.population || 0))
+    const hits = cityList.filter((c) => !q || (c._k || cityKey(c.name)).includes(q))
+        .sort((a, b) => ((b._k || cityKey(b.name)).startsWith(q) - (a._k || cityKey(a.name)).startsWith(q)) || (b.population || 0) - (a.population || 0))
         .slice(0, 8);
     hits.forEach((c) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'city-item'; b.dataset.city = c.name;
@@ -947,7 +971,18 @@ async function checkProfileUsername() {
     }
 }
 
+let lastDoneSig = '';
 function renderDone() {
+    const u = TG.user();
+    const uname = (u && u.username) || (profile.tg_username && String(profile.tg_username).trim()) || '';
+    const sig = [
+        profile.name, profile.age, profile.city, profile.gender, profile.looking,
+        profile.photo_path, profile.photo_url, (profile.bio || '').trim(),
+        (profile.intents || []).join(','), uname
+    ].join('|');
+    if (sig === lastDoneSig) return;
+    lastDoneSig = sig;
+
     $('doneTitle').textContent = profile.name;
     $('doneMeta').textContent = [profile.city, profile.age].filter(Boolean).join(' · ');
     const has = !!profile.photo_url;
@@ -1021,16 +1056,20 @@ const editSheetState = {
     looking: '',
     intents: [],
     saving: false,
-    wheelBuilt: false
+    wheelBuilt: false,
+    lastWheelIdx: -1
 };
 
 function paintEditWheel(age) {
     const list = $('editAgeList');
     if (!list) return;
     const items = list.children;
-    for (let i = 0; i < items.length; i++) {
-        items[i].classList.toggle('selected', AGE_MIN + i === age);
+    const nextIdx = age - AGE_MIN;
+    if (editSheetState.lastWheelIdx >= 0 && editSheetState.lastWheelIdx !== nextIdx && items[editSheetState.lastWheelIdx]) {
+        items[editSheetState.lastWheelIdx].classList.remove('selected');
     }
+    if (items[nextIdx]) items[nextIdx].classList.add('selected');
+    editSheetState.lastWheelIdx = nextIdx;
 }
 
 function setEditWheel(age) {
@@ -1300,11 +1339,12 @@ function openProfilePreview() {
 
 /* ---------- профиль <-> форма ---------- */
 function applyProfile(p) {
+    const keepUrl = (p.photo_path && p.photo_path === profile.photo_path && profile.photo_url) ? profile.photo_url : '';
     Object.assign(profile, {
         name: p.name || '', age: p.age || 22, gender: p.gender || '', looking: p.looking || '',
         city: p.city || '', intents: Array.isArray(p.intents) ? p.intents : [],
         photo_path: p.photo_path || '',
-        photo_url: (p.photo_url || '').startsWith('data:') ? p.photo_url : '', bio: p.bio || '',
+        photo_url: (p.photo_url || '').startsWith('data:') ? p.photo_url : keepUrl, bio: p.bio || '',
         tg_username: p.tg_username || ''
     });
     $('nameInput').value = profile.name;
@@ -1642,7 +1682,6 @@ function init() {
     buildAgeWheel();
     $('intentChips').innerHTML = Object.entries(INTENTS)
         .map(([k, v]) => `<button type="button" class="chip sm" data-value="${k}">${v}</button>`).join('');
-    renderCities();
     syncAuthVisibility();
 
     if (typeof TG.onBackChange === 'function') {
@@ -1708,7 +1747,11 @@ function init() {
         $('cityInput').value = b.dataset.city; clearErr('cityError'); TG.pick(); renderCities();
     });
     $('cityNext').addEventListener('click', submitCity);
-    if (typeof Supa !== 'undefined') loadCities();
+    if (typeof Supa !== 'undefined') {
+        const scheduleCities = () => ensureCitiesLoaded();
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(scheduleCities, { timeout: 1500 });
+        else setTimeout(scheduleCities, 1200);
+    }
 
     $('intentChips').addEventListener('click', (e) => {
         const c = e.target.closest('.chip');

@@ -89,6 +89,9 @@ const WaveSeasonal = (() => {
         let bound = false;
         let spriteTheme = '';
         let sprites = null;
+        let splashDone = false;
+        let cachedLight = false;
+        let lastThemeCheck = 0;
 
         const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
@@ -153,43 +156,50 @@ const WaveSeasonal = (() => {
             return sprites;
         }
 
-        function createFlake(randomY) {
+        function resetFlake(f, randomY) {
             const roll = Math.random();
             const layer = roll < 0.24 ? 2 : (roll < 0.64 ? 1 : 0);
-            const r = layer === 2
+            f.x = Math.random() * (width || 390);
+            f.y = randomY ? Math.random() * (height || 844) : -14 - Math.random() * 48;
+            f.r = layer === 2
                 ? (4.2 + Math.random() * 3.2)
                 : (layer === 1 ? (1.8 + Math.random() * 1.8) : (0.9 + Math.random() * 1.1));
-            const vy = layer === 2
+            f.vy = layer === 2
                 ? (28 + Math.random() * 20)
                 : (layer === 1 ? (22 + Math.random() * 20) : (14 + Math.random() * 14));
-            const alpha = layer === 2
+            f.vx = (Math.random() - 0.5) * (layer === 2 ? 14 : 10);
+            f.phase = Math.random() * Math.PI * 2;
+            f.sway = layer === 2 ? (12 + Math.random() * 14) : (6 + Math.random() * 10);
+            f.swaySpeed = 0.65 + Math.random() * 0.65;
+            f.rot = Math.random() * Math.PI;
+            f.vrot = (Math.random() - 0.5) * 0.85;
+            f.alpha = layer === 2
                 ? (0.58 + Math.random() * 0.3)
                 : (layer === 1 ? (0.42 + Math.random() * 0.34) : (0.28 + Math.random() * 0.28));
+            f.layer = layer;
+            f.warm = layer !== 2 && Math.random() < 0.14;
+            return f;
+        }
 
-            return {
-                x: Math.random() * (width || 390),
-                y: randomY ? Math.random() * (height || 844) : -14 - Math.random() * 48,
-                r,
-                vy,
-                vx: (Math.random() - 0.5) * (layer === 2 ? 14 : 10),
-                phase: Math.random() * Math.PI * 2,
-                sway: layer === 2 ? (12 + Math.random() * 14) : (6 + Math.random() * 10),
-                swaySpeed: 0.65 + Math.random() * 0.65,
-                rot: Math.random() * Math.PI,
-                vrot: (Math.random() - 0.5) * 0.85,
-                alpha,
-                layer,
-                warm: layer !== 2 && Math.random() < 0.14
-            };
+        function createFlake(randomY) {
+            return resetFlake({}, randomY);
         }
 
         function resize() {
             if (!canvas) return;
-            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            width = window.innerWidth || document.documentElement.clientWidth || 390;
-            height = window.innerHeight || document.documentElement.clientHeight || 844;
-            canvas.width = Math.round(width * dpr);
-            canvas.height = Math.round(height * dpr);
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const nextW = window.innerWidth || document.documentElement.clientWidth || 390;
+            const nextH = window.innerHeight || document.documentElement.clientHeight || 844;
+            const pxW = Math.round(nextW * nextDpr);
+            const pxH = Math.round(nextH * nextDpr);
+            if (nextDpr === dpr && nextW === width && nextH === height && canvas.width === pxW && canvas.height === pxH && flakes.length) {
+                return;
+            }
+            dpr = nextDpr;
+            width = nextW;
+            height = nextH;
+            canvas.width = pxW;
+            canvas.height = pxH;
             if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             const target = width < 480 ? 52 : 72;
             if (!flakes.length) {
@@ -201,11 +211,15 @@ const WaveSeasonal = (() => {
             }
         }
 
-        function renderFrame(dt, animate) {
+        function renderFrame(dt, animate, nowTs) {
             if (!ctx) return;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, width, height);
-            const isLight = isLightTheme();
+            if (!nowTs || !lastThemeCheck || (nowTs - lastThemeCheck) > 250) {
+                cachedLight = isLightTheme();
+                lastThemeCheck = nowTs || 0;
+            }
+            const isLight = cachedLight;
             const bank = ensureSprites(isLight);
 
             for (let i = 0; i < flakes.length; i++) {
@@ -217,7 +231,7 @@ const WaveSeasonal = (() => {
                     f.rot += f.vrot * dt;
 
                     if (f.y > height + 18) {
-                        flakes[i] = createFlake(false);
+                        resetFlake(f, false);
                         continue;
                     }
                     if (f.x < -18) f.x = width + 16;
@@ -230,11 +244,11 @@ const WaveSeasonal = (() => {
                     const sprite = f.r > 5.5 ? bank.crystalLg : bank.crystalSm;
                     const drawSize = f.r * 2.38;
                     const half = drawSize * 0.5;
-                    ctx.save();
-                    ctx.translate(f.x, f.y);
-                    ctx.rotate(f.rot);
+                    const cos = Math.cos(f.rot) * dpr;
+                    const sin = Math.sin(f.rot) * dpr;
+                    ctx.setTransform(cos, sin, -sin, cos, f.x * dpr, f.y * dpr);
                     ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
-                    ctx.restore();
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 } else {
                     const dot = f.warm ? bank.dotWarm : bank.dotCool;
                     const drawSize = f.r * 2.46;
@@ -247,15 +261,18 @@ const WaveSeasonal = (() => {
 
         function tick(ts) {
             if (!running || !ctx) return;
-            const splash = document.getElementById('appSplash');
-            if (splash && !splash.classList.contains('is-hiding')) {
-                lastTs = ts;
-                rafId = requestAnimationFrame(tick);
-                return;
+            if (!splashDone) {
+                const splash = document.getElementById('appSplash');
+                if (splash && !splash.classList.contains('is-hiding')) {
+                    lastTs = ts;
+                    rafId = requestAnimationFrame(tick);
+                    return;
+                }
+                splashDone = true;
             }
             const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
             lastTs = ts;
-            renderFrame(dt, true);
+            renderFrame(dt, true, ts);
             rafId = requestAnimationFrame(tick);
         }
 
@@ -266,6 +283,7 @@ const WaveSeasonal = (() => {
                 rafId = 0;
             }
             lastTs = 0;
+            lastThemeCheck = 0;
             if (ctx && width && height) {
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 ctx.clearRect(0, 0, width, height);

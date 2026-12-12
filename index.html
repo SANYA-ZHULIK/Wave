@@ -81,6 +81,7 @@
     <!-- Preconnect к Supabase (API и хранилище фото) -->
     <link rel="preconnect" href="https://jutfmqseclffgyfchiqv.supabase.co" crossorigin>
     <link rel="dns-prefetch" href="https://jutfmqseclffgyfchiqv.supabase.co">
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -116,7 +117,7 @@
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=81"
+        href="css/landing.css?v=82"
     >
 
     <link
@@ -134,7 +135,7 @@
         rel="stylesheet"
         href="seasonal/newyear.css?v=6"
     >
-    <script src="seasonal/newyear.js?v=6"></script>
+    <script src="seasonal/newyear.js?v=7"></script>
 
 </head>
 
@@ -1846,16 +1847,14 @@
 
     <script src="js/telegram.js?v=81"></script>
 
-    <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <!-- Supabase JS грузится лениво в supabase.js только при подключении Realtime-уведомлений -->
+    <script src="js/supabase.js?v=74"></script>
 
-    <script src="js/supabase.js?v=73"></script>
+    <script src="js/landing.js?v=92"></script>
 
-    <script src="js/landing.js?v=91"></script>
+    <script src="js/feed.js?v=106"></script>
 
-    <script src="js/feed.js?v=105"></script>
-
-    <script src="js/nav.js?v=97"></script>
+    <script src="js/nav.js?v=98"></script>
 
 
     <script>

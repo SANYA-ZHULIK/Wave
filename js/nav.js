@@ -204,6 +204,17 @@ const Nav = (() => {
             return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS) && !hasBlockingModal();
         }
 
+        function bindActive() {
+            document.addEventListener('pointermove', onMove, { passive: false });
+            document.addEventListener('pointerup', onEnd);
+            document.addEventListener('pointercancel', onEnd);
+        }
+        function unbindActive() {
+            document.removeEventListener('pointermove', onMove, { passive: false });
+            document.removeEventListener('pointerup', onEnd);
+            document.removeEventListener('pointercancel', onEnd);
+        }
+
         function onDown(e) {
             if (isDesktopDocked()) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -223,6 +234,7 @@ const Nav = (() => {
             dx = 0;
             startTime = Date.now();
             width = Math.max(220, drawer.offsetWidth || 260);
+            bindActive();
         }
 
         function onMove(e) {
@@ -234,14 +246,17 @@ const Nav = (() => {
                 if (Math.abs(rawDx) < 8 && Math.abs(rawDy) < 8) return;
                 if (Math.abs(rawDy) > Math.abs(rawDx) * 1.15) {
                     tracking = false;
+                    unbindActive();
                     return;
                 }
                 if (mode === 'close' && rawDx >= 0) {
                     tracking = false;
+                    unbindActive();
                     return;
                 }
                 if (mode === 'open' && rawDx <= 0) {
                     tracking = false;
+                    unbindActive();
                     return;
                 }
                 dragging = true;
@@ -271,6 +286,7 @@ const Nav = (() => {
         function onEnd(e) {
             if (!tracking || e.pointerId !== pointerId) return;
             tracking = false;
+            unbindActive();
             if (!dragging) return;
             dragging = false;
 
@@ -304,9 +320,6 @@ const Nav = (() => {
         }
 
         document.addEventListener('pointerdown', onDown, { passive: true });
-        document.addEventListener('pointermove', onMove, { passive: false });
-        document.addEventListener('pointerup', onEnd);
-        document.addEventListener('pointercancel', onEnd);
     }
     function go(key) {
         if (!isDesktopDocked()) closeDrawer();
@@ -1165,7 +1178,7 @@ const Nav = (() => {
                 eventList = allNotifs.filter((n) => n && (n.kind === 'match' || n.kind === 'ended'));
 
                 if (incomingList.length && typeof Feed !== 'undefined' && Feed.preloadPhotos) {
-                    await Feed.preloadPhotos(incomingList, 1500);
+                    await Feed.preloadPhotos(incomingList, 0, true);
                 }
                 firstLoaded = true;
                 renderNotifs(st);

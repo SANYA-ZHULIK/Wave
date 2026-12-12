@@ -12,6 +12,23 @@ const Supa = (() => {
     let lastSeenSentAt = 0;
     let lastSeenDisabled = false;
     const signedUrlCache = new Map(); // path -> { url, exp }
+    const SUPA_REALTIME_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+    let sdkLoadPromise = null;
+
+    function loadRealtimeSdk() {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.resolve(false);
+        if (window.supabase && window.supabase.createClient) return Promise.resolve(true);
+        if (sdkLoadPromise) return sdkLoadPromise;
+        sdkLoadPromise = new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = SUPA_REALTIME_CDN;
+            s.async = true;
+            s.onload = () => resolve(!!(window.supabase && window.supabase.createClient));
+            s.onerror = () => { sdkLoadPromise = null; resolve(false); };
+            document.head.appendChild(s);
+        });
+        return sdkLoadPromise;
+    }
 
     function getSignedCache(path) {
         if (!path) return '';
@@ -356,8 +373,8 @@ const Supa = (() => {
                 }
             }
         },
-        // Уведомления в реальном времени (Supabase Realtime). Если библиотека не загрузилась —
-        // просто возвращает false, приложение продолжает работать с периодическим опросом.
+        // Уведомления в реальном времени (Supabase Realtime). Библиотека грузится лениво только при входе в ленту;
+        // если не загрузилась — приложение продолжает работать с периодическим опросом.
         isRealtimeConnected() {
             return !!(rt && rtStatus === 'SUBSCRIBED');
         },
@@ -373,10 +390,13 @@ const Supa = (() => {
         async subscribeNotifications(onInsert) {
             if (rt) return true;
             if (rtSubscribing) return rtSubscribing;
-            if (!window.supabase || !window.supabase.createClient) return false;
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
             rtSubscribing = (async () => {
-                const s = await auth();
+                const sdkPromise = (window.supabase && window.supabase.createClient)
+                    ? Promise.resolve(true)
+                    : loadRealtimeSdk();
+                const [sdkReady, s] = await Promise.all([sdkPromise, auth()]);
+                if (!sdkReady || !window.supabase || !window.supabase.createClient) return false;
                 if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
                 const client = window.supabase.createClient(SUPA_URL, SUPA_ANON, {
                     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
