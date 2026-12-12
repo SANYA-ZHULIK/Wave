@@ -458,10 +458,13 @@
         letter-spacing: 0.12em;
     }
 
-    .landing-phone-brand svg {
-        width: 18px;
-        height: 11px;
-        display: block;
+    .landing-phone-logo {
+        width: auto;
+        height: 16px;
+        object-fit: contain;
+    }
+    .landing-phone-logo.wave-logo-ny {
+        height: 19px;
     }
 
     .landing-phone-gear {

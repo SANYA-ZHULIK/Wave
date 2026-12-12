@@ -21,11 +21,18 @@ function copyClassicJs(): Plugin {
       });
     },
     closeBundle() {
-      for (const dir of ['js', 'images', 'seasonal']) {
+      for (const dir of ['js', 'images', 'seasonal', 'icons']) {
         const srcDir = path.resolve(__dirname, dir);
         const outDir = path.resolve(__dirname, 'dist', dir);
         if (fs.existsSync(srcDir)) {
           fs.cpSync(srcDir, outDir, { recursive: true });
+        }
+      }
+      for (const file of ['manifest.webmanifest', 'sw.js']) {
+        const srcFile = path.resolve(__dirname, file);
+        const outFile = path.resolve(__dirname, 'dist', file);
+        if (fs.existsSync(srcFile)) {
+          fs.copyFileSync(srcFile, outFile);
         }
       }
     },

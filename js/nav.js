@@ -1251,10 +1251,12 @@ const Nav = (() => {
                 Feed.initSheetSwipe($('inviteSheet'), closeInviteSheet);
             }
         }
+        initPwaInstall();
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if ($('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
                 if ($('inviteSheet') && !$('inviteSheet').hidden) closeInviteSheet();
+                if ($('pwaInstallSheet') && !$('pwaInstallSheet').hidden) closePwaSheet();
             }
         });
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
@@ -1275,6 +1277,73 @@ const Nav = (() => {
         document.addEventListener('wave:status', (e) => updateBadges(e.detail));
         // пришло новое уведомление, пока открыт экран уведомлений — список обновляется сам
         document.addEventListener('wave:notification', () => { if (step === NOTIFS) loadNotifs(); });
+    }
+
+    let deferredPwaPrompt = null;
+    function isStandaloneApp() {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+            || window.navigator.standalone === true;
+    }
+    function syncPwaRow() {
+        const row = $('setInstallRow');
+        if (!row) return;
+        const inMiniApp = typeof TG !== 'undefined' && TG.isMiniApp;
+        row.hidden = inMiniApp || isStandaloneApp();
+    }
+    function openPwaSheet() {
+        const sh = $('pwaInstallSheet');
+        if (!sh) return;
+        sh.classList.remove('is-closing');
+        sh.hidden = false;
+    }
+    function closePwaSheet() {
+        const sh = $('pwaInstallSheet');
+        if (!sh || sh.hidden) return;
+        sh.classList.add('is-closing');
+        setTimeout(() => { sh.hidden = true; sh.classList.remove('is-closing'); }, 220);
+    }
+    function initPwaInstall() {
+        if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }, { once: true });
+        }
+        syncPwaRow();
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            syncPwaRow();
+        });
+        window.addEventListener('appinstalled', () => {
+            deferredPwaPrompt = null;
+            syncPwaRow();
+            closePwaSheet();
+            if (typeof showToast === 'function') showToast('Wave добавлен на экран «Домой»');
+        });
+        if ($('setInstallBtn')) {
+            $('setInstallBtn').addEventListener('click', async () => {
+                TG.tap();
+                if (deferredPwaPrompt) {
+                    try {
+                        deferredPwaPrompt.prompt();
+                        await deferredPwaPrompt.userChoice;
+                    } catch (e) {}
+                    deferredPwaPrompt = null;
+                    syncPwaRow();
+                } else {
+                    openPwaSheet();
+                }
+            });
+        }
+        if ($('pwaInstallCloseBtn')) $('pwaInstallCloseBtn').addEventListener('click', () => { TG.tap(); closePwaSheet(); });
+        if ($('pwaInstallSheet')) {
+            $('pwaInstallSheet').addEventListener('click', (e) => {
+                if (e.target === $('pwaInstallSheet') && !$('pwaInstallSheet').classList.contains('is-closing')) closePwaSheet();
+            });
+            if (typeof Feed !== 'undefined' && Feed.initSheetSwipe) {
+                Feed.initSheetSwipe($('pwaInstallSheet'), closePwaSheet);
+            }
+        }
     }
     init();
     return { renderDrawer, markActive, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet };

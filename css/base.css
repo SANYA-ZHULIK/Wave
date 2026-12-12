@@ -28,7 +28,7 @@
     --sec-rgb: 124, 58, 237;
     --sec-bright-rgb: 168, 85, 247;
 
-    /* Плоские тона двухслойной эмблемы Wave (без радужных градиентов) */
+    /* Плоские тона двухслойной эмблемы Wave */
     --logo-under: var(--sec-deep);
     --logo-crest: var(--sec);
 
@@ -327,20 +327,18 @@
 }
 
 :root[data-theme="light"] {
-    --logo-under: var(--l-sec-deep);
-    --logo-crest: var(--l-sec);
 }
 
-.logo-u1,
-.logo-u2,
-.logo-u3 { stop-color: var(--logo-under); }
-.logo-c1,
-.logo-c2,
-.logo-c3,
-.logo-c4 { stop-color: var(--logo-crest); }
-.logo-t1,
-.logo-t2,
-.logo-t3 { stop-color: var(--sec-bright); }
+/* Переключение обычного и новогоднего логотипа (управляется seasonal/newyear.js) */
+.wave-logo-ny {
+    display: none;
+}
+:root[data-season="newyear"] .wave-logo-base {
+    display: none;
+}
+:root[data-season="newyear"] .wave-logo-ny {
+    display: block;
+}
 
 /* RESET */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -403,73 +401,86 @@ img    { display: block; max-width: 100%; }
     pointer-events: none;
 }
 .app-splash-glow {
-    display: none;
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: 280px;
+    height: 280px;
+    transform: translate(-50%, -50%) scale(0.82);
+    border-radius: 50%;
+    background: radial-gradient(circle,
+        rgba(240, 128, 139, 0.24) 0%,
+        rgba(var(--sec-bright-rgb), 0.16) 44%,
+        transparent 72%);
+    pointer-events: none;
+    filter: blur(8px);
+    animation: splashGlowPulse 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-splash-ripple {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.5);
+    border: 1.5px solid rgba(var(--accent-rgb), 0.42);
+    opacity: 0;
+    pointer-events: none;
+}
+.app-splash-ripple.r1 {
+    animation: splashRippleOut 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+.app-splash-ripple.r2 {
+    border-color: rgba(var(--sec-bright-rgb), 0.38);
+    animation: splashRippleOut 1.18s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
 }
 .app-splash-stage {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
+    gap: 18px;
     transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
 }
 .app-splash-mark {
     position: relative;
-    width: 144px;
-    aspect-ratio: 740 / 388;
+    width: 196px;
+    height: 146px;
     display: flex;
     align-items: center;
     justify-content: center;
     will-change: transform, opacity, filter;
     animation:
-        splashWaveSurge 0.88s cubic-bezier(0.22, 1, 0.36, 1) both,
-        splashWaveFloat 1.6s ease-in-out 0.88s infinite;
+        splashWaveSurge 0.92s cubic-bezier(0.22, 1, 0.36, 1) both,
+        splashWaveFloat 1.8s ease-in-out 0.92s infinite;
     transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease, filter 0.36s ease;
 }
 .app-splash.is-hiding .app-splash-mark {
     animation: none;
-    transform: translate3d(10px, -8px, 0) scale(1.09) rotate(2deg);
+    transform: translate3d(6px, -10px, 0) scale(1.07) rotate(1.5deg);
     opacity: 0;
-    filter: drop-shadow(0 0 38px rgba(var(--accent-rgb), 0.65));
+    filter: drop-shadow(0 0 34px rgba(var(--accent-rgb), 0.55));
 }
-.app-splash-svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-    overflow: visible;
+.app-splash-logo {
+    position: relative;
+    z-index: 2;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
     user-select: none;
-}
-.app-splash-body {
-    animation: splashWaveReveal 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.app-splash-sheen-bar {
-    display: none;
-}
-.app-splash-trail-crest {
-    fill: none;
-    stroke: url(#splashTrailGrad);
-    stroke-width: 14;
-    stroke-linecap: round;
-    stroke-dasharray: 220 1200;
-    stroke-dashoffset: 240;
-    filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.8));
-    animation: splashTrailRun 0.72s cubic-bezier(0.25, 0.8, 0.25, 1) 0.04s both;
-}
-.app-splash-trail-under {
-    fill: none;
-    stroke: rgba(var(--sec-bright-rgb), 0.88);
-    stroke-width: 9;
-    stroke-linecap: round;
-    stroke-dasharray: 120 800;
-    stroke-dashoffset: 140;
-    filter: drop-shadow(0 0 8px rgba(var(--sec-bright-rgb), 0.9));
-    animation: splashUnderRun 0.62s cubic-bezier(0.25, 0.8, 0.25, 1) 0.24s both;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.44));
+    animation: splashLogoReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Брызги энергии с гребня волны (в оба цвета дуотон-палитры) */
+/* Брызги энергии вокруг гребня */
 .app-splash-sparks {
     position: absolute;
-    inset: 0;
+    inset: -8px;
+    z-index: 3;
     pointer-events: none;
 }
 .app-splash-spark {
@@ -479,47 +490,47 @@ img    { display: block; max-width: 100%; }
     will-change: transform, opacity;
 }
 .app-splash-spark.s1 {
-    right: 4%;
-    top: 30%;
+    right: 8%;
+    top: 22%;
     width: 6px;
     height: 6px;
-    background: var(--accent-hi);
-    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.95);
-    animation: splashSpark1 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.44s both;
+    background: #F8DB8E;
+    box-shadow: 0 0 10px rgba(248, 219, 142, 0.95);
+    animation: splashSpark1 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.46s both;
 }
 .app-splash-spark.s2 {
-    right: 10%;
-    top: 14%;
+    right: 18%;
+    top: 8%;
     width: 4.5px;
     height: 4.5px;
-    background: var(--accent);
-    box-shadow: 0 0 9px rgba(var(--accent-rgb), 0.95);
-    animation: splashSpark2 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.48s both;
+    background: #FFB9A6;
+    box-shadow: 0 0 9px rgba(255, 185, 166, 0.95);
+    animation: splashSpark2 0.70s cubic-bezier(0.16, 1, 0.3, 1) 0.50s both;
 }
 .app-splash-spark.s3 {
-    right: 0%;
-    top: 52%;
+    left: 6%;
+    top: 32%;
     width: 5px;
     height: 5px;
-    background: var(--sec-bright);
-    box-shadow: 0 0 10px rgba(var(--sec-bright-rgb), 0.95);
-    animation: splashSpark3 0.64s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+    background: #D4BFF4;
+    box-shadow: 0 0 10px rgba(212, 191, 244, 0.95);
+    animation: splashSpark3 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.52s both;
 }
 .app-splash-spark.s4 {
-    right: 16%;
-    top: 76%;
+    right: 20%;
+    bottom: 12%;
     width: 4px;
     height: 4px;
-    background: var(--sec-soft);
-    box-shadow: 0 0 8px rgba(var(--sec-bright-rgb), 0.9);
-    animation: splashSpark4 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.54s both;
+    background: #F0808B;
+    box-shadow: 0 0 8px rgba(240, 128, 139, 0.9);
+    animation: splashSpark4 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.56s both;
 }
 
-/* Надпись WAVE — чистый плоский цвет, совпадающий с шапкой */
+/* Надпись WAVE */
 .app-splash-word {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     font-size: 21px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -537,58 +548,50 @@ img    { display: block; max-width: 100%; }
     will-change: transform, opacity;
     animation: splashLetterPop 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.app-splash-word span:nth-child(1) { animation-delay: 0.36s; }
-.app-splash-word span:nth-child(2) { animation-delay: 0.43s; }
-.app-splash-word span:nth-child(3) { animation-delay: 0.50s; }
-.app-splash-word span:nth-child(4) { animation-delay: 0.57s; }
+.app-splash-word span:nth-child(1) { animation-delay: 0.42s; }
+.app-splash-word span:nth-child(2) { animation-delay: 0.49s; }
+.app-splash-word span:nth-child(3) { animation-delay: 0.56s; }
+.app-splash-word span:nth-child(4) { animation-delay: 0.63s; }
 
+@keyframes splashGlowPulse {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.56); }
+    45%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+    100% { opacity: 0.84; transform: translate(-50%, -50%) scale(0.96); }
+}
+@keyframes splashRippleOut {
+    0%   { opacity: 0.72; transform: translate(-50%, -50%) scale(0.55); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
+}
 @keyframes splashWaveSurge {
     0% {
         opacity: 0;
-        transform: translate3d(-22px, 16px, 0) scale(0.76, 0.86) rotate(-8deg);
+        transform: translate3d(-16px, 20px, 0) scale(0.76, 0.88) rotate(-5deg);
         filter: drop-shadow(0 0 0 rgba(var(--sec-bright-rgb), 0));
     }
     46% {
         opacity: 1;
-        transform: translate3d(5px, -6px, 0) scale(1.07, 0.95) rotate(2.6deg);
-        filter: drop-shadow(0 0 28px rgba(var(--accent-rgb), 0.42)) drop-shadow(0 10px 24px rgba(var(--sec-rgb), 0.42));
+        transform: translate3d(3px, -5px, 0) scale(1.05, 0.97) rotate(1.8deg);
+        filter: drop-shadow(0 0 28px rgba(240, 128, 139, 0.38)) drop-shadow(0 12px 26px rgba(161, 128, 210, 0.34));
     }
     74% {
         opacity: 1;
-        transform: translate3d(-2px, 2px, 0) scale(0.98, 1.03) rotate(-1deg);
-        filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.34)) drop-shadow(0 8px 20px rgba(var(--sec-rgb), 0.32));
+        transform: translate3d(-1px, 2px, 0) scale(0.985, 1.015) rotate(-0.6deg);
+        filter: drop-shadow(0 0 20px rgba(240, 128, 139, 0.28)) drop-shadow(0 8px 20px rgba(161, 128, 210, 0.26));
     }
     100% {
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
-        filter: drop-shadow(0 0 20px rgba(var(--accent-rgb), 0.3)) drop-shadow(0 6px 18px rgba(var(--sec-rgb), 0.28));
+        filter: drop-shadow(0 0 18px rgba(240, 128, 139, 0.24)) drop-shadow(0 8px 20px rgba(161, 128, 210, 0.24));
     }
 }
 @keyframes splashWaveFloat {
     0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-    50%      { transform: translate3d(0, -4px, 0) rotate(0.9deg); }
+    50%      { transform: translate3d(0, -5px, 0) rotate(0.8deg); }
 }
-@keyframes splashWaveReveal {
-    0%   { clip-path: inset(0 100% 0 0); }
-    100% { clip-path: inset(0 0% 0 0); }
-}
-@keyframes splashTrailRun {
-    0%   { stroke-dashoffset: 240; opacity: 0; }
-    15%  { opacity: 1; }
-    80%  { opacity: 0.9; }
-    100% { stroke-dashoffset: -1050; opacity: 0; }
-}
-@keyframes splashUnderRun {
-    0%   { stroke-dashoffset: 140; opacity: 0; }
-    20%  { opacity: 0.95; }
-    80%  { opacity: 0.8; }
-    100% { stroke-dashoffset: -520; opacity: 0; }
-}
-@keyframes splashLiquidSheen {
-    0%   { transform: translateX(-340px) skewX(-22deg); opacity: 0; }
-    20%  { opacity: 0.9; }
-    80%  { opacity: 0.65; }
-    100% { transform: translateX(960px) skewX(-22deg); opacity: 0; }
+@keyframes splashLogoReveal {
+    0%   { clip-path: inset(100% 0 0 0); opacity: 0.2; }
+    35%  { opacity: 1; }
+    100% { clip-path: inset(0 0 0 0); opacity: 1; }
 }
 @keyframes splashSpark1 {
     0%   { opacity: 0; transform: translate3d(-4px, 4px, 0) scale(0.3); }
@@ -598,12 +601,12 @@ img    { display: block; max-width: 100%; }
 @keyframes splashSpark2 {
     0%   { opacity: 0; transform: translate3d(-4px, 6px, 0) scale(0.3); }
     28%  { opacity: 1; transform: translate3d(8px, -16px, 0) scale(1.15); }
-    100% { opacity: 0; transform: translate3d(18px, -30px, 0) scale(0.15); }
+    100% { opacity: 0; transform: translate3d(18px, -28px, 0) scale(0.15); }
 }
 @keyframes splashSpark3 {
-    0%   { opacity: 0; transform: translate3d(-6px, 0, 0) scale(0.3); }
-    28%  { opacity: 1; transform: translate3d(14px, 4px, 0) scale(1.05); }
-    100% { opacity: 0; transform: translate3d(28px, 12px, 0) scale(0.2); }
+    0%   { opacity: 0; transform: translate3d(6px, 0, 0) scale(0.3); }
+    28%  { opacity: 1; transform: translate3d(-12px, -6px, 0) scale(1.05); }
+    100% { opacity: 0; transform: translate3d(-24px, -14px, 0) scale(0.2); }
 }
 @keyframes splashSpark4 {
     0%   { opacity: 0; transform: translate3d(-4px, -2px, 0) scale(0.3); }
@@ -614,11 +617,6 @@ img    { display: block; max-width: 100%; }
     0%   { opacity: 0; transform: translateY(14px) scale(0.78); }
     62%  { opacity: 1; transform: translateY(-3px) scale(1.05); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes splashGlow {
-    0%   { opacity: 0; transform: scale(0.5); }
-    52%  { opacity: 1; transform: scale(1.12); }
-    100% { opacity: 0.85; transform: scale(1); }
 }
 
 /* =========================================
@@ -637,8 +635,22 @@ img    { display: block; max-width: 100%; }
     background: var(--l-bg);
 }
 
-[data-theme="light"] .app-splash-svg {
-    filter: drop-shadow(0 6px 16px rgba(var(--l-ink-rgb), 0.12));
+[data-theme="light"] .app-splash-glow {
+    background: radial-gradient(circle,
+        rgba(var(--l-sec-rgb), 0.16) 0%,
+        rgba(var(--l-accent-rgb), 0.12) 44%,
+        transparent 72%);
+}
+
+[data-theme="light"] .app-splash-ripple.r1 {
+    border-color: rgba(var(--l-accent-rgb), 0.34);
+}
+[data-theme="light"] .app-splash-ripple.r2 {
+    border-color: rgba(var(--l-sec-rgb), 0.28);
+}
+
+[data-theme="light"] .app-splash-logo {
+    filter: drop-shadow(0 8px 18px rgba(var(--l-ink-rgb), 0.18));
 }
 
 [data-theme="light"] .app-splash-word {

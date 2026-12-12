@@ -334,31 +334,7 @@ const WaveSeasonal = (() => {
     }
 
     function mountSplashHat() {
-        if (mountedHat) return true;
-        const splashBody = document.querySelector('#appSplash .app-splash-body');
-        if (!splashBody) return false;
         mountedHat = true;
-
-        const hat = svgEl('g', { class: 'ny-splash-hat ny-only', transform: 'rotate(10 564 26)' });
-        hat.appendChild(svgEl('path', {
-            class: 'ny-hat-shade',
-            d: 'M 596 -54 C 632 -48, 654 -22, 652 6 C 634 -8, 614 -16, 592 -18 Z'
-        }));
-        hat.appendChild(svgEl('path', {
-            class: 'ny-hat-main',
-            d: 'M 498 20 C 516 -44, 568 -72, 622 -54 C 606 -34, 610 -6, 628 18 Z'
-        }));
-        hat.appendChild(svgEl('path', {
-            class: 'ny-hat-cuff',
-            d: 'M 488 12 C 528 0, 588 2, 634 18 C 643 21, 642 36, 631 38 C 584 24, 526 22, 486 32 C 475 34, 477 16, 488 12 Z'
-        }));
-        hat.appendChild(svgEl('circle', {
-            class: 'ny-hat-pom',
-            cx: 653,
-            cy: 10,
-            r: 17
-        }));
-        splashBody.appendChild(hat);
         return true;
     }
 

@@ -17,6 +17,17 @@
 
     <meta name="color-scheme" content="dark">
 
+    <!-- PWA & экран «Домой» (iOS / Android) -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64x64.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <meta name="application-name" content="Wave">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Wave">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <script>
         (function () {
             try {
@@ -46,6 +57,7 @@
     <meta name="description" content="Wave — дейтинг и поиск единомышленников в Telegram: анкеты, волны взаимных симпатий и ограниченные слоты для осознанного общения.">
     <meta property="og:title" content="Wave">
     <meta property="og:description" content="Wave — дейтинг и поиск единомышленников в Telegram: анкеты, волны взаимных симпатий и ограниченные слоты для осознанного общения.">
+    <meta property="og:image" content="icons/pwa-512x512.png">
 
 
     <!-- Montserrat -->
@@ -77,7 +89,7 @@
         window.addEventListener('error', function (e) {
             var t = e.target;
             if (t && t !== window) {
-                if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') {
+                if (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet')) {
                     var full = t.src || t.href || '';
                     if (full.indexOf(location.origin) !== 0) return;   // внешние ресурсы (шрифты, telegram.org) не считаем поломкой проекта
                     window.__waveErrors.push('Не загрузился файл: ' + full.split('?')[0].split('/').slice(-2).join('/'));
@@ -99,30 +111,30 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=82"
+        href="css/base.css?v=85"
     >
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=78"
+        href="css/landing.css?v=81"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=72"
+        href="css/network.css?v=75"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=106"
+        href="css/auth.css?v=109"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
     <link
         rel="stylesheet"
-        href="seasonal/newyear.css?v=4"
+        href="seasonal/newyear.css?v=5"
     >
-    <script src="seasonal/newyear.js?v=4"></script>
+    <script src="seasonal/newyear.js?v=5"></script>
 
 </head>
 
@@ -156,16 +168,13 @@
 
     <!-- Стартовая анимация при открытии приложения -->
     <div class="app-splash" id="appSplash" aria-hidden="true">
+        <div class="app-splash-glow"></div>
         <div class="app-splash-stage">
             <div class="app-splash-mark">
-                <svg class="app-splash-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
-                    <g class="app-splash-body">
-                        <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                        <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-                    </g>
-                    <path class="app-splash-trail-crest" style="stroke: var(--sec-bright)" d="M 22 250 C 120 286, 240 248, 345 128 C 430 32, 535 6, 622 36 C 685 58, 722 118, 720 186" />
-                    <path class="app-splash-trail-under" d="M 374 252 C 446 336, 578 386, 720 322" />
-                </svg>
+                <span class="app-splash-ripple r1" aria-hidden="true"></span>
+                <span class="app-splash-ripple r2" aria-hidden="true"></span>
+                <img class="app-splash-logo wave-logo-base" src="images/logo.png" alt="Wave" draggable="false">
+                <img class="app-splash-logo wave-logo-ny" src="images/logo-ny.png" alt="Wave" draggable="false">
                 <div class="app-splash-sparks">
                     <span class="app-splash-spark s1"></span>
                     <span class="app-splash-spark s2"></span>
@@ -193,8 +202,8 @@
                 }, 420);
             }
             var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            setTimeout(close, reduced ? 300 : 1380);
-            setTimeout(close, 2400);
+            setTimeout(close, reduced ? 300 : 1550);
+            setTimeout(close, 2550);
         })();
     </script>
 
@@ -206,10 +215,8 @@
     <header class="logo-area">
         <div class="logo-area-inner">
             <div class="logo-brand">
-                <svg class="logo-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
-                    <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                    <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-                </svg>
+                <img class="logo-brand-img wave-logo-base" src="images/logo.png" alt="" aria-hidden="true" draggable="false">
+                <img class="logo-brand-img wave-logo-ny" src="images/logo-ny.png" alt="" aria-hidden="true" draggable="false">
                 <h1>WAVE</h1>
             </div>
 
@@ -308,10 +315,8 @@
                         <div class="landing-phone-appbar" aria-hidden="true">
                             <span class="landing-phone-appbar-spacer"></span>
                             <span class="landing-phone-brand">
-                                <svg viewBox="0 0 24 14" fill="none">
-                                    <path d="M2 5.5C5 2.5 8 8.5 11.5 5.5C15 2.5 18 8.5 22 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                                    <path d="M2 10C5 7 8 13 11.5 10C15 7 18 13 22 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity="0.65" />
-                                </svg>
+                                <img class="landing-phone-logo wave-logo-base" src="images/logo.png" alt="" draggable="false">
+                                <img class="landing-phone-logo wave-logo-ny" src="images/logo-ny.png" alt="" draggable="false">
                                 <span>WAVE</span>
                             </span>
                             <span class="landing-phone-gear">
@@ -920,10 +925,8 @@
         <div class="waves-body info-body" id="aboutBody">
             <div class="about-hero">
                 <div class="about-brand-line">
-                    <svg class="about-brand-svg" viewBox="0 0 740 388" fill="none" aria-hidden="true">
-                        <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                        <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-                    </svg>
+                    <img class="about-brand-img wave-logo-base" src="images/logo.png" alt="" aria-hidden="true" draggable="false">
+                    <img class="about-brand-img wave-logo-ny" src="images/logo-ny.png" alt="" aria-hidden="true" draggable="false">
                     <span class="about-brand-meta">
                         <span class="about-brand-name">WAVE</span>
                         <span class="about-brand-sep" aria-hidden="true">·</span>
@@ -1357,6 +1360,14 @@
                         </button>
                     </div>
 
+                    <div class="set-item" id="setInstallRow" hidden>
+                        <div class="set-item-text">
+                            <div class="set-title">На экран «Домой»</div>
+                            <p class="set-sub">Установите Wave с иконкой как отдельное приложение</p>
+                        </div>
+                        <button type="button" class="set-btn" id="setInstallBtn">Добавить</button>
+                    </div>
+
                     <div class="set-item">
                         <div class="set-item-text">
                             <div class="set-title">Обучение по ленте</div>
@@ -1435,10 +1446,8 @@
     <div class="drawer-overlay" id="drawerOverlay"></div>
     <aside class="drawer" id="drawer" aria-hidden="true">
         <div class="drawer-brand" aria-hidden="true">
-            <svg class="drawer-brand-svg" viewBox="0 0 740 388" fill="none">
-                <path style="fill: var(--logo-under)" d="M 375 255 C 446 176, 520 104, 600 103 C 652 102, 700 132, 722 186 C 696 144, 650 132, 610 144 C 584 152, 571 182, 571 228 C 571 296, 632 344, 720 321 C 654 374, 552 384, 458 338 C 424 321, 396 292, 375 255 Z" />
-                <path style="fill: var(--logo-crest)" d="M 16 246 C 122 288, 228 242, 322 146 C 416 50, 488 14, 568 18 C 668 23, 728 96, 722 186 C 700 132, 650 102, 598 103 C 518 104, 444 176, 375 255 C 296 334, 152 362, 16 246 Z" />
-            </svg>
+            <img class="drawer-brand-img wave-logo-base" src="images/logo.png" alt="" draggable="false">
+            <img class="drawer-brand-img wave-logo-ny" src="images/logo-ny.png" alt="" draggable="false">
             <span class="drawer-brand-name">WAVE</span>
         </div>
         <button type="button" class="drawer-user" id="drawerUserBtn" aria-label="Открыть профиль">
@@ -1807,13 +1816,35 @@
         </div>
     </div>
 
+    <div class="sheet sheet-global" id="pwaInstallSheet" hidden role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
+        <div class="sheet-box invite-sheet-box">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="theme-sheet-head">
+                <h3 id="pwaInstallTitle">Добавить на экран «Домой»</h3>
+                <p class="invite-sheet-sub">Откроется на весь экран с иконкой и названием Wave</p>
+            </div>
+            <div class="pwa-install-preview">
+                <img class="pwa-install-icon" src="icons/apple-touch-icon.png" alt="Wave" draggable="false">
+                <div class="pwa-install-meta">
+                    <span class="pwa-install-name">Wave</span>
+                    <span class="pwa-install-caption">Ярлык приложения на рабочем столе</span>
+                </div>
+            </div>
+            <ol class="pwa-install-steps">
+                <li><span class="pwa-step-num">1</span><span>Нажмите кнопку <b>«Поделиться»</b> (в Safari) или меню <b>⋮</b> (в Chrome).</span></li>
+                <li><span class="pwa-step-num">2</span><span>Выберите <b>«На экран «Домой»»</b> или <b>«Установить приложение»</b> и подтвердите.</span></li>
+            </ol>
+            <button type="button" class="theme-sheet-done" id="pwaInstallCloseBtn">Понятно</button>
+        </div>
+    </div>
+
     <div class="toast" id="toast" hidden></div>
 
     <!-- =================================
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=78"></script>
+    <script src="js/telegram.js?v=80"></script>
 
     <!-- Supabase JS — нужен только для уведомлений в реальном времени (без него приложение работает с периодическим опросом) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -1824,7 +1855,7 @@
 
     <script src="js/feed.js?v=101"></script>
 
-    <script src="js/nav.js?v=95"></script>
+    <script src="js/nav.js?v=97"></script>
 
 
     <script>

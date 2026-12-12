@@ -2409,11 +2409,15 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     gap: 10px;
 }
 
-.about-brand-svg {
-    width: 44px;
-    height: 23px;
+.about-brand-img {
+    width: auto;
+    height: 32px;
     flex-shrink: 0;
-    filter: drop-shadow(0 4px 12px rgba(var(--sec-rgb), 0.42));
+    object-fit: contain;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.34));
+}
+.about-brand-img.wave-logo-ny {
+    height: 38px;
 }
 
 .about-brand-meta {
@@ -4510,8 +4514,8 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 /* --- About & Rules Screens --- */
-[data-theme="light"] .about-brand-svg {
-    filter: drop-shadow(0 4px 10px rgba(var(--l-sec-rgb), 0.24));
+[data-theme="light"] .about-brand-img {
+    filter: drop-shadow(0 4px 10px rgba(var(--l-ink-rgb), 0.14));
 }
 
 [data-theme="light"] .about-brand-meta,
@@ -7003,10 +7007,89 @@ html.is-miniapp .web-sub-back {
     padding: 2px 8px 6px;
 }
 
-.drawer-brand-svg {
-    width: 30px;
-    height: 16px;
+.drawer-brand-img {
+    width: auto;
+    height: 24px;
     flex-shrink: 0;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+}
+.drawer-brand-img.wave-logo-ny {
+    height: 29px;
+}
+
+/* Подсказка установки на экран «Домой» (PWA) */
+.pwa-install-preview {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    margin: 4px 0 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pwa-install-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+.pwa-install-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.pwa-install-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+}
+.pwa-install-caption {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.6);
+}
+.pwa-install-steps {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 0;
+}
+.pwa-install-steps li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.86);
+}
+.pwa-step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(var(--accent-rgb), 0.18);
+    color: var(--accent);
+}
+[data-theme="light"] .pwa-install-preview {
+    background: rgba(var(--l-ink-rgb), 0.04);
+    border-color: rgba(var(--l-ink-rgb), 0.08);
+}
+[data-theme="light"] .pwa-install-name { color: var(--l-ink); }
+[data-theme="light"] .pwa-install-caption { color: var(--l-muted); }
+[data-theme="light"] .pwa-install-steps li { color: var(--l-ink-2); }
+[data-theme="light"] .pwa-step-num {
+    background: rgba(var(--l-accent-fill-rgb), 0.28);
+    color: var(--l-accent-deep);
 }
 
 .drawer-brand-name {
