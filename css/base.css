@@ -406,15 +406,33 @@ img    { display: block; max-width: 100%; }
     top: 46%;
     width: min(115vw, 560px);
     height: min(115vw, 560px);
-    transform: translate(-50%, -50%) scale(0.86);
+    transform: translate(-50%, -50%) scale(0.84);
     background: radial-gradient(circle,
-        rgba(240, 128, 139, 0.2) 0%,
-        rgba(var(--sec-bright-rgb), 0.12) 28%,
+        rgba(240, 128, 139, 0.22) 0%,
+        rgba(var(--sec-bright-rgb), 0.13) 28%,
         rgba(var(--sec-bright-rgb), 0.03) 50%,
         transparent 68%);
     pointer-events: none;
-    will-change: transform, opacity;
     animation: splashGlowPulse 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.app-splash-ripple {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.55);
+    border: 1px solid rgba(var(--accent-rgb), 0.34);
+    opacity: 0;
+    pointer-events: none;
+}
+.app-splash-ripple.r1 {
+    animation: splashRippleOut 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+.app-splash-ripple.r2 {
+    border-color: rgba(var(--sec-bright-rgb), 0.3);
+    animation: splashRippleOut 1.24s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
 }
 .app-splash-stage {
     position: relative;
@@ -431,8 +449,6 @@ img    { display: block; max-width: 100%; }
     display: flex;
     align-items: center;
     justify-content: center;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
     will-change: transform, opacity;
     animation:
         splashWaveSurge 0.92s cubic-bezier(0.22, 1, 0.36, 1) both,
@@ -454,10 +470,13 @@ img    { display: block; max-width: 100%; }
     object-fit: contain;
     user-select: none;
     pointer-events: none;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    will-change: transform, opacity;
-    animation: splashLogoReveal 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 54%, rgba(0, 0, 0, 0.5) 72%, transparent 88%);
+    mask-image: linear-gradient(to top, #000 0%, #000 54%, rgba(0, 0, 0, 0.5) 72%, transparent 88%);
+    -webkit-mask-size: 100% 240%;
+    mask-size: 100% 240%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: splashLogoReveal 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Брызги энергии вокруг гребня */
@@ -538,22 +557,27 @@ img    { display: block; max-width: 100%; }
 .app-splash-word span:nth-child(4) { animation-delay: 0.63s; }
 
 @keyframes splashGlowPulse {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.68); }
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.62); }
     45%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
-    100% { opacity: 0.84; transform: translate(-50%, -50%) scale(0.98); }
+    100% { opacity: 0.86; transform: translate(-50%, -50%) scale(0.98); }
+}
+@keyframes splashRippleOut {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.55); }
+    22%  { opacity: 0.56; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
 }
 @keyframes splashWaveSurge {
     0% {
         opacity: 0;
-        transform: translate3d(-14px, 18px, 0) scale(0.8, 0.9) rotate(-4deg);
+        transform: translate3d(-16px, 20px, 0) scale(0.76, 0.88) rotate(-5deg);
     }
     46% {
         opacity: 1;
-        transform: translate3d(2px, -4px, 0) scale(1.04, 0.98) rotate(1.5deg);
+        transform: translate3d(3px, -5px, 0) scale(1.05, 0.97) rotate(1.8deg);
     }
     74% {
         opacity: 1;
-        transform: translate3d(-1px, 2px, 0) scale(0.99, 1.01) rotate(-0.5deg);
+        transform: translate3d(-1px, 2px, 0) scale(0.985, 1.015) rotate(-0.6deg);
     }
     100% {
         opacity: 1;
@@ -565,8 +589,9 @@ img    { display: block; max-width: 100%; }
     50%      { transform: translate3d(0, -5px, 0) rotate(0.8deg); }
 }
 @keyframes splashLogoReveal {
-    0%   { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.92); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    0%   { opacity: 0.15; -webkit-mask-position: 0% 0%; mask-position: 0% 0%; }
+    35%  { opacity: 1; }
+    100% { opacity: 1; -webkit-mask-position: 0% 100%; mask-position: 0% 100%; }
 }
 @keyframes splashSpark1 {
     0%   { opacity: 0; transform: translate3d(-4px, 4px, 0) scale(0.3); }
@@ -616,6 +641,13 @@ img    { display: block; max-width: 100%; }
         rgba(var(--l-accent-rgb), 0.09) 28%,
         rgba(var(--l-accent-rgb), 0.025) 50%,
         transparent 68%);
+}
+
+[data-theme="light"] .app-splash-ripple.r1 {
+    border-color: rgba(var(--l-accent-rgb), 0.28);
+}
+[data-theme="light"] .app-splash-ripple.r2 {
+    border-color: rgba(var(--l-sec-rgb), 0.24);
 }
 
 [data-theme="light"] .app-splash-word {

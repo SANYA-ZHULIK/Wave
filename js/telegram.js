@@ -1,9 +1,11 @@
 /* Telegram WebApp bridge. Безопасно работает как в Mini App, так и в обычном браузере. */
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 const isMiniApp = !!(tg && tg.initData);
+const isAndroid = /Android/i.test(navigator.userAgent || '');
 try {
     document.documentElement.classList.toggle('is-miniapp', isMiniApp);
     document.documentElement.classList.toggle('is-browser', !isMiniApp);
+    document.documentElement.classList.toggle('is-android', isAndroid);
 } catch (e) {}
 
 const THEME_STORAGE_KEY = 'wave_theme';

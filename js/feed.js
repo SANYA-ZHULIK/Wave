@@ -1564,6 +1564,7 @@ const Feed = (() => {
             void card.offsetWidth;
             card.classList.add('snap-back');
             card.style.transform = '';
+            card.style.boxShadow = '';
             clearFeedback();
             setTimeout(() => card.classList.remove('snap-back'), 300);
         }
@@ -1628,6 +1629,7 @@ const Feed = (() => {
                 under.style.opacity = uOpacity.toFixed(3);
             }
 
+            const skipShadow = typeof isAndroid !== 'undefined' && isAndroid;
             if (dx > 0) {
                 if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
                 else if (!isReady && readyDir === 'right') readyDir = null;
@@ -1640,6 +1642,9 @@ const Feed = (() => {
                     badgeLike.classList.toggle('is-ready', isReady);
                 }
                 if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
+                if (!skipShadow) {
+                    card.style.boxShadow = `0 0 0 1.5px rgba(var(--accent-rgb), ${(eased * 0.72).toFixed(2)}), 0 18px 42px rgba(0,0,0,0.48), 0 0 36px rgba(var(--accent-rgb), ${(eased * 0.24).toFixed(2)})`;
+                }
             } else {
                 if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
                 else if (!isReady && readyDir === 'left') readyDir = null;
@@ -1652,6 +1657,9 @@ const Feed = (() => {
                     badgePass.classList.toggle('is-ready', isReady);
                 }
                 if (badgeLike) { badgeLike.style.opacity = '0'; badgeLike.classList.remove('is-ready'); }
+                if (!skipShadow) {
+                    card.style.boxShadow = `0 0 0 1.5px rgba(255, 107, 107, ${(eased * 0.68).toFixed(2)}), 0 18px 42px rgba(0,0,0,0.48), 0 0 36px rgba(255, 107, 107, ${(eased * 0.22).toFixed(2)})`;
+                }
             }
         });
 
@@ -2267,6 +2275,7 @@ const Feed = (() => {
                 if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
                 c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
                 void c.offsetWidth;
+                c.style.boxShadow = '';
                 c.classList.add('leave-' + dir);
             }
             setTimeout(res, c ? 280 : 0);
@@ -2285,6 +2294,7 @@ const Feed = (() => {
         void c.offsetWidth;
         c.classList.add('snap-back');
         c.style.transform = '';
+        c.style.boxShadow = '';
         c.querySelectorAll('.swipe-aura').forEach((a) => { a.style.opacity = '0'; });
         c.querySelectorAll('.swipe-badge').forEach((b) => {
             b.style.opacity = '0';
