@@ -1,176 +1,186 @@
-# Wave — Telegram Mini App (Документация проекта и БД)
+# Wave — Telegram Mini App & Web App (Документация проекта и БД)
 
-Документ содержит полную карту архитектуры **Wave** (фронтенд + внешний backend на **Supabase**), чтобы можно было быстро продолжить разработку в новом чате без повторного переноса контекста.
+Документ содержит актуальную карту архитектуры **Wave** (клиент на Vanilla HTML/CSS/JS + PWA и внешний backend на **Supabase**) по состоянию на текущую кодовую базу и схему PostgreSQL.
 
 ---
 
 ## 1. Общая архитектура
 
-- **Фронтенд:** Vanilla HTML / CSS / JS (без фреймворков), сборка и dev-сервер через Vite (`index.html`, `css/*`, `js/*`).
-- **Бэкенд:** Внешний проект **Supabase** (`PostgreSQL` + `PostgREST` + `Storage` + `Realtime` + `Edge Functions` + `pg_cron` + `pg_net`).
+- **Платформа:** единый клиент работает в двух режимах:
+  - **Telegram Mini App** (`window.Telegram.WebApp.initData`).
+  - **Браузер / Desktop / PWA** (`manifest.webmanifest`, `sw.js`), с адаптивной вёрсткой для планшетов и ПК (боковая панель навигации на ширине `>= 960px`, центрированные модалки/экраны, клавиатурные шорткаты).
+- **Фронтенд:** Vanilla HTML / CSS / JS (без фреймворков), сборка и dev-сервер через **Vite** (`vite.config.ts` отдаёт `/js/`, `/css/`, `/seasonal/` с `Cache-Control: no-store` в dev и копирует `js/`, `images/`, `seasonal/`, `icons/`, `manifest.webmanifest`, `sw.js` в `dist/`).
+- **Бэкенд:** Внешний проект **Supabase** (`PostgreSQL` + `PostgREST` + `Storage` + `Realtime` + `Edge Functions` + `pg_cron` + `pg_net` + `Vault`).
   - **Project Ref:** `jutfmqseclffgyfchiqv`
   - **URL:** `https://jutfmqseclffgyfchiqv.supabase.co`
-  - **Клиентский доступ:** прямой `fetch` из `js/supabase.js` (без тяжёлого SDK для REST/RPC/Storage); `@supabase/supabase-js@2.45.4` (UMD через CDN) используется **только** для Realtime-подписки на `notifications`.
-  - **Anon key:** публичный (вшит в `js/supabase.js`), безопасность полностью обеспечивается **RLS** и кастомными **JWT** из Edge Function `telegram-auth`.
+  - **Клиентский доступ:** лёгкий `fetch`-клиент в `js/supabase.js`; библиотека `@supabase/supabase-js@2.45.4` (UMD через `cdn.jsdelivr.net`) грузится **лениво только при подключении Realtime** к таблице `notifications`.
+  - **Безопасность:** публичный `anon`-ключ вшит в `js/supabase.js`; доступ к данным обеспечивается **RLS** и кастомными **HS256 JWT** от Edge Functions `telegram-auth` и `browser-auth`.
 
 ---
 
-## 2. Авторизация (Telegram → Supabase JWT)
+## 2. Авторизация (Mini App и браузер → Supabase JWT)
 
-1. Внутри Telegram доступен `window.Telegram.WebApp.initData` (в обычном браузере он пустой — клиент работает в локальном/демо-режиме без запросов к защищённым таблицам).
-2. `Supa.auth()` отправляет `initData` в Edge Function **`telegram-auth`**.
-3. `telegram-auth` проверяет подпись Telegram (`HMAC-SHA256` с ключом `HMAC("WebAppData", BOT_TOKEN)`), проверяет свежесть `auth_date` (не старше 1 часа) и подписывает HS256 JWT секретом `WAVE_JWT_SECRET`:
-   - `role: "authenticated"`, `aud: "authenticated"`, `sub: String(user.id)` (`tg_id`), срок жизни **1 час**.
-4. `js/supabase.js` автоматически обновляет JWT за 2 минуты до истечения и пробрасывает свежий токен в Realtime (`client.realtime.setAuth(token)`).
-5. В PostgreSQL текущий пользователь определяется по `sub` из JWT (в RLS и `SECURITY DEFINER` RPC).
+Оба сценария выдают единый HS256 JWT (`role: "authenticated"`, `aud: "authenticated"`, `sub: String(tg_id)`, TTL **1 час**), подписанный `WAVE_JWT_SECRET`. В PostgreSQL текущий пользователь определяется через `public._me()` (`nullif(auth.jwt() ->> 'sub', '')::bigint`). `js/supabase.js` обновляет JWT за 2 минуты до истечения и передаёт новый токен в `client.realtime.setAuth(token)`.
+
+### Вариант A: Telegram Mini App (`telegram-auth`)
+1. `Supa.login()` берёт `window.Telegram.WebApp.initData` и отправляет `POST` в Edge Function **`telegram-auth`**.
+2. `telegram-auth` проверяет подпись `HMAC-SHA256` (`BOT_TOKEN`), свежесть `auth_date` и возвращает `{ token, tg_id }`.
+
+### Вариант Б: Обычный браузер / PWA (`browser-auth` + `telegram-webhook`)
+1. При нажатии «Войти через Telegram» клиент вызывает `POST /functions/v1/browser-auth` (`{ action: "start" }`).
+2. `browser-auth` генерирует код `auth_<token>`, записывает challenge в `public.browser_auth_challenges` (`status = 'pending'`, TTL **5 мин**) и возвращает `botUrl` (`https://t.me/DatingWave_bot?start=auth_...`).
+3. Пользователь открывает бота → **`telegram-webhook`** находит активный challenge и отправляет в Telegram inline-кнопки `ba_ok:<code>` / `ba_no:<code>`.
+4. При подтверждении `telegram-webhook` переводит строку в `status = 'confirmed'` и сохраняет `tg_id`, `tg_username`, `tg_first_name`.
+5. Клиент каждые 2 секунды опрашивает `browser-auth` (`{ action: "poll", code }`). После подтверждения функция атомарно переводит challenge в `consumed`, создаёт **30-дневную сессию** в `public.browser_sessions` (в БД хранится только `SHA-256` хэш `token_hash`), возвращает `browser_token` (сохраняется в `localStorage` под ключом `wave_browser_session`), `user` и рабочий 1-часовой JWT.
+6. При следующих запусках и обновлении токена `Supa.login()` вызывает `{ action: "refresh", browser_token }` (скользящее продление `expires_at` на +30 дней и обновление `last_seen`/данных `tg_username` из `profiles`).
+7. Выход из аккаунта (`Supa.logoutBrowser()`) вызывает `{ action: "logout", browser_token }` (удаляет сессию из `browser_sessions`) и очищает локальное состояние.
 
 ---
 
 ## 3. Структура базы данных (PostgreSQL / Supabase)
 
-### Таблицы
+На схеме `public` включён event trigger **`rls_auto_enable()`** — для любой новой таблицы автоматически включается RLS.
 
-| Таблица | Назначение | Основные поля |
-|---|---|---|
-| **`profiles`** | Анкеты пользователей | `tg_id` (PK, bigint), `name`, `age` (18–99), `gender`, `looking`, `city`, `city_key`, `lat`, `lon`, `intents` (`text[]`, ≤ 5), `bio`, `photo_path`, `tg_username`, `is_hidden` (bool), `last_seen_at` (timestamptz), `created_at`, `updated_at`. Защищено RLS (только своя строка), `CHECK`-ограничениями и триггером `profiles_city_guard` (`_profile_city_guard()`) |
-| **`cities`** | Публичный справочник городов (доступен по `anon`) | `key`, `name`, `region`, `population`, координаты `lat`/`lon` (на клиенте кэшируется в `localStorage` на 7 дней) |
-| **`waves`** | Лайки и активные взаимные волны | `id`, `from_id`, `to_id`, `status` (`pending` / `matched` / `declined` / `ended`), `message`, `created_at`, `resolved_at`. При взаимной симпатии обе направленные строки (`A→B` и `B→A`) имеют статус `matched`; лимит **максимум 3 активных слота** защищён транзакционными advisory-блокировками `pg_advisory_xact_lock(least/greatest)` |
-| **`passes`** | Пропущенные в ленте анкеты (TTL 2 дня) | `user_id`, `target_id`, `created_at` |
-| **`notifications`** | Внутренние и push-уведомления (включён **Realtime**) | `id`, `user_id`, `kind` (`like` / `match` / `ended`), `data` (jsonb), `read_at` (в `my_notifications` отдаётся булево `is_read`), `pushed_at` (timestamptz — отметка отправки Telegram push), `created_at` |
-| **`blocks`** | Чёрный список пользователей | `user_id`, `target_id`, `created_at` |
-| **`reports`** | Жалобы на анкеты | `from_user`, `target_user`, `reason`, `details`, `created_at` |
+### Основные и служебные таблицы
 
-### Индексы и оптимизация БД
-- Настроен набор из 15+ индексов (в т.ч. по `profiles(city_key)`, `profiles(lat, lon)`, `profiles(last_seen_at)`, `waves`, `passes`, `blocks`, `notifications(user_id, created_at)` и частичные индексы для неотправленных пушей `pushed_at IS NULL`).
-- В `profiles` поддерживаются `city_key`, `lat`, `lon` для быстрого гео-ранжирования в `discover()` без тяжёлых join/lower на лету.
+| Таблица | Назначение | Колонки, ограничения и особенности | RLS и политики |
+|---|---|---|---|
+| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`. Триггер `profiles_city_guard` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Удаление — через RPC `delete_my_account()` |
+| **`cities`** | Справочник городов | `key` (`text` PK), `name`, `lat`, `lon`, `region`, `population`, `geonameid` | RLS **включён**. Политика `cities are public`: `SELECT` для `anon, authenticated` (`true`) |
+| **`waves`** | Лайки и активные волны | `id` (`bigint` PK), `from_id`, `to_id` (`CHECK (from_id <> to_id)`, `UNIQUE (from_id, to_id)`, FK → `profiles ON DELETE CASCADE`), `message` (≤ 200), `status` (`pending` / `matched` / `declined` / `ended`), `created_at`, `resolved_at`. При мэтче обе направленные строки имеют статус `matched`; лимит слотов (`3`) защищён `pg_advisory_xact_lock` | RLS **включён**, публичных политик нет — все операции идут через `SECURITY DEFINER` RPC |
+| **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись/сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `reset_my_passes`). *Примечание:* клиентский `Supa.unpassProfile()` отправляет `DELETE /rest/v1/passes?...` — без RLS-политики `DELETE` (или отдельного RPC) откат пропуска на сервере не сработает и остаётся только локально в `actedIds` |
+| **`notifications`** | Внутренние и push-события (**Realtime**) | `id` (`bigint` PK), `user_id` (FK → `profiles ON DELETE CASCADE`), `kind` (`like` / `match` / `ended`), `data` (`jsonb`), `created_at`, `read_at`, `pushed_at`. Триггер `trg_push_notification` | RLS **включён**. Политика `own notifications`: `SELECT` для `authenticated` (`user_id = sub`). Изменения — через RPC |
+| **`blocks`** | Чёрный список | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**. Политика `blocks_own`: `ALL` для `public` (`user_id = _me()`) |
+| **`reports`** | Жалобы на анкеты | `id` (`bigint` serial PK), `from_user`, `target_user` (оба FK → `profiles ON DELETE CASCADE`), `reason`, `details`, `created_at`. Триггер `trg_reports_notify_admin` | RLS **включён**. Политика `reports_insert_own`: `INSERT` для `public` (`from_user = _me()`) |
+| **`browser_auth_challenges`** | Одноразовые коды входа для браузера | `code` (`text` PK), `status` (`pending` / `confirmed` / `consumed` / `cancelled`), `tg_id`, `tg_username`, `tg_first_name`, `created_at`, `expires_at`, `confirmed_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (`ALL` только у `service_role`) |
+| **`browser_sessions`** | Долгие браузерные сессии (30 дней) | `id` (`uuid` PK), `token_hash` (`unique`), `tg_id`, `tg_username`, `tg_first_name`, `created_at`, `last_used_at`, `expires_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (`ALL` только у `service_role`) |
+| **`private_config`** | Служебный key-value конфиг | `key` (`text` PK), `value` (`text`) | RLS **включён**, публичных политик нет |
+| **`_push_backup`** | Резервная/служебная таблица определений | `created_at` (`timestamptz`), `definition` (`text`) | RLS **включён**, публичных политик нет |
+
+### Индексы (основные)
+- **`profiles`:** `idx_profiles_city_key` (`WHERE NOT is_hidden`), `idx_profiles_discover_active` (`(gender, looking, age, last_seen_at DESC) WHERE NOT is_hidden`), `idx_profiles_intents_gin` (`GIN (intents)`), `idx_profiles_lat_lon` (`WHERE NOT is_hidden AND lat IS NOT NULL`).
+- **`waves`:** `waves_from_id_to_id_key`, `idx_waves_from_to`, `idx_waves_matched_from` / `idx_waves_matched_to` (`WHERE status = 'matched'`), `idx_waves_to_status`, `waves_from_idx`, `waves_to_idx`.
+- **`passes`:** `idx_passes_created_at`, `idx_passes_user_target_created`.
+- **`notifications`:** `notifications_user_idx`, `idx_notifications_user_id_desc`, `idx_notifications_user_unread` (`WHERE read_at IS NULL`), `idx_notifications_kind_created`, `idx_notifications_like_pending_push` (`WHERE kind = 'like' AND pushed_at IS NULL AND read_at IS NULL`), `idx_notifications_like_pushed` (`WHERE kind = 'like' AND pushed_at IS NOT NULL`).
+- **`blocks`:** `idx_blocks_user_target`, `idx_blocks_target_user`.
+- **`browser_auth_challenges` / `browser_sessions`:** `idx_browser_auth_challenges_expires`, `idx_browser_sessions_tg_id`, `idx_browser_sessions_expires`, `browser_sessions_token_hash_key`.
 
 ---
 
-## 4. SQL RPC-функции (используются клиентом)
+## 4. SQL-функции и RPC
 
-Все основные бизнес-операции выполняются через `POST /rest/v1/rpc/<fn>` (`Supa.rpc(...)`):
+Все бизнес-операции вызываются клиентом через `POST /rest/v1/rpc/<fn>` (`Supa.rpc(...)`).
 
-### Лента и активность
+### Клиентские RPC-функции (`SECURITY DEFINER`)
 - **`discover(p_intent, p_same_city, p_limit, p_offset, p_age_min, p_age_max, p_only_with_bio)`**
-  - Подбирает анкеты с учётом взаимного пола/предпочтений (`gender`/`looking`), фильтров (интерес, город, возраст, только с описанием), исключает скрытые анкеты (`is_hidden`), `passes`, уже существующие `waves` и `blocks` (в обе стороны).
-  - Сортирует по близости (свой город → ближайшие города по `lat`/`lon`) и свежести активности `last_seen_at`.
-  - *Важно:* `tg_username` в ленте **не возвращается** (раскрывается только в `my_matches`).
-- **`touch_last_seen()`**
-  - Обновляет `profiles.last_seen_at = now()` для текущего пользователя. Вызывается клиентом не чаще 1 раза в 5 минут и при сохранении профиля.
-- **`pass_profile(p_target)`** — добавляет анкету в `passes`.
-- **`reset_my_passes()`** — очищает все пропуски текущего пользователя (в `js/supabase.js` есть fallback на `DELETE /rest/v1/passes?user_id=eq.{tg_id}`).
+  - Возвращает таблицу: `id`, `name`, `age`, `gender`, `city`, `intents`, `shared`, `bio`, `photo_path`, `score`, `distance_km`, `zone`, `last_seen_at` (`limit <= 50`).
+  - Проверяет взаимный `gender`/`looking`, фильтры, исключает `is_hidden`, двусторонние `blocks`, активные `passes` (за последние 2 дня) и любые `waves`.
+  - Считает расстояние по гаверсинусу (`distance_km`, округление до 5 км; `0` для своего города), делит на зоны `zone` (`0` = свой город, `1` ≤ 60 км, `2` ≤ 150 км, `3` ≤ 300 км, `4` > 300 км) и ранжирует по `zone ASC, score DESC, last_seen_at DESC` (`score = shared * 10 + activity_bonus - age_diff * 0.5`).
+  - *Важно:* `tg_username` в `discover` **не отдаётся**.
+- **`touch_last_seen()`** — обновляет `last_seen_at = now()`, если прошло ≥ 4 минут (клиент также дросселирует вызов до 1 раза в 5 мин + при сохранении профиля).
+- **`pass_profile(p_target)`** — upsert в `passes` с обновлением `created_at = now()`.
+- **`reset_my_passes()`** — удаляет все записи текущего пользователя из `passes`.
+- **`wave_status()`** — возвращает `{ used, max, incoming, unread }` (взаимные активные слоты из `3`, число входящих `pending`-лайков без заблокированных и число непрочитанных уведомлений).
+- **`send_wave(p_to, p_message)`** — обрезает сообщение до 200 символов, блокирует пару через `pg_advisory_xact_lock`, возвращает `{ result: 'sent' | 'matched' | 'liked_no_slot' | 'liked_target_full' | 'exists' | 'blocked' | 'invalid' }`.
+- **`respond_wave(p_wave_id, p_accept)`** — принять или отклонить входящий лайк; возвращает `{ result: 'matched' | 'declined' | 'no_slots' | 'target_full' | 'gone' | 'blocked' }`.
+- **`end_wave(p_other)`** — переводит активную пару в `ended`, уведомляет собеседника (`kind = 'ended'`), возвращает `{ result: 'ended' | 'gone' }`.
+- **`my_matches()`** — активные взаимные волны: `id`, `name`, `age`, `city`, `photo_path`, **`tg_username`**, `matched_at`.
+- **`my_incoming()`** — входящие `pending`-лайки (без заблокированных): `wave_id`, `id`, `name`, `age`, `city`, `intents`, `shared`, `bio`, `photo_path`, `message`, `created_at`.
+- **`my_notifications(p_limit, p_before)`** — до 100 последних уведомлений (`id`, `kind`, `data`, `created_at`, `is_read`) с курсором `p_before`.
+- **`mark_notifications_read(p_ids)`** (также есть алиас **`consume_notifications(p_ids)`**) — ставит `read_at = now()` для переданных `id`.
+- **`clear_notifications()`** — удаляет **прочитанные** уведомления (`read_at IS NOT NULL`) текущего пользователя.
+- **`block_user(p_target)`** — добавляет в `blocks` и удаляет все `waves` между пользователями.
+- **`unblock_user(p_target)`**, **`my_blocked_users()`** — удаление из ЧС и список заблокированных.
+- **`report_user(p_target, p_reason, p_details)`** — сохраняет жалобу в `reports` (что запускает триггер уведомления админа).
+- **`delete_my_account()`** — удаляет `notifications`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
 
-### Волны, слоты и мэтчи
-- **`wave_status()`** — возвращает состояние слотов (`used`, `max` = 3), счётчики входящих лайков и непрочитанных уведомлений.
-- **`send_wave(p_to, p_message)`** — отправляет лайк/волну с опциональным первым сообщением. Если у адресата уже есть встречный `pending`-лайк и у обоих свободны слоты — сразу создаёт мэтч и уведомления `match`.
-- **`respond_wave(p_wave_id, p_accept)`** — принять (`true`, создаёт мэтч если свободен слот) или отклонить (`false`) входящий лайк.
-- **`end_wave(p_other)`** — завершает активную волну, освобождает слоты у обоих, создаёт уведомление `ended` второму участнику.
-- **`my_matches()`** — возвращает список активных взаимных волн **вместе с `tg_username`** для перехода в Telegram.
-- **`my_incoming()`** — возвращает входящие `pending`-лайки.
-
-### Уведомления
-- **`my_notifications(p_limit)`** — последние уведомления пользователя (в разделе «Уведомления» `p_limit: 30`, при проверке офлайн-мэтча `p_limit: 12`).
-- **`mark_notifications_read(p_ids)`** — отмечает массив `id` уведомлений прочитанными.
-- **`clear_notifications()`** — очищает список уведомлений пользователя.
-
-### Безопасность и аккаунт
-- **`block_user(p_target)`**, **`unblock_user(p_target)`**, **`my_blocked_users()`** — управление чёрным списком.
-- **`report_user(p_target, p_reason, p_details)`** — отправка жалобы.
-- **`delete_my_account()`** — каскадное удаление профиля и связанных данных (после успешного RPC клиент удаляет текущий файл аватара и legacy `{tg_id}/avatar.jpg` из Storage).
+### Внутренние и dev-функции
+- `_me()`, `_city_key(t)`, `_active_count(p_user)`, `_notify(p_user, p_kind, p_data)`, `wave_max_slots()` (`3`), `wave_pass_ttl()` (`2 days`), `rls_auto_enable()`.
+- Dev-утилиты: `dev_fake_waves(p_me, p_n)`, `dev_fake_accept(p_me)`, `dev_reset(p_me)`.
+- `cleanup_old_notifications()` — старая триггерная функция (сам триггер снят, очистка переведена на `pg_cron`).
 
 ### Прямые REST-запросы к таблицам (через RLS)
-- `GET /rest/v1/profiles?tg_id=eq.{tg_id}` — загрузка своего профиля (`Supa.loadProfile()`).
-- `POST /rest/v1/profiles?on_conflict=tg_id` (`Prefer: resolution=merge-duplicates`) — создание/обновление профиля (`Supa.saveProfile()`).
+- `GET /rest/v1/profiles?tg_id=eq.{tg_id}&select=...` — загрузка своего профиля (`Supa.loadProfile()`).
+- `POST /rest/v1/profiles?on_conflict=tg_id` (`Prefer: resolution=merge-duplicates,return=minimal`) — создание/сохранение профиля (`Supa.saveProfile()`).
 - `PATCH /rest/v1/profiles?tg_id=eq.{tg_id}` — обновление `tg_username` (`setUsername`) и `is_hidden` (`setHidden`).
-- `GET /rest/v1/cities?select=name,region,population&order=population.desc.nullslast&limit=2000` — загрузка справочника городов (`anon`).
+- `GET /rest/v1/cities?select=name,region,population&order=population.desc.nullslast&limit=2000` — загрузка справочника городов по `anon`.
 
 ---
 
-## 5. Триггеры и фоновые задачи (`pg_cron` и `Vault`)
+## 5. Триггеры, Realtime и фоновые задачи (`pg_cron` и `Vault`)
 
-- Секреты для вызовов `pg_net` из БД хранятся в **`vault.decrypted_secrets`**: `wave_notify_url` и `wave_notify_secret` (соответствует `NOTIFY_SECRET` в Edge Functions).
+- В **`vault.decrypted_secrets`** хранятся `wave_notify_url` (URL Edge Function `notify`) и `wave_notify_secret` (соответствует `NOTIFY_SECRET`).
+- **Realtime:** таблица **`notifications`** добавлена в публикацию `supabase_realtime`. На клиенте `Supa.subscribeNotifications()` подписывается на `INSERT` с фильтром `user_id=eq.{tg_id}`, при сворачивании вкладки отключает сокет через 10 секунд простоя и переключается на адаптивный поллинг (120с при активном Realtime, 30с без него).
 
-### Триггер `_push_notification()` (`trg_push_notification`, `AFTER INSERT ON notifications`)
-- Для `kind IN ('match', 'ended')`: мгновенно вызывает Edge Function `notify` через `pg_net` и проставляет `pushed_at = now()`.
-- Для `kind = 'like'`: **не отправляет** push мгновенно — оставляет `pushed_at IS NULL`, чтобы сгруппировать несколько лайков в один дайджест и показать пользователю реальное количество лайков без спама.
-- Старый триггер `cleanup_old_notifications` (на каждый `INSERT`) **удалён** — очистка вынесена в `pg_cron`.
+### Триггеры
+1. **`profiles_city_guard`** (`BEFORE INSERT OR UPDATE ON profiles` → `_profile_city_guard()`):
+   - При изменении `city` проверяет наличие города в `cities` по `_city_key(city)` (иначе ошибка `unknown_city` / `23514`, кроме тестовых `tg_id < 0`), нормализует `city`, `city_key`, `lat`, `lon`.
+2. **`trg_push_notification`** (`AFTER INSERT ON notifications` → `_push_notification()`):
+   - Игнорирует `user_id < 0`.
+   - Для **`kind = 'like'`**: берёт `pg_advisory_xact_lock(hashtext('like_push:' || user_id))`. Если за последние **30 минут** уже был отправлен push о лайке (`pushed_at > now() - interval '30 minutes'`), оставляет `pushed_at = NULL` для последующего дайджеста; иначе сразу проставляет `pushed_at = now()` и отправляет push с `data: { count: 1 }` в `notify` через `pg_net`.
+   - Для **`kind IN ('match', 'ended')`**: сразу ставит `pushed_at = now()` и вызывает `notify`.
+3. **`trg_reports_notify_admin`** (`AFTER INSERT ON reports` → `_push_report_to_admin()`):
+   - Берёт `wave_notify_secret` из Vault и асинхронно через `net.http_post` вызывает Edge Function `report-notify` (`from_user`, `target_user`, `reason`, `details`). Ошибки HTTP не блокируют вставку жалобы.
 
-### Триггер `_push_report_to_admin()` (`trg_reports_notify_admin`, `AFTER INSERT ON reports`)
-- Берёт `wave_notify_secret` из `vault.decrypted_secrets` и через `pg_net` (`net.http_post`) мгновенно вызывает Edge Function `report-notify` с заголовком `x-notify-secret`, передавая `from_user`, `target_user`, `reason`, `details`.
-- Ошибка HTTP-вызова перехватывается, чтобы не блокировать сохранение самой жалобы в БД.
-
-### Задачи `pg_cron` (активные в БД)
-
+### Активные задачи `pg_cron`
 | `jobname` | Расписание | Функция | Назначение |
 |---|---|---|---|
-| **`wave-hourly-cleanup`** | `15 * * * *` (раз в час) | `wave_cleanup()` | Удаляет старые прочитанные уведомления и устаревшие служебные записи |
-| **`wave-like-digest`** | `*/5 * * * *` (каждые 5 мин) | `flush_like_pushes()` | Собирает пользователей с неотправленными лайками (`kind = 'like'`, `pushed_at IS NULL`, соблюдая антиспам-окно), помечает их `pushed_at = now()` и шлёт **1 сводный push** в `notify` с количеством новых лайков (`new_count`) и общим числом ожидающих ответа (`total_pending`) |
+| **`wave-hourly-cleanup`** | `15 * * * *` | `wave_cleanup()` | Удаляет `passes` старше 2 дней, `notifications` типа `like` старше 2ч (если уже запушены/прочитаны) или старше 6ч, а `match`/`ended` — старше 7 дней |
+| **`wave-cleanup`** | `30 3 * * *` | `wave_cleanup()` | Ежедневный вызов `wave_cleanup()` |
+| **`wave-like-digest`** | `*/5 * * * *` | `flush_like_pushes()` | Раз в 5 минут собирает до 200 пользователей с непрочитанными `like` и `pushed_at IS NULL`, у которых прошло ≥ 30 минут с последнего push-лайка, проставляет `pushed_at = now()` и шлёт сводный push `{ count: eff_cnt, total: pending_cnt }` в `notify` |
+
+> **Очистка таблиц браузерной авторизации:** `wave_cleanup()` не трогает `browser_auth_challenges` и `browser_sessions` — просроченные записи удаляются лениво внутри `browser-auth` (с вероятностью 15% при `action: "start"`).
 
 ---
 
-## 6. Supabase Edge Functions (Deno)
+## 6. Supabase Edge Functions (Deno) и Secrets
 
-### `telegram-auth`
-- **Verify JWT:** отключён (принимает `initData` и сам выдаёт JWT).
-- **Секреты:** `BOT_TOKEN`, `WAVE_JWT_SECRET` (Legacy JWT Secret проекта Supabase).
-- **Эндпоинты:** `GET` → `{ ok: true, service: "telegram-auth" }`; `POST { initData }` → `{ token, tg_id }`.
+В Supabase развёрнуты **5 Edge Functions** (у всех включён `--no-verify-jwt`, так как функции сами проверяют подпись/секрет):
 
-### `notify`
-- **Verify JWT:** **отключён**; защита через заголовок `x-notify-secret`, сверяемый с секретом `NOTIFY_SECRET`.
-- **Секреты:** `BOT_TOKEN`, `NOTIFY_SECRET`, `APP_URL` (HTTPS-адрес Mini App для inline-кнопки «Открыть Wave»).
-- **Поведение:**
-  - Игнорирует фейковые/тестовые `user_id < 0`.
-  - Отправляет сообщение через Telegram Bot API (`sendMessage`) с inline-кнопкой `Открыть Wave` (`web_app: { url: APP_URL }`).
-  - Поддерживает виды уведомлений:
-    - `like` — поддерживает одиночный лайк и сводный дайджест (`new_count`, `total_pending`, корректные русские склонения, ссылка на раздел **«Уведомления»**).
-    - `match` — сообщение о взаимной волне с именем собеседника.
-    - `ended` — сообщение о завершении волны и освобождении слота.
-  - Ответ `403` от Telegram (бот заблокирован пользователем) обрабатывается штатно как `200`.
+| Функция | Код в репо | Проверка доступа | Назначение |
+|---|---|---|---|
+| **`telegram-auth`** | только в Supabase | Проверка `initData` по `BOT_TOKEN` | Выдаёт Wave JWT (1ч) для Telegram Mini App |
+| **`browser-auth`** | `supabase/functions/browser-auth/index.ts` | CORS (`APP_URL`, `ALLOWED_ORIGINS` с поддержкой wildcard `https://*.domain`) + challenge/token | `start` (создаёт код на 5 мин), `poll` (выдаёт 30-дневный `browser_token` + JWT), `refresh` (скользящее продление сессии + подтягивание `tg_username` из `profiles`), `logout` |
+| **`telegram-webhook`** | `supabase/functions/telegram-webhook/index.ts` | Заголовок `x-telegram-bot-api-secret-token` (`TG_WEBHOOK_SECRET`) | Команды бота `@DatingWave_bot`: `/start` (`auth_...` с inline-кнопками подтверждения/отмены браузерного входа `ba_ok:`/`ba_no:`, `ref_...`, `invite`), `/open`, `/app`, `/invite`, `/rules`, `/help`, `/support` |
+| **`notify`** | только в Supabase | Заголовок `x-notify-secret` (`NOTIFY_SECRET`) | Отправляет Telegram-пуши (`like` одиночный/дайджест с `count`/`total`, `match`, `ended`) с кнопкой `web_app` (`APP_URL`); игнорирует `user_id < 0`, штатно обрабатывает `403` при блокировке бота |
+| **`report-notify`** | `supabase/functions/report-notify/index.ts` | `x-notify-secret` (`NOTIFY_SECRET`) от триггера БД или Wave JWT (`WAVE_JWT_SECRET`) + проверка CORS и свежести 10 мин | Загружает профили нарушителя и отправителя, считает жалобы, скачивает фото цели из bucket `avatars` и шлёт отчёт админу (`ADMIN_TG_ID`) через `sendPhoto` / `sendMessage` |
 
-### `telegram-webhook` (`supabase/functions/telegram-webhook/index.ts`)
-- **Verify JWT:** **отключён** (`--no-verify-jwt`); подлинность запросов проверяется через заголовок `x-telegram-bot-api-secret-token`, сверяемый с секретом `TG_WEBHOOK_SECRET`.
-- **Секреты:** `BOT_TOKEN`, `APP_URL`, `TG_WEBHOOK_SECRET` (обязательные); `BOT_USERNAME` (`DatingWave_bot`), `SUPPORT_URL` (`https://t.me/zhul1nsky`) — опциональные.
-- **Команды:** `/start` (в т.ч. `?start=ref_...` / `invite`), `/open`, `/invite`, `/rules`, `/help`. Отвечает только в личных чатах и прикладывает inline-кнопку `Открыть Wave` (`web_app`).
-
-### `report-notify` (`supabase/functions/report-notify/index.ts`)
-- **Verify JWT:** **отключён** (`--no-verify-jwt`); основной вызов идёт из триггера БД с заголовком `x-notify-secret` (`NOTIFY_SECRET`), также поддерживается вызов по Wave JWT (`WAVE_JWT_SECRET`) с проверкой CORS (`APP_URL`, `ALLOWED_ORIGINS`).
-- **Секреты:** `BOT_TOKEN`, `NOTIFY_SECRET`, `ADMIN_TG_ID` (числовой ID админа или список через запятую), `APP_URL`, `WAVE_JWT_SECRET`, опционально `ALLOWED_ORIGINS` (`SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY` подставляются средой Supabase).
-- **Поведение:** загружает анкеты `target_user` и `from_user`, считает общее количество жалоб на профиль, при наличии `photo_path` забирает фото из приватного bucket `avatars` и отправляет админу уведомление в Telegram (`sendPhoto` с фолбэком на `sendMessage` без `tg://`-ссылок).
+**Секреты в Supabase Dashboard (`Edge Functions → Secrets`):** `BOT_TOKEN`, `WAVE_JWT_SECRET`, `NOTIFY_SECRET`, `APP_URL`, `TG_WEBHOOK_SECRET`, `ADMIN_TG_ID`, `ALLOWED_ORIGINS` (плюс системные `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`).
 
 ---
 
-## 7. Supabase Storage
+## 7. Supabase Storage (`avatars`) и обработка фото
 
 - **Bucket:** `avatars` (**приватный**).
-- **Путь файла:** `{tg_id}/{uuid}.jpg` (случайное имя закрывает перебор по `tg_id` и кэширование старого фото; старый файл удаляется после успешного `saveProfile`, политика Storage проверяет папку `(storage.foldername(name))[1] = sub`). `Content-Type: image/jpeg`, `Cache-Control: 3600`.
-- **Доступ к фото:** только через временные подписанные ссылки (**Signed URLs**, срок 1 час):
-  - `Supa.signedUrl(path)` — одиночная ссылка.
-  - `Supa.signedUrls(paths)` — пакетный запрос (`POST /storage/v1/object/sign/avatars`) за 1 HTTP-вызов с fallback на одиночные.
-  - Клиентский кэш `signedUrlCache` в `js/supabase.js` хранит ссылки с учётом TTL (`expiresIn - 300s`).
-- **Сжатие на клиенте (`js/landing.js`):** макс. ширина `820px`, целевой размер `<= 170 KB`, минимальное качество JPEG `0.68`.
+- **Путь файла:** `{tg_id}/{uuid}.jpg` (`Content-Type: image/jpeg`, `Cache-Control: 3600`). Политика Storage разрешает доступ к своей папке `(storage.foldername(name))[1] = sub`.
+- **Замена/удаление:** после успешного `saveProfile()` удаляется предыдущий `photo_path`; при удалении аккаунта клиент чистит текущий `photo_path` и legacy `{tg_id}/avatar.jpg`.
+- **Подписанные ссылки:** только временные **Signed URLs** (1 час) через `Supa.signedUrl(path)` или пакетный `Supa.signedUrls(paths)` с клиентским TTL-кэшем `signedUrlCache` (`expiresIn - 300s`).
+- **Подготовка фото на клиенте (`js/landing.js`):** интерактивный кроппер под формат **4:5** (`#photoCropModal`) + сжатие на Canvas до макс. ширины `820px` и целевого веса `<= 170 KB` (мин. качество JPEG `0.68`).
 
 ---
 
-## 8. Структура фронтенда и ключевые механизмы
+## 8. Структура фронтенда, темы, PWA и сезонный модуль
 
-| Файл | Ответственность |
+| Путь | Назначение |
 |---|---|
-| `index.html` | Разметка всех экранов (сплэш, лендинг, регистрация, профиль, лента, волны, уведомления, «О нас», правила, меню, настройки, модалки, просмотр фото, мэтч-оверлей) и подключение ассетов с `?v=N` |
-| `js/telegram.js` | Мост с Telegram WebApp API (`ready()`, `expand()`, `requestFullscreen()`, цвета `#0C061B`, `disableVerticalSwipes()`, `--safe-top`/`--safe-bottom`, хаптик, `BackButton`) |
-| `js/supabase.js` | Клиент Supabase (JWT, REST, RPC, Storage, `signedUrlCache`, `touchLastSeen`, Realtime подписка/отписка) |
-| `js/landing.js` | Онбординг/регистрация, загрузка и 7-дневный кэш городов, обработка и сжатие фото, экран профиля, переключение экранов `show()` с защитой от просвечивания лендинга (`body.has-screen`) |
-| `js/feed.js` | Лента анкет, свайпы, фильтры, мультиинтересный подбор вопросов (`promptsFor`), предзагрузка фото (до 2 следующих карточек), очередь тостов, экран «Волны», мэтч-оверлей, пауза Realtime и адаптивный поллинг, обучение, отправка жалоб с сокрытием анкеты |
-| `js/nav.js` | Боковое меню, навигация между экранами, «Уведомления», «Настройки», «О нас», «Правила», управление ЧС и удалением аккаунта |
-| `css/base.css`, `css/landing.css`, `css/network.css`, `css/auth.css` | Стили всех экранов, единые safe-area переменные и плавные переходы экранов |
-| `seasonal/newyear.css`, `seasonal/newyear.js` | Изолированное сезонное оформление: флаг `window.WAVE_NEW_YEAR`, снегопад `#nySnow`, гирлянда, колпак на сплэше, поддержка `?ny=0/1` и debug-переключателя в Настройках |
+| `index.html` | Разметка всех экранов (`landing`, 7 шагов регистрации, `screen-done`, `screen-feed`, `screen-waves`, `screen-notifs`, `screen-about`, `screen-rules`, `screen-settings`), модалки (вход в браузере, кроппер 4:5, редактирование полей профиля, превью карточки, меню жалобы/ЧСа, установка PWA), глобальные SVG `<defs>` и стартовый сплэш |
+| `js/telegram.js` | Мост с Telegram WebApp (`ready`, `expand`, `requestFullscreen` на мобильных ≥ 8.0, `disableVerticalSwipes`, `--safe-top`/`--safe-bottom`, хаптик, `BackButton`), определение режима `isMiniApp` / `isBrowser` / `isAndroid`, управление **6 цветовыми палитрами** (`wave`, `ocean`, `sunset`, `emerald`, `amber`, `mono`) и **тёмной/светлой темой** (`wave_theme`, `wave_palette`, `<meta name="theme-color">`) |
+| `js/supabase.js` | Клиент `Supa`: JWT-сессии для Mini App и браузера, `browser-auth`, REST/RPC-обёртки, Storage (upload/delete/signedUrls + `signedUrlCache`), `touchLastSeen`, ленивая загрузка SDK и подписка на Realtime |
+| `js/landing.js` | Лендинг (включая превью-колоду на десктопе), регистрация, 7-дневный кэш городов, кроппер 4:5 и сжатие фото, модалка браузерного входа (`@DatingWave_bot`), экран профиля с редактированием полей и `show()` |
+| `js/feed.js` | Лента анкет с жестами и клавиатурным управлением, оптимизированный Android touch-пайплайн (`.is-android` без лишних композитных скачков), фильтры, мультиинтересный подбор вопросов (`ICEBREAKERS`), Undo последнего пропуска, пошаговое обучение (`#feedOnboard`), «Волны» (вкладки `Активные` / `Лайки`, `personPreviewModal`), мэтч-оверлей с конфетти, предзагрузка до 2 следующих фото, пауза Realtime в фоне и адаптивный поллинг |
+| `js/nav.js` | Боковое меню (выдвижное на мобильных / закреплённое на ПК `>= 960px`), «Уведомления» (входящие лайки + история `match`/`ended` + запрос `requestWriteAccess`), «Настройки» (тема, палитры, фильтры, скрытие профиля, сброс пропусков, ЧС, обновление `@username`, выход в браузере, удаление аккаунта), PWA-шторка установки, «Пригласить друзей», «О нас», «Правила» |
+| `css/base.css`, `css/landing.css`, `css/network.css`, `css/auth.css` | CSS-токены 6 палитр (dark/light), единые safe-area, адаптив под браузер и ПК (`>= 768px`, `>= 960px`), плавные переходы экранов и модалок |
+| `seasonal/newyear.css`, `seasonal/newyear.js` | Изолированное новогоднее оформление (`window.WAVE_NEW_YEAR`): снегопад Canvas `#nySnow`, SVG-гирлянда, переключение логотипа на `images/logo-ny.png` (`data-season="newyear"`), переключатель в Настройках для пользователей и `?ny=0/1` при включённом `wave_debug` у `DEV_ADMIN_ID` |
+| `images/*`, `icons/*` | Два фирменных логотипа (`logo.png`, `logo-ny.png`), фото для лендинга и иконки PWA/favicon |
+| `manifest.webmanifest`, `sw.js` | PWA-манифест (`display: standalone`) и Service Worker (`CACHE_NAME = 'wave-shell-v6'`): cache-first для изображений/иконок, network-first для HTML/CSS/JS |
+| `vite.config.ts`, `package.json` | Скрипты `dev` (`vite --host 0.0.0.0 --port 3000`), `build` (`vite build`), `lint` (`node --check js/*.js seasonal/newyear.js`) |
 
 ---
 
-## 9. Важные правила и зафиксированные продуктовые решения
+## 9. Важные правила и зафиксированные решения
 
-1. **Кэш-бастинг (`?v=N`):** Telegram WebView агрессивно кэширует статику — после любого изменения CSS/JS обязательно увеличивать версию `?v=N` в `index.html`.
-2. **Сортировка по активности (`last_seen_at`):** работает **только в фоне** в `discover()`; видимый бейдж «в сети / был недавно» на карточках анкет намеренно **не показывается**.
-3. **Полноэкранный режим:** на мобильных (`ios`, `android`, `android_x`) вызывается `tg.requestFullscreen()` один раз при старте (чтобы inline-кнопка «Открыть Wave» и кнопка меню «Open» тоже открывались на весь экран). На десктопе fullscreen не запрашивается, а после ручного сворачивания кнопкой `⌄` приложение не разворачивается принудительно.
-4. **Уведомления:** лайки не спамят по одному — группируются в дайджест через `pg_cron` (`wave-like-digest`), в тексте указывается раздел **«Уведомления»**. Уведомления о жалобах админу идут через триггер на `reports` и `report-notify`.
-5. **Сезонное оформление:** полностью вынесено в папку `seasonal/` (`seasonal/newyear.css` + `seasonal/newyear.js`); управляется флагом `window.WAVE_NEW_YEAR` (или `?ny=0/1` и debug-переключателем в Настройках) и ограничено снегопадом, гирляндой и шапкой на сплэше.
-6. **Ограничения окружения:** не использовать `window.alert` / `window.open`; dev-сервер работает на порту `3000`; синтаксис JS проверяется через `npm run lint` (`node --check js/*.js seasonal/newyear.js`).
+1. **Кэш-бастинг (`?v=N` и `sw.js`):** Telegram WebView и браузеры агрессивно кэшируют статику — при правках CSS/JS увеличивайте `?v=N` в `index.html`, а при обновлении иконок/логотипов/shell-ресурсов поднимайте `CACHE_NAME` в `sw.js`.
+2. **`last_seen_at` только в фоне:** используется только для сортировки в `discover()`; бейдж «в сети / был недавно» в карточках анкет намеренно не показывается.
+3. **Полноэкранный режим:** на мобильных (`ios`, `android`, `android_x`) в Mini App вызывается `tg.requestFullscreen()` при старте; на десктопе fullscreen не запрашивается.
+4. **Ограничения окружения:** не использовать `window.alert` / `window.open`; dev-сервер работает на порту `3000`; перед коммитом прогонять `npm run lint` и `npm run build`.
+5. **Точка роста по БД (`unpassProfile`):** если потребуется полноценный серверный откат пропуска при Undo (`DELETE /rest/v1/passes`), нужно добавить в Supabase либо RLS-политику `DELETE` для `user_id = _me()` на таблице `passes`, либо `SECURITY DEFINER` RPC `unpass_profile(p_target)`.
