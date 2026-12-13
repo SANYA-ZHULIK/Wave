@@ -165,9 +165,25 @@ function syncAuthVisibility() {
     try { document.dispatchEvent(new CustomEvent('wave:auth-changed')); } catch (e) {}
 }
 
+function resetBrowserViewport() {
+    if (!isBrowserMode()) return;
+    try {
+        if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) {
+            window.scrollTo(0, 0);
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        }
+    } catch (e) {}
+}
+
 function show(n) {
     const prev = step;
     if (n !== prev && typeof Feed !== 'undefined' && Feed.hideToast) Feed.hideToast();
+    if (n !== prev && document.activeElement && typeof document.activeElement.blur === 'function') {
+        if (document.activeElement.matches && document.activeElement.matches('input, textarea, select')) {
+            document.activeElement.blur();
+        }
+    }
     if (n !== 4 && cityReturnStep) {
         cityReturnStep = null;
         const prog = $('screen-city').querySelector('.auth-progress');
@@ -194,6 +210,11 @@ function show(n) {
         });
     }
     applyBack();
+    if (isBrowserMode()) {
+        resetBrowserViewport();
+        requestAnimationFrame(resetBrowserViewport);
+        setTimeout(resetBrowserViewport, 80);
+    }
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === 4) ensureCitiesLoaded();
     if (n === DONE) renderDone();
@@ -1506,7 +1527,11 @@ async function pollBrowserAuthTick(expectedCode) {
         if (res && res.status === 'authenticated') {
             stopBrowserAuthPolling();
             const modal = $('browserAuthModal');
-            if (modal) modal.hidden = true;
+            if (modal) {
+                if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(modal);
+                modal.hidden = true;
+            }
+            resetBrowserViewport();
             TG.ok();
             bindDebugToggle();
             syncAuthVisibility();
@@ -1692,6 +1717,21 @@ function init() {
             TG.tap();
             TG.triggerBack();
         });
+    }
+    if (isBrowserMode()) {
+        const snapViewport = () => {
+            const active = document.activeElement;
+            if (active && active.matches && active.matches('input, textarea, select')) return;
+            resetBrowserViewport();
+        };
+        document.addEventListener('focusout', () => setTimeout(snapViewport, 90), true);
+        window.addEventListener('pageshow', snapViewport);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') setTimeout(snapViewport, 60);
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', snapViewport, { passive: true });
+        }
     }
 
     if ($('browserAuthCloseBtn')) $('browserAuthCloseBtn').addEventListener('click', () => { TG.pick(); closeBrowserAuth(); });

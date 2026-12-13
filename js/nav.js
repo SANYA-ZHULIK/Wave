@@ -1300,7 +1300,7 @@ const Nav = (() => {
     function syncPwaRow() {
         const row = $('setInstallRow');
         if (!row) return;
-        const inMiniApp = typeof TG !== 'undefined' && TG.isMiniApp;
+        const inMiniApp = typeof TG !== 'undefined' && typeof TG.isMiniApp === 'function' && TG.isMiniApp();
         row.hidden = inMiniApp || isStandaloneApp();
     }
     function openPwaSheet() {

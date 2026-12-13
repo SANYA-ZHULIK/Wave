@@ -14,10 +14,7 @@
 
 .auth-screen {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -248,7 +245,9 @@
 
 .auth-screen { justify-content: flex-start; overflow-y: auto; }
 .auth-screen > :first-child { margin-top: auto; }
+.auth-screen > .auth-progress[hidden] + .auth-header { margin-top: auto; }
 .auth-screen > :last-child  { margin-bottom: auto; }
+html.has-web-back .auth-screen { padding: calc(64px + var(--safe-top)) 30px calc(40px + var(--safe-bottom)); }
 
 .chip-group.wrap { flex-wrap: wrap; justify-content: center; }
 .chip.sm { flex: 0 0 auto; padding: 10px 14px; font-size: 14px; }
@@ -3414,20 +3413,35 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .notif-empty-state {
     flex: 1;
     min-height: 0;
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     text-align: center;
-    padding: clamp(32px, 11dvh, 84px) 12px 56px;
+    padding: 12px 12px 28px;
+}
+
+.notif-empty-state > :first-child {
+    margin-top: auto;
+}
+
+.notif-empty-state > :last-child {
+    margin-bottom: auto;
+}
+
+#screen-notifs .notif-empty-state:first-child {
+    padding-top: 46px;
 }
 
 .notif-banner + .notif-empty-state {
-    padding-top: 16px;
+    padding-top: 12px;
 }
 
 .waves-inc-callout + .notif-empty-state {
-    padding-top: clamp(14px, 4.5dvh, 34px);
+    padding-top: 12px;
 }
 
 .notif-empty-art {
@@ -3479,17 +3493,21 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     gap: 10px;
     width: 100%;
     max-width: 280px;
-    height: 52px;
-    padding: 0 24px;
+    min-height: 52px;
+    height: auto;
+    padding: 14px 20px;
     border: none;
     border-radius: 14px;
     background: var(--accent);
     color: var(--on-accent);
     font-size: 15px;
     font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
     font-family: inherit;
     cursor: pointer;
     box-shadow: 0 8px 26px rgba(var(--accent-rgb), 0.26);
@@ -6941,10 +6959,14 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 @media (max-height: 700px) {
     .notif-empty-state {
-        padding: 18px 10px 30px;
+        padding: 10px 10px 20px;
     }
+    #screen-notifs .notif-empty-state:first-child {
+        padding-top: 44px;
+    }
+    .notif-banner + .notif-empty-state,
     .waves-inc-callout + .notif-empty-state {
-        padding-top: 10px;
+        padding-top: 8px;
     }
     .notif-empty-art {
         height: 136px;
@@ -6959,7 +6981,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
         margin-bottom: 18px;
     }
     .notif-empty-cta {
-        height: 48px;
+        min-height: 48px;
+        height: auto;
+        padding: 12px 18px;
     }
     .person-preview-modal .prof-preview-head {
         padding: 8px 14px 6px;

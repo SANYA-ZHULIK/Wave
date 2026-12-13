@@ -3812,12 +3812,7 @@ const Feed = (() => {
             art.innerHTML = EMPTY_WAVES_SLOTS_SVG;
             const title = el('h3', 'notif-empty-title', 'Пока волн нет');
             const slotsInfo = el('div', 'waves-empty-slots', `Слоты свободны — ${s.used} из ${s.max}`);
-            const desc = el('p', 'notif-empty-desc');
-            desc.append(
-                document.createTextNode('Здесь появятся люди, с которыми совпадут лайки.'),
-                document.createElement('br'),
-                document.createTextNode('Завершите волну — и слот освободится.')
-            );
+            const desc = el('p', 'notif-empty-desc', 'Здесь появятся люди, с которыми совпадут лайки.');
             const cta = el('button', 'notif-empty-cta', 'Найти людей в ленте');
             cta.type = 'button';
             cta.addEventListener('click', () => { TG.tap(); show(FEED); });
