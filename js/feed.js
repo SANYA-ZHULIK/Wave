@@ -71,15 +71,12 @@ const HINT_SEND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const EMPTY_WAVE_SVG = `
 <svg viewBox="0 0 320 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-        <filter id="glowStrong" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="8" result="blur" />
+        <filter id="glowStrong" filterUnits="userSpaceOnUse" x="-120" y="-120" width="560" height="420">
+            <feGaussianBlur stdDeviation="7" result="blur" />
             <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
             </feMerge>
-        </filter>
-        <filter id="glowAmbient" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="18" />
         </filter>
         <linearGradient id="waveMainGrad" x1="20" y1="100" x2="300" y2="100" gradientUnits="userSpaceOnUse">
             <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
@@ -105,10 +102,6 @@ const EMPTY_WAVE_SVG = `
             <stop offset="100%" style="stop-color: var(--accent)" stop-opacity="0" />
         </linearGradient>
     </defs>
-
-    <!-- Фоновое неоновое свечение -->
-    <ellipse cx="115" cy="92" rx="65" ry="42" style="fill: var(--sec)" fill-opacity="0.28" filter="url(#glowAmbient)" />
-    <ellipse cx="195" cy="110" rx="68" ry="36" style="fill: var(--accent)" fill-opacity="0.22" filter="url(#glowAmbient)" />
 
     <!-- Вторичная полупрозрачная волна -->
     <path d="M22 118 C 68 86, 118 92, 156 116 C 188 136, 226 78, 296 92"
@@ -239,15 +232,12 @@ const CHEV_RIGHT_SVG = `<svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
 const EMPTY_WAVES_SLOTS_SVG = `
 <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
-        <filter id="wsGlow" x="-35%" y="-35%" width="170%" height="170%">
+        <filter id="wsGlow" filterUnits="userSpaceOnUse" x="-120" y="-120" width="540" height="430">
             <feGaussianBlur stdDeviation="5" result="blur" />
             <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
             </feMerge>
-        </filter>
-        <filter id="wsSoft" x="-45%" y="-45%" width="190%" height="190%">
-            <feGaussianBlur stdDeviation="18" />
         </filter>
         <linearGradient id="wsSlotBorder" x1="68" y1="92" x2="232" y2="92" gradientUnits="userSpaceOnUse">
             <stop offset="0%" style="stop-color: var(--sec-bright)" />
@@ -284,10 +274,6 @@ const EMPTY_WAVES_SLOTS_SVG = `
     </defs>
 
     <g transform="translate(0 2)">
-        <!-- Фоновое неоновое свечение -->
-        <ellipse cx="118" cy="92" rx="64" ry="44" style="fill: var(--sec)" fill-opacity="0.26" filter="url(#wsSoft)" />
-        <ellipse cx="184" cy="96" rx="62" ry="42" style="fill: var(--accent)" fill-opacity="0.2" filter="url(#wsSoft)" />
-
         <!-- Волны за слотами -->
         <path d="M18 98 C 52 124, 80 76, 122 96 C 166 116, 198 76, 232 104 C 254 120, 268 86, 286 96"
               stroke="url(#wsWaveDim)" stroke-width="1.5" stroke-linecap="round" />

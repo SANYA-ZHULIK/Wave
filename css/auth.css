@@ -2226,15 +2226,29 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: visible;
+}
+
+.empty-art::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 380px;
+    height: 250px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 46% 48% at 38% 48%, rgba(var(--sec-rgb), 0.2) 0%, rgba(var(--sec-rgb), 0.05) 48%, transparent 74%),
+        radial-gradient(ellipse 46% 46% at 64% 54%, rgba(var(--accent-rgb), 0.16) 0%, rgba(var(--accent-rgb), 0.04) 48%, transparent 74%);
 }
 
 .empty-art svg {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     overflow: visible;
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
 }
 
 .empty-title {
@@ -3445,6 +3459,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 .notif-empty-art {
+    position: relative;
     width: 280px;
     max-width: 100%;
     height: 178px;
@@ -3453,15 +3468,29 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: visible;
+}
+
+.notif-empty-art::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 370px;
+    height: 250px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 46% 48% at 40% 48%, rgba(var(--sec-rgb), 0.19) 0%, rgba(var(--sec-rgb), 0.05) 48%, transparent 74%),
+        radial-gradient(ellipse 46% 46% at 62% 54%, rgba(var(--accent-rgb), 0.15) 0%, rgba(var(--accent-rgb), 0.04) 48%, transparent 74%);
 }
 
 .notif-empty-art svg {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     overflow: visible;
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
 }
 
 .notif-empty-title {
@@ -4227,6 +4256,13 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 [data-theme="light"] .deck-empty {
     opacity: 1;
     color: var(--l-muted);
+}
+
+[data-theme="light"] .empty-art::before,
+[data-theme="light"] .notif-empty-art::before {
+    background:
+        radial-gradient(ellipse 46% 48% at 39% 48%, rgba(var(--l-sec-rgb), 0.14) 0%, rgba(var(--l-sec-rgb), 0.04) 48%, transparent 74%),
+        radial-gradient(ellipse 46% 46% at 63% 54%, rgba(var(--l-accent-rgb), 0.12) 0%, rgba(var(--l-accent-rgb), 0.03) 48%, transparent 74%);
 }
 
 [data-theme="light"] .empty-art svg,

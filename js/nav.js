@@ -22,15 +22,12 @@ const Nav = (() => {
     const EMPTY_NOTIF_BELL_SVG = `
     <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
-            <filter id="nbGlow" x="-35%" y="-35%" width="170%" height="170%">
-                <feGaussianBlur stdDeviation="5.5" result="blur" />
+            <filter id="nbGlow" filterUnits="userSpaceOnUse" x="-120" y="-120" width="540" height="430">
+                <feGaussianBlur stdDeviation="5" result="blur" />
                 <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
                 </feMerge>
-            </filter>
-            <filter id="nbSoft" x="-45%" y="-45%" width="190%" height="190%">
-                <feGaussianBlur stdDeviation="20" />
             </filter>
             <linearGradient id="nbWaveGrad" x1="16" y1="100" x2="284" y2="100" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" style="stop-color: var(--sec)" stop-opacity="0" />
@@ -58,10 +55,6 @@ const Nav = (() => {
         </defs>
 
         <g transform="translate(0 -4)">
-            <!-- Мягкое неоновое свечение за колокольчиком -->
-            <ellipse cx="122" cy="100" rx="58" ry="44" style="fill: var(--sec)" fill-opacity="0.28" filter="url(#nbSoft)" />
-            <ellipse cx="176" cy="108" rx="54" ry="40" style="fill: var(--accent)" fill-opacity="0.22" filter="url(#nbSoft)" />
-
             <!-- Фоновые волны -->
             <path d="M18 112 C 48 134, 72 90, 108 108 C 146 126, 178 86, 214 114 C 244 136, 262 96, 286 106"
                   stroke="url(#nbWaveDim)" stroke-width="1.6" stroke-linecap="round" />
