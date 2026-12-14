@@ -464,7 +464,7 @@ const Feed = (() => {
         banner.hidden = !showBanner;
     }
     async function tryMixSecretWave(force = false) {
-        if (!dbOn() || secretWaveState.fetching) return;
+        if (!dbOn() || secretWaveState.fetching || st.loading) return;
         if (hasUpcomingSecretWave()) {
             syncFeedPulseBanner();
             return;
@@ -478,26 +478,49 @@ const Feed = (() => {
         try {
             const rawInc = await Supa.rpc('my_incoming');
             if (gen !== st.gen || !Array.isArray(rawInc) || !rawInc.length) return;
-            const presentIds = new Set(st.queue.map((r) => String(r.id)));
-            if (st.cur) presentIds.add(String(st.cur.id));
             const myCityNorm = String(profile.city || '').trim().toLowerCase();
             const cand = rawInc.find((r) => {
                 if (!r || r.id == null || r.wave_id == null) return false;
                 const idKey = String(r.id);
-                if (isLikeRevealed(r.wave_id) || actedIds.has(idKey) || presentIds.has(idKey)) return false;
-                if (!matchCardPrefs(r)) return false;
+                if (isLikeRevealed(r.wave_id) || actedIds.has(idKey) || isBlockedLocal(r.id)) return false;
                 if (st.intent && (!Array.isArray(r.intents) || !r.intents.includes(st.intent))) return false;
                 if (st.sameCity && myCityNorm && r.city && String(r.city).trim().toLowerCase() !== myCityNorm) return false;
                 return true;
             });
             if (!cand) return;
-            const sameCityCand = !!(myCityNorm && cand.city && String(cand.city).trim().toLowerCase() === myCityNorm);
-            const secretCard = {
-                ...cand,
-                _incomingWaveId: cand.wave_id,
-                _secretWave: true,
-                zone: sameCityCand ? 0 : undefined
-            };
+            const candIdKey = String(cand.id);
+
+            // Если человек уже показан текущей карточкой — просто активируем интригу
+            if (st.cur && String(st.cur.id) === candIdKey) {
+                st.cur._incomingWaveId = cand.wave_id;
+                st.cur._secretWave = true;
+                syncFeedPulseBanner();
+                return;
+            }
+
+            // Если уже есть в очереди — помечаем (и сдвигаем ближе, только если она далеко в хвосте)
+            const existingIdx = st.queue.findIndex((r) => r && String(r.id) === candIdKey);
+            if (existingIdx >= 0 && existingIdx <= 4) {
+                st.queue[existingIdx]._incomingWaveId = cand.wave_id;
+                st.queue[existingIdx]._secretWave = true;
+                syncFeedPulseBanner();
+                return;
+            }
+            let secretCard;
+            if (existingIdx > 4) {
+                secretCard = st.queue.splice(existingIdx, 1)[0];
+                secretCard._incomingWaveId = cand.wave_id;
+                secretCard._secretWave = true;
+            } else {
+                const sameCityCand = !!(myCityNorm && cand.city && String(cand.city).trim().toLowerCase() === myCityNorm);
+                secretCard = {
+                    ...cand,
+                    _incomingWaveId: cand.wave_id,
+                    _secretWave: true,
+                    zone: sameCityCand ? 0 : undefined
+                };
+            }
+
             if (!st.queue.length) {
                 st.queue.push(secretCard);
             } else {
