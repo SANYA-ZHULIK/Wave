@@ -1100,9 +1100,6 @@ function renderProfilePulse(d) {
     const topIntentKey = d.top_intent ? String(d.top_intent) : '';
     const daily = Array.isArray(d.daily_views) ? d.daily_views : [];
 
-    const liveDot = $('profPulseLiveDot');
-    if (liveDot) liveDot.classList.toggle('is-live', viewsToday > 0 || likes > 0);
-
     const todayEl = $('profPulseToday');
     if (todayEl) {
         if (viewsToday > 0) {
@@ -1217,7 +1214,8 @@ function renderProfilePulse(d) {
 
                 const dowEl = document.createElement('span');
                 dowEl.className = 'prof-pulse-dow' + (isToday ? ' is-today' : '');
-                dowEl.textContent = isToday ? 'Сег' : dow;
+                dowEl.textContent = dow;
+                if (isToday) dowEl.title = 'Сегодня';
                 dowEls.push(dowEl);
                 dowsEl.appendChild(dowEl);
 
@@ -1250,17 +1248,20 @@ function renderProfilePulse(d) {
 
     const deltaEl = $('pulseViewsDelta');
     if (deltaEl) {
-        if (viewsPrev > 0 && views > viewsPrev) {
-            const diffPct = Math.min(999, Math.round(((views - viewsPrev) / viewsPrev) * 100));
-            deltaEl.textContent = `+${diffPct}%`;
+        if (viewsPrev > 0 && views !== viewsPrev) {
+            const rawPct = Math.round(((views - viewsPrev) / viewsPrev) * 100);
+            const clamped = Math.max(-99, Math.min(999, rawPct));
+            deltaEl.textContent = clamped > 0 ? `+${clamped}%` : `${clamped}%`;
+            deltaEl.classList.toggle('is-down', clamped < 0);
             deltaEl.hidden = false;
         } else {
+            deltaEl.classList.remove('is-down');
             deltaEl.hidden = true;
         }
     }
     const viewsSub = $('pulseViewsSub');
     if (viewsSub) {
-        viewsSub.textContent = viewsPrev > 0 ? `прошлая нед: ${viewsPrev}` : 'за 7 дней';
+        viewsSub.textContent = viewsPrev > 0 ? `прошлая неделя: ${viewsPrev}` : 'за 7 дней';
     }
 
     const lingerRateEl = $('pulseLingerRate');
