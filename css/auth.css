@@ -340,6 +340,11 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .feed-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; gap: 8px; width: 100%; }
 .is-fullscreen .feed-head { padding: 8px 16px 6px; }
+@media (max-width: 959px) {
+    html.is-standalone:not(.is-miniapp) .feed-head { padding-top: 26px; }
+    html.is-standalone:not(.is-miniapp) .feed-actions { padding-bottom: max(12px, calc(var(--safe-bottom) - 6px)); }
+    html.is-standalone:not(.is-miniapp) #screen-feed:not(.has-actions) .deck { margin-bottom: max(12px, calc(var(--safe-bottom) - 6px)); }
+}
 #screen-feed .feed-head,
 #screen-feed .feed-chips-bar { max-width: 464px; width: 100%; margin: 0 auto; }
 .feed-head h2 { font-size: 20px; font-weight: 800; color: var(--accent); }

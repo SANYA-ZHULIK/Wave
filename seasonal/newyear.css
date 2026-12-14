@@ -68,6 +68,12 @@ html.is-ios.is-standalone .ny-snow {
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
 }
+html.is-miniapp .ny-garland {
+    top: calc(var(--safe-top) - 8px);
+}
+html.is-miniapp.is-fullscreen .ny-garland {
+    top: calc(var(--safe-top) - 12px);
+}
 .ny-garland svg {
     display: block;
     height: 30px;
