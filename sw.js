@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wave-shell-v7';
+const CACHE_NAME = 'wave-shell-v8';
 const CORE_ASSETS = [
     './',
     'manifest.webmanifest',

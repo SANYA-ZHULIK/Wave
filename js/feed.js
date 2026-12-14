@@ -1047,13 +1047,7 @@ const Feed = (() => {
         img.addEventListener('pointercancel', onPointerEnd);
     }
 
-    function setSwipeSnowPaused(on) {
-        try {
-            if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setPaused === 'function') {
-                WaveSeasonal.setPaused(!!on);
-            }
-        } catch (e) {}
-    }
+    const isAndroidSwipe = () => document.documentElement.classList.contains('is-android');
 
     function avatar(r, cls, zoomable = false, reusedImg = null) {
         const fallbackChar = (r.name || '?').slice(0, 1).toUpperCase();
@@ -1649,12 +1643,12 @@ const Feed = (() => {
             if (auraPass) auraPass.style.opacity = '0';
             if (badgeLike) {
                 badgeLike.style.opacity = '0';
-                badgeLike.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
+                badgeLike.style.transform = 'translate3d(0, 0, 0) scale(0.55)';
                 badgeLike.classList.remove('is-ready', 'is-commit');
             }
             if (badgePass) {
                 badgePass.style.opacity = '0';
-                badgePass.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
+                badgePass.style.transform = 'translate3d(0, 0, 0) scale(0.55)';
                 badgePass.classList.remove('is-ready', 'is-commit');
             }
             const under = underCard || getUnder();
@@ -1676,7 +1670,6 @@ const Feed = (() => {
             clearFeedback();
             setTimeout(() => {
                 card.classList.remove('snap-back');
-                setSwipeSnowPaused(false);
             }, 280);
         }
 
@@ -1702,7 +1695,7 @@ const Feed = (() => {
             const shiftX = Math.max(-22, Math.min(22, effDx * 0.14));
             const isReady = progress >= 0.88;
 
-            const under = underCard || (underCard = getUnder());
+            const under = !isAndroidSwipe() ? (underCard || (underCard = getUnder())) : null;
             if (under) {
                 if (!underActivated) {
                     underActivated = true;
@@ -1737,7 +1730,7 @@ const Feed = (() => {
                 if (auraLike) auraLike.style.opacity = eased.toFixed(3);
                 if (badgeLike) {
                     badgeLike.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
-                    badgeLike.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(-8 * (1 - eased)).toFixed(1)}deg)`;
+                    badgeLike.style.transform = `translate3d(${shiftX.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)}) rotate(${(-8 * (1 - eased)).toFixed(1)}deg)`;
                     if (isReady !== activeReady) {
                         activeReady = isReady;
                         badgeLike.classList.toggle('is-ready', isReady);
@@ -1750,7 +1743,7 @@ const Feed = (() => {
                 if (auraPass) auraPass.style.opacity = eased.toFixed(3);
                 if (badgePass) {
                     badgePass.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
-                    badgePass.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(8 * (1 - eased)).toFixed(1)}deg)`;
+                    badgePass.style.transform = `translate3d(${shiftX.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)}) rotate(${(8 * (1 - eased)).toFixed(1)}deg)`;
                     if (isReady !== activeReady) {
                         activeReady = isReady;
                         badgePass.classList.toggle('is-ready', isReady);
@@ -1815,8 +1808,7 @@ const Feed = (() => {
                 dragging = true;
                 dragBiasX = dx;
                 card.classList.add('dragging');
-                setSwipeSnowPaused(true);
-                if (underCard) {
+                if (underCard && !isAndroidSwipe()) {
                     underActivated = true;
                     underCard.classList.remove('is-under-enter');
                     underCard.classList.add('is-tracking');
@@ -2515,11 +2507,9 @@ const Feed = (() => {
             const c = document.querySelector('#deck .deck-card');
             const under = document.querySelector('#deck .deck-card-under');
             if (!c) {
-                setSwipeSnowPaused(false);
                 res();
                 return;
             }
-            setSwipeSnowPaused(true);
             if (under) {
                 under.classList.remove('is-tracking', 'is-under-enter');
                 under.style.transform = '';
@@ -2530,7 +2520,7 @@ const Feed = (() => {
             const aura = c.querySelector(dir === 'right' ? '.swipe-aura-like' : '.swipe-aura-pass');
             if (aura) aura.style.opacity = '1';
             if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
-            c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
+            c.classList.remove('snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
             c.style.pointerEvents = 'none';
 
             let dur = 245;
@@ -2547,17 +2537,18 @@ const Feed = (() => {
                 const opDur = Math.max(130, dur - 45);
                 requestAnimationFrame(() => {
                     if (!c.isConnected) return;
+                    c.classList.remove('dragging');
                     c.style.transition = `transform ${dur}ms cubic-bezier(0.16, 1, 0.3, 1), opacity ${opDur}ms ease 35ms`;
                     c.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) rotate(${targetRot.toFixed(1)}deg)`;
                     c.style.opacity = '0';
                 });
             } else {
+                c.classList.remove('dragging');
                 requestAnimationFrame(() => {
                     if (c.isConnected) c.classList.add('leave-' + dir);
                 });
             }
             setTimeout(() => {
-                setSwipeSnowPaused(false);
                 res();
             }, dur + 20);
         });
@@ -2571,7 +2562,6 @@ const Feed = (() => {
             under.style.opacity = '';
         }
         if (!c) {
-            setSwipeSnowPaused(false);
             return;
         }
         c.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
@@ -2583,12 +2573,11 @@ const Feed = (() => {
         c.querySelectorAll('.swipe-aura').forEach((a) => { a.style.opacity = '0'; });
         c.querySelectorAll('.swipe-badge').forEach((b) => {
             b.style.opacity = '0';
-            b.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
+            b.style.transform = 'translate3d(0, 0, 0) scale(0.55)';
             b.classList.remove('is-ready', 'is-commit');
         });
         setTimeout(() => {
             c.classList.remove('snap-back');
-            setSwipeSnowPaused(false);
         }, 280);
     }
 

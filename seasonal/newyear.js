@@ -96,6 +96,7 @@ const WaveSeasonal = (() => {
 
         const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
+        const isAndroidDevice = () => document.documentElement.classList.contains('is-android') || /Android/i.test(navigator.userAgent || '');
 
         function buildCrystalSprite(size, strokeColor, lineWidth) {
             const c = document.createElement('canvas');
@@ -188,7 +189,8 @@ const WaveSeasonal = (() => {
 
         function resize() {
             if (!canvas) return;
-            const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const android = isAndroidDevice();
+            const nextDpr = android ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
             const nextW = window.innerWidth || document.documentElement.clientWidth || 390;
             const nextH = window.innerHeight || document.documentElement.clientHeight || 844;
             const pxW = Math.round(nextW * nextDpr);
@@ -202,7 +204,7 @@ const WaveSeasonal = (() => {
             canvas.width = pxW;
             canvas.height = pxH;
             if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const target = width < 480 ? 52 : 72;
+            const target = width < 480 ? (android ? 34 : 52) : (android ? 48 : 72);
             if (!flakes.length) {
                 for (let i = 0; i < target; i++) flakes.push(createFlake(true));
             } else if (flakes.length < target) {
@@ -214,6 +216,7 @@ const WaveSeasonal = (() => {
 
         function renderFrame(dt, animate, nowTs) {
             if (!ctx) return;
+            const android = isAndroidDevice();
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, width, height);
             if (!nowTs || !lastThemeCheck || (nowTs - lastThemeCheck) > 250) {
@@ -229,7 +232,7 @@ const WaveSeasonal = (() => {
                     f.phase += dt * f.swaySpeed;
                     f.y += f.vy * dt;
                     f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
-                    f.rot += f.vrot * dt;
+                    if (!android) f.rot += f.vrot * dt;
 
                     if (f.y > height + 18) {
                         resetFlake(f, false);
@@ -245,11 +248,15 @@ const WaveSeasonal = (() => {
                     const sprite = f.r > 5.5 ? bank.crystalLg : bank.crystalSm;
                     const drawSize = f.r * 2.38;
                     const half = drawSize * 0.5;
-                    const cos = Math.cos(f.rot) * dpr;
-                    const sin = Math.sin(f.rot) * dpr;
-                    ctx.setTransform(cos, sin, -sin, cos, f.x * dpr, f.y * dpr);
-                    ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
-                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    if (android) {
+                        ctx.drawImage(sprite, f.x - half, f.y - half, drawSize, drawSize);
+                    } else {
+                        const cos = Math.cos(f.rot) * dpr;
+                        const sin = Math.sin(f.rot) * dpr;
+                        ctx.setTransform(cos, sin, -sin, cos, f.x * dpr, f.y * dpr);
+                        ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    }
                 } else {
                     const dot = f.warm ? bank.dotWarm : bank.dotCool;
                     const drawSize = f.r * 2.46;

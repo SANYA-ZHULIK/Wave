@@ -168,37 +168,60 @@ function notifyBackState(fn) {
     });
 }
 
+let iosViewportCycleTimer = 0;
+let iosColdViewportCycled = false;
+
+function hasIosStandaloneBottomGap() {
+    if (!isIOS || !isStandalone || !window.screen) return false;
+    const sw = window.screen.width || 0;
+    const sh = window.screen.height || 0;
+    if (!sw || !sh) return false;
+    const isLandscape = window.innerWidth > window.innerHeight;
+    const expectedW = isLandscape ? Math.max(sw, sh) : Math.min(sw, sh);
+    const expectedH = isLandscape ? Math.min(sw, sh) : Math.max(sw, sh);
+    const isFullScreenWidth = Math.abs(window.innerWidth - expectedW) <= 20;
+    const ih = window.innerHeight || 0;
+    const gap = expectedH - ih;
+    return isFullScreenWidth && ih > 0 && gap > 4 && gap <= 180;
+}
+
+function cycleIosViewportFit() {
+    if (!isIOS || !isStandalone) return;
+    const mv = document.querySelector('meta[name="viewport"]');
+    if (!mv || iosViewportCycleTimer) return;
+    const coverContent = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+    const containContent = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=contain';
+    mv.setAttribute('content', containContent);
+    iosViewportCycleTimer = setTimeout(() => {
+        mv.setAttribute('content', coverContent);
+        iosViewportCycleTimer = 0;
+        setTimeout(() => {
+            try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+        }, 50);
+    }, 60);
+}
+
 function syncViewportHeight(forceResetMeta = false) {
     if (!isIOS || !isStandalone) return;
     try {
-        const root = document.documentElement;
-        const sw = window.screen && window.screen.width ? window.screen.width : 0;
-        const sh = window.screen && window.screen.height ? window.screen.height : 0;
-        if (!sw || !sh) return;
-        const isLandscape = window.innerWidth > window.innerHeight;
-        const expectedW = isLandscape ? Math.max(sw, sh) : Math.min(sw, sh);
-        const expectedH = isLandscape ? Math.min(sw, sh) : Math.max(sw, sh);
-        const isFullScreenWidth = Math.abs(window.innerWidth - expectedW) <= 20;
-        const ih = window.innerHeight || 0;
-        const gap = expectedH - ih;
-        if (isFullScreenWidth && ih > 0 && gap > 4 && gap <= 180) {
-            root.style.setProperty('--app-h', expectedH + 'px');
-            root.classList.add('is-ios-vh-fix');
+        const hasGap = hasIosStandaloneBottomGap();
+        if (hasGap || (forceResetMeta && !iosColdViewportCycled)) {
             if (forceResetMeta) {
-                const mv = document.querySelector('meta[name="viewport"]');
-                if (mv) {
-                    const orig = mv.getAttribute('content') || 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
-                    mv.setAttribute('content', 'width=device-width, initial-scale=1.0001, maximum-scale=1.0001, user-scalable=no, viewport-fit=cover');
-                    requestAnimationFrame(() => {
-                        mv.setAttribute('content', orig);
-                    });
-                }
+                iosColdViewportCycled = true;
+                cycleIosViewportFit();
             }
-        } else {
-            root.classList.remove('is-ios-vh-fix');
-            root.style.removeProperty('--app-h');
         }
     } catch (e) {}
+}
+
+if (isIOS && isStandalone) {
+    // На холодном старте Web.app iOS иногда отрезает нижний home-indicator (34px) до переключения viewport-fit
+    setTimeout(() => {
+        if (!iosColdViewportCycled) {
+            iosColdViewportCycled = true;
+            cycleIosViewportFit();
+        }
+    }, 45);
 }
 
 const TG = {

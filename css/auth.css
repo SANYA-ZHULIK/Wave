@@ -920,13 +920,15 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     z-index: 6;
     width: 82px;
     height: 82px;
+    margin-left: -41px;
+    margin-top: -41px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
     opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(0.55);
+    transform: translate3d(0, 0, 0) scale(0.55);
     transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
 }
 .deck-card.dragging .swipe-badge {
@@ -967,7 +969,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     transform: scale(1.08);
 }
 .swipe-badge.is-commit {
-    transform: translate3d(-50%, -50%, 0) scale(1.18) !important;
+    transform: translate3d(0, 0, 0) scale(1.18) !important;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
@@ -1152,6 +1154,20 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .is-android .deck-card {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
 }
+.is-android .deck-card.dragging {
+    box-shadow: none;
+}
+.is-android .deck-card-under {
+    opacity: 1;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+}
+.is-android .deck-card-under.is-under-enter {
+    animation: none;
+}
+.is-android .deck-card-under.is-promoting {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+}
 .is-android .deck-card.snap-back {
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1174,12 +1190,12 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .is-android .swipe-badge-like,
 .is-android .swipe-badge-like.is-ready {
     background: rgba(var(--bg-elev-rgb), 0.94);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+    box-shadow: none;
 }
 .is-android .swipe-badge-pass,
 .is-android .swipe-badge-pass.is-ready {
     background: rgba(34, 13, 28, 0.94);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+    box-shadow: none;
 }
 .is-android .deck-more-btn {
     background: rgba(var(--bg-deep-rgb), 0.76);

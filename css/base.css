@@ -395,15 +395,6 @@ body {
     transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-html.is-standalone.is-ios-vh-fix,
-html.is-standalone.is-ios-vh-fix body,
-html.is-standalone.is-ios-vh-fix .feed-screen,
-html.is-standalone.is-ios-vh-fix .auth-screen,
-html.is-standalone.is-ios-vh-fix .app-splash {
-    height: var(--app-h) !important;
-    min-height: var(--app-h) !important;
-    bottom: auto !important;
-}
 
 button { font-family: 'Montserrat', sans-serif; }
 input  { -webkit-user-select: text; user-select: text; }
