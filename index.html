@@ -101,7 +101,7 @@
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=85">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=76">
     <link rel="preload" as="script" data-wave-script href="js/landing.js?v=96">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=117">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=118">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=106">
 
 
@@ -143,7 +143,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=128"
+        href="css/auth.css?v=129"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -776,6 +776,11 @@
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
         </div>
+        <button type="button" class="feed-pulse-banner" id="feedPulseBanner" hidden>
+            <span class="feed-pulse-dot" aria-hidden="true"></span>
+            <span class="feed-pulse-text">Кто-то среди ближайших анкет уже на вашей волне</span>
+            <svg class="feed-pulse-chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5L13 10L7.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div class="deck" id="deck"></div>
         <div class="feed-actions" id="feedActions" hidden>
             <button type="button" class="feed-act-btn feed-act-pass" id="feedActPass" aria-label="Пропустить анкету" title="Пропустить">

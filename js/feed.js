@@ -322,6 +322,7 @@ const Feed = (() => {
     const PREFS_KEY = 'wave_search_prefs';
     const BLOCKED_KEY = 'wave_blocked_local';
     const SEEN_WAVES_KEY = 'wave_seen_waves';
+    const REVEALED_LIKES_KEY = 'wave_revealed_likes';
     const ONBOARD_KEY = 'wave_feed_onboard_seen';
     const AUTO_EXPAND_KEY = 'wave_city_auto_expanded';
     const hasAutoExpanded = () => {
@@ -409,6 +410,113 @@ const Feed = (() => {
     } catch (e) {}
     function saveSeenWaves() {
         try { localStorage.setItem(SEEN_WAVES_KEY, JSON.stringify([...seenWaves])); } catch (e) {}
+    }
+
+    let revealedLikes = new Set();
+    try {
+        const rl = JSON.parse(localStorage.getItem(REVEALED_LIKES_KEY));
+        if (Array.isArray(rl)) revealedLikes = new Set(rl.map(String));
+    } catch (e) {}
+    function saveRevealedLikes() {
+        try {
+            const arr = [...revealedLikes].slice(-120);
+            localStorage.setItem(REVEALED_LIKES_KEY, JSON.stringify(arr));
+        } catch (e) {}
+    }
+    const isLikeRevealed = (waveId) => waveId != null && revealedLikes.has(String(waveId));
+    function markLikeRevealed(waveId) {
+        if (waveId == null) return;
+        const k = String(waveId);
+        if (!revealedLikes.has(k)) {
+            revealedLikes.add(k);
+            saveRevealedLikes();
+        }
+        if (st.cur && st.cur._incomingWaveId != null && String(st.cur._incomingWaveId) === k) {
+            st.cur._secretWave = false;
+        }
+        if (Array.isArray(st.queue)) {
+            st.queue.forEach((item) => {
+                if (item && item._incomingWaveId != null && String(item._incomingWaveId) === k) {
+                    item._secretWave = false;
+                }
+            });
+        }
+        syncFeedPulseBanner();
+    }
+
+    function pluralInterests(n) {
+        const m10 = n % 10;
+        const m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return `${n} общий интерес`;
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} общих интереса`;
+        return `${n} общих интересов`;
+    }
+
+    const secretWaveState = { lastFetchAt: 0, fetching: false };
+    function hasUpcomingSecretWave() {
+        if (st.cur && st.cur._secretWave) return true;
+        return Array.isArray(st.queue) && st.queue.slice(0, 5).some((r) => r && r._secretWave);
+    }
+    function syncFeedPulseBanner() {
+        const banner = $('feedPulseBanner');
+        if (!banner) return;
+        const showBanner = !!(st.cur && !st.loading && hasUpcomingSecretWave());
+        banner.hidden = !showBanner;
+    }
+    async function tryMixSecretWave(force = false) {
+        if (!dbOn() || secretWaveState.fetching) return;
+        if (hasUpcomingSecretWave()) {
+            syncFeedPulseBanner();
+            return;
+        }
+        if (!force && !(st.status && (st.status.incoming || 0) > 0)) return;
+        const now = Date.now();
+        if (!force && now - secretWaveState.lastFetchAt < 20000) return;
+        secretWaveState.fetching = true;
+        secretWaveState.lastFetchAt = now;
+        const gen = st.gen;
+        try {
+            const rawInc = await Supa.rpc('my_incoming');
+            if (gen !== st.gen || !Array.isArray(rawInc) || !rawInc.length) return;
+            const presentIds = new Set(st.queue.map((r) => String(r.id)));
+            if (st.cur) presentIds.add(String(st.cur.id));
+            const myCityNorm = String(profile.city || '').trim().toLowerCase();
+            const cand = rawInc.find((r) => {
+                if (!r || r.id == null || r.wave_id == null) return false;
+                const idKey = String(r.id);
+                if (isLikeRevealed(r.wave_id) || actedIds.has(idKey) || presentIds.has(idKey)) return false;
+                if (!matchCardPrefs(r)) return false;
+                if (st.intent && (!Array.isArray(r.intents) || !r.intents.includes(st.intent))) return false;
+                if (st.sameCity && myCityNorm && r.city && String(r.city).trim().toLowerCase() !== myCityNorm) return false;
+                return true;
+            });
+            if (!cand) return;
+            const sameCityCand = !!(myCityNorm && cand.city && String(cand.city).trim().toLowerCase() === myCityNorm);
+            const secretCard = {
+                ...cand,
+                _incomingWaveId: cand.wave_id,
+                _secretWave: true,
+                zone: sameCityCand ? 0 : undefined
+            };
+            if (!st.queue.length) {
+                st.queue.push(secretCard);
+            } else {
+                const minIdx = Math.min(1, st.queue.length);
+                const maxIdx = Math.min(4, st.queue.length);
+                const insertAt = minIdx + Math.floor(Math.random() * (maxIdx - minIdx + 1));
+                st.queue.splice(insertAt, 0, secretCard);
+            }
+            preloadPhotos([secretCard]);
+            if (!st.cur && !st.loading) {
+                next();
+            } else {
+                syncFeedPulseBanner();
+            }
+        } catch (e) {
+            // тихий фолбэк — обычная лента продолжает работать без изменений
+        } finally {
+            secretWaveState.fetching = false;
+        }
     }
     const waveKeyOf = (r) => (r ? String(r.wave_id != null ? r.wave_id : r.id) : '');
     function markWavesSeen(mat) {
@@ -1338,6 +1446,9 @@ const Feed = (() => {
             }
         } catch (e) { console.error('Status error:', e); }
         renderStatus();
+        if (step === FEED && st.status && (st.status.incoming || 0) > 0) {
+            tryMixSecretWave(false);
+        }
     }
     function explainSlots() {
         TG.tap();
@@ -1455,6 +1566,9 @@ const Feed = (() => {
             if (gen === st.gen) st.loading = false;
         }
         if (gen === st.gen && !st.cur) next();
+        if (gen === st.gen && dbOn() && st.status && (st.status.incoming || 0) > 0) {
+            tryMixSecretWave(false);
+        }
         if (window.__waveBoot && typeof window.__waveBoot.done === 'function') {
             window.__waveBoot.done();
         }
@@ -1508,7 +1622,9 @@ const Feed = (() => {
         st.queue = []; st.cur = null; st.lastZone = null; st.seenInCity = 0;
         st.autoExpandedFromCity = false; st.cityExhaustedAfterSwipe = false;
         st.exhausted = false; st.err = ''; st.loading = false; st.gen++;
+        secretWaveState.lastFetchAt = 0;
         syncFeedActions();
+        syncFeedPulseBanner();
         loadQueue();
     }
 
@@ -2339,6 +2455,7 @@ const Feed = (() => {
         if (passBtn) passBtn.disabled = !st.cur || st.busy;
         if (undoBtn) undoBtn.disabled = !lastPassed || st.busy || st.loading;
         if (waveBtn) waveBtn.disabled = !st.cur || st.busy;
+        syncFeedPulseBanner();
     }
 
     function buildUnderCard(r, animateIn) {
@@ -2872,6 +2989,7 @@ const Feed = (() => {
             } else {
                 lastPassed = null;
                 actedIds.add(String(targetId));
+                if (partner._incomingWaveId != null) markLikeRevealed(partner._incomingWaveId);
                 st.busy = false;
                 next();
                 if (res.result === 'matched') {
@@ -3863,6 +3981,115 @@ const Feed = (() => {
         ok.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, true, onDone, r); });
         no.addEventListener('click', (e) => { e.stopPropagation(); respond(r.wave_id, false, onDone, r); });
         btns.append(ok, no); card.appendChild(btns);
+
+        if (r && r.wave_id != null && !isLikeRevealed(r.wave_id)) {
+            card.classList.add('card-mystery', 'is-sealed');
+            const veil = el('div', 'mystery-veil');
+            const kicker = el('div', 'mystery-kicker');
+            kicker.append(
+                el('span', 'mystery-kicker-dot'),
+                el('span', '', r.message ? 'Волна с сообщением' : 'Новая волна')
+            );
+            const sharedCnt = sharedSetOf(r).size;
+            const clueParts = [];
+            if (r.city) clueParts.push(r.city);
+            if (sharedCnt > 0) clueParts.push(pluralInterests(sharedCnt));
+            const cluesText = clueParts.length ? clueParts.join(' · ') : 'Кто-то хочет пообщаться с вами';
+            const clues = el('div', 'mystery-clues', cluesText);
+
+            const holdBtn = el('button', 'mystery-hold-btn');
+            holdBtn.type = 'button';
+            holdBtn.setAttribute('aria-label', 'Удерживайте, чтобы проявить анкету');
+            const holdFill = el('span', 'mystery-hold-fill');
+            holdFill.setAttribute('aria-hidden', 'true');
+            const holdLbl = el('span', 'mystery-hold-label', 'Удерживайте, чтобы проявить');
+            holdBtn.append(holdFill, holdLbl);
+
+            let holdTimer = null;
+            let midHapticTimer = null;
+            let holding = false;
+            let revealed = false;
+            let startX = 0;
+            let startY = 0;
+
+            const cancelHold = () => {
+                if (!holding) return;
+                holding = false;
+                clearTimeout(holdTimer);
+                clearTimeout(midHapticTimer);
+                holdBtn.classList.remove('is-holding');
+                if (!revealed) holdLbl.textContent = 'Удерживайте, чтобы проявить';
+            };
+
+            const revealNow = () => {
+                if (revealed) return;
+                revealed = true;
+                holding = false;
+                clearTimeout(holdTimer);
+                clearTimeout(midHapticTimer);
+                markLikeRevealed(r.wave_id);
+                TG.ok();
+                card.classList.remove('is-sealed');
+                veil.classList.add('is-revealing');
+                setTimeout(() => {
+                    if (veil.parentNode) veil.remove();
+                    card.classList.remove('card-mystery');
+                }, 360);
+            };
+
+            const beginHold = (x, y) => {
+                if (revealed || holding) return;
+                holding = true;
+                startX = x;
+                startY = y;
+                holdBtn.classList.add('is-holding');
+                holdLbl.textContent = 'Проявляем волну…';
+                TG.tap();
+                midHapticTimer = setTimeout(() => { if (holding && !revealed) TG.pick(); }, 450);
+                holdTimer = setTimeout(revealNow, 950);
+            };
+
+            holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+            holdBtn.addEventListener('click', (e) => e.stopPropagation());
+            holdBtn.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) { cancelHold(); return; }
+                e.stopPropagation();
+                beginHold(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            holdBtn.addEventListener('touchmove', (e) => {
+                if (!holding || !e.touches.length) return;
+                const t = e.touches[0];
+                if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) cancelHold();
+            }, { passive: true });
+            holdBtn.addEventListener('touchend', cancelHold, { passive: true });
+            holdBtn.addEventListener('touchcancel', cancelHold, { passive: true });
+
+            holdBtn.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.stopPropagation();
+                beginHold(e.clientX, e.clientY);
+            });
+            holdBtn.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'touch' || !holding) return;
+                if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) cancelHold();
+            });
+            holdBtn.addEventListener('pointerup', (e) => { if (e.pointerType !== 'touch') cancelHold(); });
+            holdBtn.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') cancelHold(); });
+            holdBtn.addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') cancelHold(); });
+            holdBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    revealNow();
+                }
+            });
+
+            veil.addEventListener('click', (e) => e.stopPropagation());
+            veil.append(kicker, clues, holdBtn);
+            card.appendChild(veil);
+        }
+
         return card;
     }
 
@@ -3958,7 +4185,7 @@ const Feed = (() => {
             s.used, s.max,
             (profile.intents || []).join(','),
             mat.map((r) => `${r.id}:${r.tg_username || ''}:${r.photo_path || ''}:${r.message || ''}`).join(','),
-            inc.map((r) => `${r.wave_id}:${r.photo_path || ''}:${r.message || ''}`).join(','),
+            inc.map((r) => `${r.wave_id}:${isLikeRevealed(r.wave_id) ? 1 : 0}:${r.photo_path || ''}:${r.message || ''}`).join(','),
             hasCards ? Math.floor(Date.now() / 60000) : 0
         ].join('|');
         syncWavesTabs();
@@ -4218,9 +4445,10 @@ const Feed = (() => {
             });
         } else if (n && n.kind === 'like' && step !== NOTIFS) {
             TG.tap();
-            toast('Вас лайкнули — посмотреть', {
+            if (step === FEED) tryMixSecretWave(true);
+            toast('Кто-то отправил вам волну — проявить', {
                 type: 'event', icon: 'heart', priority: 2, ms: 4600,
-                onClick: () => { if (typeof Nav !== 'undefined') Nav.go('notifs'); }
+                onClick: () => openWaves('likes')
             });
         } else if (n && n.kind === 'ended' && step !== WAVES) {
             TG.tap();
@@ -4303,11 +4531,14 @@ const Feed = (() => {
         seenWaves.clear();
         actedIds.clear();
         lastPassed = null;
+        secretWaveState.lastFetchAt = 0;
+        secretWaveState.fetching = false;
         pendingPassReq = Promise.resolve();
         urlCache.clear();
         imgPreloads.clear();
         imgCache.clear();
         syncFeedActions();
+        syncFeedPulseBanner();
     }
     function clearActed() {
         actedIds.clear();
@@ -4324,6 +4555,16 @@ const Feed = (() => {
         if ($('feedActPass')) $('feedActPass').addEventListener('click', () => pass());
         if ($('feedActUndo')) $('feedActUndo').addEventListener('click', () => undoLastPass());
         if ($('feedActWave')) $('feedActWave').addEventListener('click', () => wave(null));
+        if ($('feedPulseBanner')) $('feedPulseBanner').addEventListener('click', () => {
+            TG.tap();
+            toast('Свайпайте дальше — при совпадении сразу откроется волна. Или проявите её в «Волнах»', {
+                type: 'event',
+                icon: 'wave',
+                ms: 4800,
+                priority: 1,
+                onClick: () => openWaves('likes')
+            });
+        });
         $('feedWaves').addEventListener('click', () => openWaves());
         if ($('wavesTabs')) {
             $('wavesTabs').addEventListener('click', (e) => {
