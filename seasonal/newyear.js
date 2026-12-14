@@ -310,6 +310,7 @@ const WaveSeasonal = (() => {
             }
             lastTs = 0;
             lastThemeCheck = 0;
+            if (canvas) canvas.classList.remove('is-snowing');
             if (ctx && width && height) {
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 ctx.clearRect(0, 0, width, height);
@@ -350,9 +351,14 @@ const WaveSeasonal = (() => {
                 });
             }
             resize();
+            renderFrame(0, false, performance.now());
+            canvas.classList.add('is-snowing');
             if (reducedMotion()) {
-                stop();
-                renderFrame(0, false);
+                running = false;
+                if (rafId) {
+                    cancelAnimationFrame(rafId);
+                    rafId = 0;
+                }
                 return;
             }
             if (running) return;

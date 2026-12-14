@@ -420,6 +420,7 @@ img    { display: block; max-width: 100%; }
     overflow: hidden;
     contain: strict;
     opacity: 1;
+    will-change: opacity;
     transform: translateZ(0);
     transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s ease;
 }
@@ -453,7 +454,6 @@ img    { display: block; max-width: 100%; }
         rgba(var(--sec-bright-rgb), 0.03) 52%,
         transparent 70%);
     pointer-events: none;
-    will-change: transform, opacity;
     animation: splashGlowPulse 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .app-splash-ripple {
@@ -467,7 +467,6 @@ img    { display: block; max-width: 100%; }
     border: 1px solid rgba(var(--accent-rgb), 0.32);
     opacity: 0;
     pointer-events: none;
-    will-change: transform, opacity;
 }
 .app-splash-ripple.r1 {
     animation: splashRippleOut 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
@@ -496,10 +495,12 @@ img    { display: block; max-width: 100%; }
     display: flex;
     align-items: center;
     justify-content: center;
-    will-change: transform, opacity;
     animation:
         splashWaveSurge 0.72s cubic-bezier(0.22, 1, 0.36, 1) both,
         splashWaveFloat 2.2s ease-in-out 0.74s infinite;
+}
+.app-splash.is-hiding .app-splash-mark {
+    animation-play-state: paused;
 }
 .app-splash.is-hiding .app-splash-stage {
     transform: translate3d(0, -10px, 0) scale(1.03);
@@ -515,7 +516,6 @@ img    { display: block; max-width: 100%; }
     object-fit: contain;
     user-select: none;
     pointer-events: none;
-    will-change: transform, opacity;
     animation: splashLogoFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -530,7 +530,6 @@ img    { display: block; max-width: 100%; }
     position: absolute;
     border-radius: 50%;
     opacity: 0;
-    will-change: transform, opacity;
 }
 .app-splash-spark.s1 {
     right: 7%;
@@ -574,17 +573,11 @@ img    { display: block; max-width: 100%; }
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--accent);
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
-}
-.app-splash.is-hiding .app-splash-word {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.96);
 }
 .app-splash-word span {
     display: inline-block;
     color: inherit;
     opacity: 0;
-    will-change: transform, opacity;
     animation: splashLetterPop 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .app-splash-word span:nth-child(1) { animation-delay: 0.28s; }

@@ -189,6 +189,31 @@ const Nav = (() => {
         let mode = null; // 'close' | 'open'
         let startX = 0, startY = 0, dx = 0, startTime = 0, width = 260;
         let tracking = false, dragging = false, pointerId = null;
+        let rafId = 0, needsDraw = false, pendingRawDx = 0;
+
+        function cancelDrawerRaf() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            needsDraw = false;
+        }
+        function drawDrawerFrame() {
+            rafId = 0;
+            if (!dragging || !needsDraw) return;
+            needsDraw = false;
+            if (mode === 'close') {
+                dx = Math.min(0, Math.max(-width, pendingRawDx));
+                const progress = 1 + dx / width;
+                drawer.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0)`;
+                overlay.style.opacity = Math.max(0, Math.min(1, progress)).toFixed(3);
+            } else {
+                dx = Math.max(0, Math.min(width, pendingRawDx));
+                const progress = dx / width;
+                drawer.style.transform = `translate3d(${(dx - width).toFixed(1)}px, 0, 0)`;
+                overlay.style.opacity = Math.max(0, Math.min(1, progress)).toFixed(3);
+            }
+        }
 
         function hasBlockingModal() {
             return !!document.querySelector('.sheet:not([hidden]), .photo-viewer:not([hidden]), .match-overlay:not([hidden])');
@@ -219,12 +244,14 @@ const Nav = (() => {
                 if (e.clientX > 24 || !canEdgeOpen()) return;
                 mode = 'open';
             }
+            cancelDrawerRaf();
             tracking = true;
             dragging = false;
             pointerId = e.pointerId;
             startX = e.clientX;
             startY = e.clientY;
             dx = 0;
+            pendingRawDx = 0;
             startTime = Date.now();
             width = Math.max(220, drawer.offsetWidth || 260);
             bindActive();
@@ -263,24 +290,26 @@ const Nav = (() => {
             }
 
             e.preventDefault();
-            if (mode === 'close') {
-                dx = Math.min(0, Math.max(-width, rawDx));
-                const progress = 1 + dx / width;
-                drawer.style.transform = `translate3d(${dx}px, 0, 0)`;
-                overlay.style.opacity = String(Math.max(0, Math.min(1, progress)));
-            } else {
-                dx = Math.max(0, Math.min(width, rawDx));
-                const progress = dx / width;
-                drawer.style.transform = `translate3d(${dx - width}px, 0, 0)`;
-                overlay.style.opacity = String(Math.max(0, Math.min(1, progress)));
-            }
+            pendingRawDx = rawDx;
+            needsDraw = true;
+            if (!rafId) rafId = requestAnimationFrame(drawDrawerFrame);
         }
 
         function onEnd(e) {
             if (!tracking || e.pointerId !== pointerId) return;
             tracking = false;
             unbindActive();
-            if (!dragging) return;
+            if (!dragging) {
+                cancelDrawerRaf();
+                return;
+            }
+            if (needsDraw) {
+                cancelDrawerRaf();
+                needsDraw = true;
+                drawDrawerFrame();
+            } else {
+                cancelDrawerRaf();
+            }
             dragging = false;
 
             const elapsed = Math.max(1, Date.now() - startTime);

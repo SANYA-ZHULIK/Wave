@@ -98,11 +98,11 @@
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
     <!-- Preload основных скриптов для параллельной загрузки под лоудером -->
-    <link rel="preload" as="script" href="js/telegram.js?v=83">
+    <link rel="preload" as="script" href="js/telegram.js?v=84">
     <link rel="preload" as="script" href="js/supabase.js?v=75">
-    <link rel="preload" as="script" href="js/landing.js?v=94">
-    <link rel="preload" as="script" href="js/feed.js?v=110">
-    <link rel="preload" as="script" href="js/nav.js?v=101">
+    <link rel="preload" as="script" href="js/landing.js?v=95">
+    <link rel="preload" as="script" href="js/feed.js?v=111">
+    <link rel="preload" as="script" href="js/nav.js?v=102">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -128,7 +128,7 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=91"
+        href="css/base.css?v=92"
     >
 
     <link
@@ -143,15 +143,15 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=117"
+        href="css/auth.css?v=118"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
     <link
         rel="stylesheet"
-        href="seasonal/newyear.css?v=7"
+        href="seasonal/newyear.css?v=8"
     >
-    <script src="seasonal/newyear.js?v=9"></script>
+    <script src="seasonal/newyear.js?v=10"></script>
 
 </head>
 
@@ -234,20 +234,28 @@
                 statusEl.classList.add('is-visible');
             }
 
-            function close() {
-                if (closed) return;
-                closed = true;
-                try {
-                    if (typeof TG !== 'undefined' && typeof TG.syncViewportHeight === 'function') {
-                        TG.syncViewportHeight(true);
-                    }
-                } catch (e) {}
+            function revealSplash() {
                 el.classList.add('is-hiding');
                 root.classList.remove('is-splashing');
                 setTimeout(function () {
                     if (el.parentNode) el.parentNode.removeChild(el);
                     resolveDone();
                 }, 360);
+            }
+
+            function close() {
+                if (closed) return;
+                closed = true;
+                try {
+                    if (typeof TG !== 'undefined' && typeof TG.ensureViewportReady === 'function') {
+                        TG.ensureViewportReady(revealSplash);
+                        return;
+                    }
+                    if (typeof TG !== 'undefined' && typeof TG.syncViewportHeight === 'function') {
+                        TG.syncViewportHeight(true);
+                    }
+                } catch (e) {}
+                revealSplash();
             }
 
             function maybeClose() {
@@ -1951,11 +1959,11 @@
     <script>
         (function () {
             var scripts = [
-                'js/telegram.js?v=83',
+                'js/telegram.js?v=84',
                 'js/supabase.js?v=75',
-                'js/landing.js?v=94',
-                'js/feed.js?v=110',
-                'js/nav.js?v=101'
+                'js/landing.js?v=95',
+                'js/feed.js?v=111',
+                'js/nav.js?v=102'
             ];
             var h = location.hash || '', s = location.search || '';
             var isTg = /tgWebApp/i.test(h + s)

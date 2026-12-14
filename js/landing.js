@@ -1736,8 +1736,7 @@ function init() {
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', () => snapViewport(false), { passive: true });
         }
-        requestAnimationFrame(() => snapViewport(true));
-        setTimeout(() => snapViewport(false), 220);
+        setTimeout(() => snapViewport(false), 260);
     }
 
     if ($('browserAuthCloseBtn')) $('browserAuthCloseBtn').addEventListener('click', () => { TG.pick(); closeBrowserAuth(); });

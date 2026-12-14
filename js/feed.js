@@ -551,6 +551,28 @@ const Feed = (() => {
         if (!t) return;
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
         let tracking = false, dragging = false, axis = null, pointerId = null;
+        let rafId = 0, needsDraw = false;
+
+        function cancelToastRaf() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            needsDraw = false;
+        }
+        function drawToastFrame() {
+            rafId = 0;
+            if (!dragging || !needsDraw) return;
+            needsDraw = false;
+            if (axis === 'y') {
+                const clampedY = Math.min(0, dy);
+                t.style.transform = `translate3d(-50%, ${clampedY.toFixed(1)}px, 0)`;
+                t.style.opacity = Math.max(0.18, 1 - Math.abs(clampedY) / 96).toFixed(3);
+            } else {
+                t.style.transform = `translate3d(calc(-50% + ${dx.toFixed(1)}px), 0, 0)`;
+                t.style.opacity = Math.max(0.18, 1 - Math.abs(dx) / 160).toFixed(3);
+            }
+        }
 
         function bindActive() {
             t.addEventListener('pointermove', onMove);
@@ -585,14 +607,8 @@ const Feed = (() => {
                 try { t.setPointerCapture(pointerId); } catch (err) {}
             }
             e.preventDefault();
-            if (axis === 'y') {
-                const clampedY = Math.min(0, dy);
-                t.style.transform = `translate3d(-50%, ${clampedY}px, 0)`;
-                t.style.opacity = String(Math.max(0.18, 1 - Math.abs(clampedY) / 96));
-            } else {
-                t.style.transform = `translate3d(calc(-50% + ${dx}px), 0, 0)`;
-                t.style.opacity = String(Math.max(0.18, 1 - Math.abs(dx) / 160));
-            }
+            needsDraw = true;
+            if (!rafId) rafId = requestAnimationFrame(drawToastFrame);
         }
 
         function onEnd(e) {
@@ -600,6 +616,7 @@ const Feed = (() => {
             tracking = false;
             unbindActive();
             if (!dragging) {
+                cancelToastRaf();
                 if (e.type === 'pointerup' && activeToast && typeof activeToast.onClick === 'function') {
                     const fn = activeToast.onClick;
                     hideToast();
@@ -609,6 +626,13 @@ const Feed = (() => {
                 }
                 scheduleToastHide(toastRemainingMs);
                 return;
+            }
+            if (needsDraw) {
+                cancelToastRaf();
+                needsDraw = true;
+                drawToastFrame();
+            } else {
+                cancelToastRaf();
             }
             dragging = false;
             try { t.releasePointerCapture(pointerId); } catch (err) {}
@@ -637,6 +661,7 @@ const Feed = (() => {
 
         t.addEventListener('pointerdown', (e) => {
             if (t.hidden || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            cancelToastRaf();
             tracking = true;
             dragging = false;
             axis = null;
@@ -937,6 +962,24 @@ const Feed = (() => {
         let startX = 0, startY = 0, dy = 0;
         let mode = null; // 'touch' | 'pointer' | null
         let pointerId = null, activeTouchId = null, dragging = false;
+        let rafId = 0, needsDraw = false;
+
+        function cancelViewerRaf() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            needsDraw = false;
+        }
+        function drawViewerFrame() {
+            rafId = 0;
+            if (!dragging || !needsDraw) return;
+            needsDraw = false;
+            const progress = Math.min(1, Math.abs(dy) / 220);
+            const scale = Math.max(0.76, 1 - progress * 0.22);
+            img.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+            viewer.style.background = `rgba(var(--bg-deep-rgb), ${(0.94 * (1 - progress * 0.72)).toFixed(2)})`;
+        }
 
         function handleMove(clientX, clientY, ev) {
             const dx = clientX - startX;
@@ -957,10 +1000,8 @@ const Feed = (() => {
                 }
             }
             if (ev && ev.cancelable) ev.preventDefault();
-            const progress = Math.min(1, Math.abs(dy) / 220);
-            const scale = Math.max(0.76, 1 - progress * 0.22);
-            img.style.transform = `translate3d(0, ${dy}px, 0) scale(${scale})`;
-            viewer.style.background = `rgba(var(--bg-deep-rgb), ${(0.94 * (1 - progress * 0.72)).toFixed(2)})`;
+            needsDraw = true;
+            if (!rafId) rafId = requestAnimationFrame(drawViewerFrame);
         }
 
         function finish(cancelled) {
@@ -969,7 +1010,11 @@ const Feed = (() => {
             mode = null;
             pointerId = null;
             activeTouchId = null;
-            if (!dragging) return;
+            if (!dragging) {
+                cancelViewerRaf();
+                return;
+            }
+            cancelViewerRaf();
             dragging = false;
             if (prevMode === 'pointer' && prevPid !== null) {
                 try { img.releasePointerCapture(prevPid); } catch (err) {}
@@ -3025,7 +3070,7 @@ const Feed = (() => {
         if (!box) return;
         sheet.dataset.swipeBound = '1';
 
-        let startX = 0, startY = 0, dy = 0, startTime = 0;
+        let startX = 0, startY = 0, dy = 0, startTime = 0, sheetHeight = 260;
         let mode = null; // 'touch' | 'pointer' | null
         let pointerId = null;
         let activeTouchId = null;
@@ -3033,6 +3078,15 @@ const Feed = (() => {
         let fromInput = null;
         let fromScroll = null;
         let isHandleZone = false;
+        let rafId = 0, needsDraw = false;
+
+        function cancelSheetRaf() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            needsDraw = false;
+        }
 
         function canDragStart(target) {
             if (sheet.hidden || sheet.classList.contains('is-closing')) return false;
@@ -3050,12 +3104,23 @@ const Feed = (() => {
         function setBackdropAlpha(progress) {
             const isLight = document.documentElement.getAttribute('data-theme') === 'light';
             const rgb = isLight ? '18, 16, 36' : '0, 0, 0';
-            const base = isLight ? 0.36 : 0.58;
+            const base = isLight ? 0.36 : 0.62;
             const alpha = Math.max(0, base * (1 - progress * 0.85));
             sheet.style.background = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         }
 
+        function drawSheetFrame() {
+            rafId = 0;
+            if (!dragging || !needsDraw) return;
+            needsDraw = false;
+            box.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+            const progress = Math.min(1, Math.max(0, dy) / sheetHeight);
+            setBackdropAlpha(progress);
+        }
+
         function beginDrag() {
+            cancelSheetRaf();
+            sheetHeight = Math.max(180, box.offsetHeight || 260);
             dragging = true;
             clearTimeout(sheet._sheetTimer);
             const active = document.activeElement;
@@ -3100,10 +3165,8 @@ const Feed = (() => {
 
             if (ev && ev.cancelable) ev.preventDefault();
             dy = rawDy < 0 ? rawDy * 0.16 : rawDy;
-            box.style.transform = `translate3d(0, ${dy}px, 0)`;
-            const h = Math.max(180, box.offsetHeight || 260);
-            const progress = Math.min(1, Math.max(0, dy) / h);
-            setBackdropAlpha(progress);
+            needsDraw = true;
+            if (!rafId) rafId = requestAnimationFrame(drawSheetFrame);
         }
 
         function finishDrag(cancelled) {
@@ -3112,7 +3175,11 @@ const Feed = (() => {
             mode = null;
             pointerId = null;
             activeTouchId = null;
-            if (!dragging) return;
+            if (!dragging) {
+                cancelSheetRaf();
+                return;
+            }
+            cancelSheetRaf();
             dragging = false;
             if (prevMode === 'pointer' && prevPid !== null) {
                 try { box.releasePointerCapture(prevPid); } catch (err) {}
@@ -3121,7 +3188,7 @@ const Feed = (() => {
 
             const elapsed = Math.max(1, Date.now() - startTime);
             const velocity = dy / elapsed;
-            const h = Math.max(180, box.offsetHeight || 260);
+            const h = sheetHeight;
             const shouldClose = !cancelled && (dy >= Math.min(104, h * 0.26) || (velocity > 0.38 && dy >= 30));
 
             if (shouldClose) {
