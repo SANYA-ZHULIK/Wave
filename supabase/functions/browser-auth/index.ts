@@ -15,6 +15,40 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{32,128}$/;
 const CHALLENGE_TTL_SEC = 5 * 60;          // 5 минут на подтверждение в боте
 const SESSION_TTL_SEC = 30 * 24 * 60 * 60; // 30 дней браузерной сессии
 const JWT_TTL_SEC = 60 * 60;               // 1 час жизни рабочего JWT
+const START_RATE_WINDOW_MS = 60 * 1000;    // окно 1 минута для лимита start
+const START_RATE_MAX_PER_IP = 10;          // макс. 10 стартов входа в минуту с одного IP
+const START_GLOBAL_MAX_PER_MIN = 250;      // защита от массового флуда challenge-таблицы
+
+const startRateHits = new Map<string, number[]>();
+
+function getClientIp(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip");
+  if (cf && cf.trim()) return cf.trim();
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff && xff.trim()) return xff.split(",")[0].trim();
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp && realIp.trim()) return realIp.trim();
+  return "unknown";
+}
+
+function isStartRateLimited(ip: string): boolean {
+  const now = Date.now();
+  if (startRateHits.size > 500) {
+    for (const [k, list] of startRateHits) {
+      const fresh = list.filter((ts) => now - ts < START_RATE_WINDOW_MS);
+      if (fresh.length) startRateHits.set(k, fresh);
+      else startRateHits.delete(k);
+    }
+  }
+  const prev = (startRateHits.get(ip) || []).filter((ts) => now - ts < START_RATE_WINDOW_MS);
+  if (prev.length >= START_RATE_MAX_PER_IP) {
+    startRateHits.set(ip, prev);
+    return true;
+  }
+  prev.push(now);
+  startRateHits.set(ip, prev);
+  return false;
+}
 
 interface ChallengeRow {
   code: string;
@@ -212,22 +246,47 @@ async function cleanupExpired(supabaseUrl: string, serviceKey: string): Promise<
   ]);
 }
 
+async function countRecentPendingChallenges(
+  supabaseUrl: string,
+  serviceKey: string,
+): Promise<number | null> {
+  const sinceIso = new Date(Date.now() - START_RATE_WINDOW_MS).toISOString();
+  const qs = new URLSearchParams({
+    status: "eq.pending",
+    created_at: `gte.${sinceIso}`,
+    select: "code",
+  });
+  const res = await supaFetch(supabaseUrl, serviceKey, `browser_auth_challenges?${qs.toString()}`, {
+    method: "HEAD",
+    headers: { Prefer: "count=exact" },
+  });
+  if (!res.ok) return null;
+  const contentRange = res.headers.get("content-range") || "";
+  const slashIdx = contentRange.lastIndexOf("/");
+  if (slashIdx === -1) return null;
+  const total = Number(contentRange.slice(slashIdx + 1));
+  return Number.isSafeInteger(total) && total >= 0 ? total : null;
+}
+
 async function fetchCurrentUsername(
   supabaseUrl: string,
   serviceKey: string,
   tgId: number,
-): Promise<string | null> {
+): Promise<{ found: boolean; username: string | null }> {
   const qs = new URLSearchParams({
     tg_id: `eq.${tgId}`,
     select: "tg_username",
     limit: "1",
   });
   const res = await supaFetch(supabaseUrl, serviceKey, `profiles?${qs.toString()}`);
-  if (!res.ok) return null;
+  if (!res.ok) return { found: false, username: null };
   const rows = (await res.json()) as Array<{ tg_username?: string | null }>;
-  if (!Array.isArray(rows) || !rows.length) return null;
+  if (!Array.isArray(rows) || !rows.length) return { found: false, username: null };
   const u = rows[0]?.tg_username;
-  return typeof u === "string" && u.trim() ? u.trim().replace(/^@/, "") : null;
+  return {
+    found: true,
+    username: typeof u === "string" && u.trim() ? u.trim().replace(/^@/, "") : null,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -271,6 +330,14 @@ Deno.serve(async (req) => {
   const action = typeof body?.action === "string" ? body.action.trim() : "";
 
   if (action === "start") {
+    const clientIp = getClientIp(req);
+    if (isStartRateLimited(clientIp)) {
+      return jsonResponse({ error: "Too many auth requests, try again shortly" }, 429, corsHeaders);
+    }
+    const recentPending = await countRecentPendingChallenges(supabaseUrl, serviceKey).catch(() => null);
+    if (typeof recentPending === "number" && recentPending >= START_GLOBAL_MAX_PER_MIN) {
+      return jsonResponse({ error: "Auth service busy, try again shortly" }, 429, corsHeaders);
+    }
     if (Math.random() < 0.15) {
       cleanupExpired(supabaseUrl, serviceKey).catch(() => {});
     }
@@ -453,8 +520,21 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "Session expired" }, 401, corsHeaders);
     }
 
-    // Скользящее продление сессии и обновление last_used_at
+    const profileInfo = await fetchCurrentUsername(supabaseUrl, serviceKey, sessRow.tg_id)
+      .catch(() => ({ found: false, username: null }));
+    const nextUsername = profileInfo.found
+      ? profileInfo.username
+      : (sessRow.tg_username || null);
+
+    // Скользящее продление сессии, обновление last_used_at и синхронизация актуального tg_username
     const nextExpires = new Date(Date.now() + SESSION_TTL_SEC * 1000).toISOString();
+    const patchBody: Record<string, unknown> = {
+      last_used_at: new Date().toISOString(),
+      expires_at: nextExpires,
+    };
+    if (profileInfo.found && nextUsername !== (sessRow.tg_username || null)) {
+      patchBody.tg_username = nextUsername;
+    }
     await supaFetch(
       supabaseUrl,
       serviceKey,
@@ -462,15 +542,11 @@ Deno.serve(async (req) => {
       {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({
-          last_used_at: new Date().toISOString(),
-          expires_at: nextExpires,
-        }),
+        body: JSON.stringify(patchBody),
       },
     ).catch(() => {});
 
-    const profileUsername = await fetchCurrentUsername(supabaseUrl, serviceKey, sessRow.tg_id).catch(() => null);
-    const username = sessRow.tg_username || profileUsername || undefined;
+    const username = nextUsername || undefined;
     const token = await signWaveJwt(sessRow.tg_id, jwtSecret);
 
     return jsonResponse({

@@ -4,13 +4,11 @@
 // Настройка в Supabase Dashboard:
 //   1. Edge Functions -> report-notify -> Details -> Verify JWT: ВЫКЛЮЧИТЬ (--no-verify-jwt)
 //   2. Edge Functions -> Secrets:
-//        WAVE_JWT_SECRET  — уже задан (используется telegram-auth)
-//        BOT_TOKEN        — уже задан (токен @DatingWave_bot)
-//        APP_URL          — уже задан (HTTPS-адрес Mini App)
-//        ADMIN_TG_ID      — НОВЫЙ секрет: ваш числовой Telegram ID (узнать можно у @userinfobot),
-//                           либо несколько ID через запятую. Админ должен хотя бы раз нажать /start в боте.
-//        NOTIFY_SECRET    — уже задан (опционально, для вызова из триггера БД через pg_net)
-//        ALLOWED_ORIGINS  — (опционально) доп. origin-адреса Mini App через запятую
+//        BOT_TOKEN        — токен @DatingWave_bot
+//        APP_URL          — HTTPS-адрес Mini App
+//        ADMIN_TG_ID      — числовой Telegram ID админа (или несколько ID через запятую)
+//        NOTIFY_SECRET    — общий секрет с Vault (wave_notify_secret) для триггера БД через pg_net
+//        ALLOWED_ORIGINS  — (опционально) доп. origin-адреса через запятую
 
 const ALLOWED_REASONS = new Set([
   "fake",
@@ -30,13 +28,6 @@ const REASON_LABELS: Record<string, string> = {
 
 const AVATAR_PATH_RE = /^[-0-9]+\/[A-Za-z0-9_.-]+$/;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const REPORT_FRESHNESS_MS = 10 * 60 * 1000;
-
-interface JwtPayload {
-  sub?: string;
-  role?: string;
-  exp?: number;
-}
 
 interface ReportRow {
   from_user: number;
@@ -69,58 +60,6 @@ function timingSafeEqual(a: string, b: string): boolean {
     diff |= ab[i] ^ bb[i];
   }
   return diff === 0;
-}
-
-function base64UrlToBytes(input: string): Uint8Array {
-  const b64 = input.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
-  const bin = atob(pad);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    out[i] = bin.charCodeAt(i);
-  }
-  return out;
-}
-
-async function verifyWaveJwt(
-  token: string,
-  secret: string,
-): Promise<{ tgId: number } | null> {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [rawHeader, rawPayload, rawSig] = parts;
-  if (!rawHeader || !rawPayload || !rawSig) return null;
-
-  let header: { alg?: string } | null = null;
-  let payload: JwtPayload | null = null;
-  try {
-    header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(rawHeader)));
-    payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(rawPayload)));
-  } catch {
-    return null;
-  }
-
-  if (!header || header.alg !== "HS256" || !payload) return null;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"],
-  );
-  const data = new TextEncoder().encode(`${rawHeader}.${rawPayload}`);
-  const sigBytes = base64UrlToBytes(rawSig);
-  const validSig = await crypto.subtle.verify("HMAC", key, sigBytes, data);
-  if (!validSig) return null;
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (typeof payload.exp !== "number" || payload.exp <= nowSec) return null;
-  if (payload.role && payload.role !== "authenticated") return null;
-
-  const tgId = Number(payload.sub);
-  if (!Number.isSafeInteger(tgId) || tgId === 0) return null;
-  return { tgId };
 }
 
 function getAllowedOrigins(): Set<string> {
@@ -389,7 +328,7 @@ async function fetchAvatarBlob(
   serviceKey: string,
   photoPath: string | null | undefined,
 ): Promise<Blob | null> {
-  if (!photoPath || !AVATAR_PATH_RE.test(photoPath)) return null;
+  if (!photoPath || !AVATAR_PATH_RE.test(photoPath) || photoPath.includes("..")) return null;
   try {
     const res = await fetch(`${supabaseUrl}/storage/v1/object/avatars/${photoPath}`, {
       headers: {
@@ -498,7 +437,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Method Not Allowed" }, 405, corsHeaders);
   }
 
-  const jwtSecret = Deno.env.get("WAVE_JWT_SECRET");
   const notifySecret = Deno.env.get("NOTIFY_SECRET") || "";
   const botToken = Deno.env.get("BOT_TOKEN");
   const adminIds = parseAdminChatIds(Deno.env.get("ADMIN_TG_ID"));
@@ -506,14 +444,20 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const safeAppUrl = getSafeAppUrl(Deno.env.get("APP_URL"));
 
-  if (!botToken || !adminIds.length || !supabaseUrl || !serviceKey) {
+  if (!notifySecret || !botToken || !adminIds.length || !supabaseUrl || !serviceKey) {
     console.error("Missing required config:", {
+      hasNotifySecret: !!notifySecret,
       hasBotToken: !!botToken,
       adminCount: adminIds.length,
       hasSupabaseUrl: !!supabaseUrl,
       hasServiceKey: !!serviceKey,
     });
     return jsonResponse({ error: "Server misconfigured" }, 500, corsHeaders);
+  }
+
+  const incomingNotifySecret = req.headers.get("x-notify-secret") || "";
+  if (!incomingNotifySecret || !timingSafeEqual(incomingNotifySecret, notifySecret)) {
+    return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
   }
 
   let body: {
@@ -530,36 +474,9 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Bad Request" }, 400, corsHeaders);
   }
 
-  const incomingNotifySecret = req.headers.get("x-notify-secret") || "";
-  const isInternalTrigger = !!(
-    notifySecret &&
-    incomingNotifySecret &&
-    timingSafeEqual(incomingNotifySecret, notifySecret)
-  );
-
-  let reporterId = 0;
-  if (isInternalTrigger) {
-    reporterId = Number(body?.from_user ?? body?.reporter_id);
-    if (!Number.isSafeInteger(reporterId) || reporterId === 0) {
-      return jsonResponse({ error: "Invalid from_user" }, 400, corsHeaders);
-    }
-  } else {
-    if (!jwtSecret) {
-      console.error("Missing WAVE_JWT_SECRET");
-      return jsonResponse({ error: "Server misconfigured" }, 500, corsHeaders);
-    }
-    const authHeader = req.headers.get("authorization") || "";
-    const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
-    if (!match) {
-      console.warn("Missing Bearer token");
-      return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
-    }
-    const authUser = await verifyWaveJwt(match[1], jwtSecret);
-    if (!authUser) {
-      console.warn("Invalid or expired Wave JWT");
-      return jsonResponse({ error: "Unauthorized" }, 401, corsHeaders);
-    }
-    reporterId = authUser.tgId;
+  const reporterId = Number(body?.from_user ?? body?.reporter_id);
+  if (!Number.isSafeInteger(reporterId) || reporterId === 0) {
+    return jsonResponse({ error: "Invalid from_user" }, 400, corsHeaders);
   }
 
   const targetId = Number(body?.target_user ?? body?.target_id);
@@ -569,18 +486,6 @@ Deno.serve(async (req) => {
   }
 
   const reportRow = await fetchLatestReport(supabaseUrl, serviceKey, reporterId, targetId);
-  if (!reportRow && !isInternalTrigger) {
-    console.warn("Report not found in DB:", { reporterId, targetId });
-    return jsonResponse({ error: "Report not found" }, 404, corsHeaders);
-  }
-
-  if (reportRow && !isInternalTrigger && reportRow.created_at) {
-    const createdMs = Date.parse(reportRow.created_at);
-    if (Number.isFinite(createdMs) && Date.now() - createdMs > REPORT_FRESHNESS_MS) {
-      console.log("Skipping stale report notification:", { reporterId, targetId });
-      return jsonResponse({ ok: true, skipped: "stale" }, 200, corsHeaders);
-    }
-  }
 
   const rawReason = typeof reportRow?.reason === "string" && reportRow.reason
     ? reportRow.reason

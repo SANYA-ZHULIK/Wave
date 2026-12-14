@@ -48,10 +48,10 @@
 | **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`. Триггер `profiles_city_guard` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Удаление — через RPC `delete_my_account()` |
 | **`cities`** | Справочник городов | `key` (`text` PK), `name`, `lat`, `lon`, `region`, `population`, `geonameid` | RLS **включён**. Политика `cities are public`: `SELECT` для `anon, authenticated` (`true`) |
 | **`waves`** | Лайки и активные волны | `id` (`bigint` PK), `from_id`, `to_id` (`CHECK (from_id <> to_id)`, `UNIQUE (from_id, to_id)`, FK → `profiles ON DELETE CASCADE`), `message` (≤ 200), `status` (`pending` / `matched` / `declined` / `ended`), `created_at`, `resolved_at`. При мэтче обе направленные строки имеют статус `matched`; лимит слотов (`3`) защищён `pg_advisory_xact_lock` | RLS **включён**, публичных политик нет — все операции идут через `SECURITY DEFINER` RPC |
-| **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись/сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `reset_my_passes`). *Примечание:* клиентский `Supa.unpassProfile()` отправляет `DELETE /rest/v1/passes?...` — без RLS-политики `DELETE` (или отдельного RPC) откат пропуска на сервере не сработает и остаётся только локально в `actedIds` |
+| **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись, откат и сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `unpass_profile`, `reset_my_passes`) |
 | **`notifications`** | Внутренние и push-события (**Realtime**) | `id` (`bigint` PK), `user_id` (FK → `profiles ON DELETE CASCADE`), `kind` (`like` / `match` / `ended`), `data` (`jsonb`), `created_at`, `read_at`, `pushed_at`. Триггер `trg_push_notification` | RLS **включён**. Политика `own notifications`: `SELECT` для `authenticated` (`user_id = sub`). Изменения — через RPC |
 | **`blocks`** | Чёрный список | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**. Политика `blocks_own`: `ALL` для `public` (`user_id = _me()`) |
-| **`reports`** | Жалобы на анкеты | `id` (`bigint` serial PK), `from_user`, `target_user` (оба FK → `profiles ON DELETE CASCADE`), `reason`, `details`, `created_at`. Триггер `trg_reports_notify_admin` | RLS **включён**. Политика `reports_insert_own`: `INSERT` для `public` (`from_user = _me()`) |
+| **`reports`** | Жалобы на анкеты | `id` (`bigint` serial PK), `from_user`, `target_user` (оба FK → `profiles ON DELETE CASCADE`), `reason`, `details`, `created_at`. Триггер `trg_reports_notify_admin` | RLS **включён**, прямая вставка закрыта (миграция `001_security_and_cleanup.sql`); отправка идёт только через `SECURITY DEFINER` RPC `report_user()` с дедупликацией (24ч) и лимитом (5/ч) |
 | **`browser_auth_challenges`** | Одноразовые коды входа для браузера | `code` (`text` PK), `status` (`pending` / `confirmed` / `consumed` / `cancelled`), `tg_id`, `tg_username`, `tg_first_name`, `created_at`, `expires_at`, `confirmed_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (`ALL` только у `service_role`) |
 | **`browser_sessions`** | Долгие браузерные сессии (30 дней) | `id` (`uuid` PK), `token_hash` (`unique`), `tg_id`, `tg_username`, `tg_first_name`, `created_at`, `last_used_at`, `expires_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (`ALL` только у `service_role`) |
 | **`private_config`** | Служебный key-value конфиг | `key` (`text` PK), `value` (`text`) | RLS **включён**, публичных политик нет |
@@ -79,6 +79,7 @@
   - *Важно:* `tg_username` в `discover` **не отдаётся**.
 - **`touch_last_seen()`** — обновляет `last_seen_at = now()`, если прошло ≥ 4 минут (клиент также дросселирует вызов до 1 раза в 5 мин + при сохранении профиля).
 - **`pass_profile(p_target)`** — upsert в `passes` с обновлением `created_at = now()`.
+- **`unpass_profile(p_target)`** — серверный откат пропуска (Undo) текущего пользователя из `passes` (добавляется миграцией `supabase/sql/001_security_and_cleanup.sql`).
 - **`reset_my_passes()`** — удаляет все записи текущего пользователя из `passes`.
 - **`wave_status()`** — возвращает `{ used, max, incoming, unread }` (взаимные активные слоты из `3`, число входящих `pending`-лайков без заблокированных и число непрочитанных уведомлений).
 - **`send_wave(p_to, p_message)`** — обрезает сообщение до 200 символов, блокирует пару через `pg_advisory_xact_lock`, возвращает `{ result: 'sent' | 'matched' | 'liked_no_slot' | 'liked_target_full' | 'exists' | 'blocked' | 'invalid' }`.
@@ -91,8 +92,8 @@
 - **`clear_notifications()`** — удаляет **прочитанные** уведомления (`read_at IS NOT NULL`) текущего пользователя.
 - **`block_user(p_target)`** — добавляет в `blocks` и удаляет все `waves` между пользователями.
 - **`unblock_user(p_target)`**, **`my_blocked_users()`** — удаление из ЧС и список заблокированных.
-- **`report_user(p_target, p_reason, p_details)`** — сохраняет жалобу в `reports` (что запускает триггер уведомления админа).
-- **`delete_my_account()`** — удаляет `notifications`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
+- **`report_user(p_target, p_reason, p_details)`** — сохраняет жалобу в `reports` (с дедупликацией 24ч и лимитом 5 жалоб/ч; запускает триггер уведомления админа).
+- **`delete_my_account()`** — удаляет `browser_sessions`, `browser_auth_challenges`, `notifications`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
 
 ### Внутренние и dev-функции
 - `_me()`, `_city_key(t)`, `_active_count(p_user)`, `_notify(p_user, p_kind, p_data)`, `wave_max_slots()` (`3`), `wave_pass_ttl()` (`2 days`), `rls_auto_enable()`.
@@ -125,11 +126,8 @@
 ### Активные задачи `pg_cron`
 | `jobname` | Расписание | Функция | Назначение |
 |---|---|---|---|
-| **`wave-hourly-cleanup`** | `15 * * * *` | `wave_cleanup()` | Удаляет `passes` старше 2 дней, `notifications` типа `like` старше 2ч (если уже запушены/прочитаны) или старше 6ч, а `match`/`ended` — старше 7 дней |
-| **`wave-cleanup`** | `30 3 * * *` | `wave_cleanup()` | Ежедневный вызов `wave_cleanup()` |
+| **`wave-hourly-cleanup`** | `15 * * * *` | `wave_cleanup()` | Удаляет `passes` старше 2 дней, старые `notifications` (`like` > 2ч/6ч, `match`/`ended` > 7д) и просроченные `browser_auth_challenges` / `browser_sessions` (дублирующая `wave-cleanup` снимается миграцией `001_security_and_cleanup.sql`) |
 | **`wave-like-digest`** | `*/5 * * * *` | `flush_like_pushes()` | Раз в 5 минут собирает до 200 пользователей с непрочитанными `like` и `pushed_at IS NULL`, у которых прошло ≥ 30 минут с последнего push-лайка, проставляет `pushed_at = now()` и шлёт сводный push `{ count: eff_cnt, total: pending_cnt }` в `notify` |
-
-> **Очистка таблиц браузерной авторизации:** `wave_cleanup()` не трогает `browser_auth_challenges` и `browser_sessions` — просроченные записи удаляются лениво внутри `browser-auth` (с вероятностью 15% при `action: "start"`).
 
 ---
 
@@ -140,10 +138,10 @@
 | Функция | Код в репо | Проверка доступа | Назначение |
 |---|---|---|---|
 | **`telegram-auth`** | только в Supabase | Проверка `initData` по `BOT_TOKEN` | Выдаёт Wave JWT (1ч) для Telegram Mini App |
-| **`browser-auth`** | `supabase/functions/browser-auth/index.ts` | CORS (`APP_URL`, `ALLOWED_ORIGINS` с поддержкой wildcard `https://*.domain`) + challenge/token | `start` (создаёт код на 5 мин), `poll` (выдаёт 30-дневный `browser_token` + JWT), `refresh` (скользящее продление сессии + подтягивание `tg_username` из `profiles`), `logout` |
+| **`browser-auth`** | `supabase/functions/browser-auth/index.ts` | CORS (`APP_URL`, `ALLOWED_ORIGINS` с поддержкой wildcard `https://*.domain`) + rate-limit `start` + challenge/token | `start` (код на 5 мин с защитой от флуда), `poll` (30-дневный `browser_token` + JWT), `refresh` (скользящее продление сессии + приоритет актуального `tg_username` из `profiles`), `logout` |
 | **`telegram-webhook`** | `supabase/functions/telegram-webhook/index.ts` | Заголовок `x-telegram-bot-api-secret-token` (`TG_WEBHOOK_SECRET`) | Команды бота `@DatingWave_bot`: `/start` (`auth_...` с inline-кнопками подтверждения/отмены браузерного входа `ba_ok:`/`ba_no:`, `ref_...`, `invite`), `/open`, `/app`, `/invite`, `/rules`, `/help`, `/support` |
 | **`notify`** | только в Supabase | Заголовок `x-notify-secret` (`NOTIFY_SECRET`) | Отправляет Telegram-пуши (`like` одиночный/дайджест с `count`/`total`, `match`, `ended`) с кнопкой `web_app` (`APP_URL`); игнорирует `user_id < 0`, штатно обрабатывает `403` при блокировке бота |
-| **`report-notify`** | `supabase/functions/report-notify/index.ts` | `x-notify-secret` (`NOTIFY_SECRET`) от триггера БД или Wave JWT (`WAVE_JWT_SECRET`) + проверка CORS и свежести 10 мин | Загружает профили нарушителя и отправителя, считает жалобы, скачивает фото цели из bucket `avatars` и шлёт отчёт админу (`ADMIN_TG_ID`) через `sendPhoto` / `sendMessage` |
+| **`report-notify`** | `supabase/functions/report-notify/index.ts` | Только `x-notify-secret` (`NOTIFY_SECRET`) от триггера БД `trg_reports_notify_admin` | Загружает профили нарушителя и отправителя, считает жалобы, скачивает фото цели из bucket `avatars` и шлёт отчёт админу (`ADMIN_TG_ID`) через `sendPhoto` / `sendMessage` |
 
 **Секреты в Supabase Dashboard (`Edge Functions → Secrets`):** `BOT_TOKEN`, `WAVE_JWT_SECRET`, `NOTIFY_SECRET`, `APP_URL`, `TG_WEBHOOK_SECRET`, `ADMIN_TG_ID`, `ALLOWED_ORIGINS` (плюс системные `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`).
 
@@ -183,4 +181,6 @@
 2. **`last_seen_at` только в фоне:** используется только для сортировки в `discover()`; бейдж «в сети / был недавно» в карточках анкет намеренно не показывается.
 3. **Полноэкранный режим:** на мобильных (`ios`, `android`, `android_x`) в Mini App вызывается `tg.requestFullscreen()` при старте; на десктопе fullscreen не запрашивается.
 4. **Ограничения окружения:** не использовать `window.alert` / `window.open`; dev-сервер работает на порту `3000`; перед коммитом прогонять `npm run lint` и `npm run build`.
-5. **Точка роста по БД (`unpassProfile`):** если потребуется полноценный серверный откат пропуска при Undo (`DELETE /rest/v1/passes`), нужно добавить в Supabase либо RLS-политику `DELETE` для `user_id = _me()` на таблице `passes`, либо `SECURITY DEFINER` RPC `unpass_profile(p_target)`.
+5. **SQL-миграции в репозитории (`supabase/sql/`):**
+   - `supabase/sql/001_security_and_cleanup.sql` — RPC `unpass_profile`, отзыв `browser_sessions` при удалении аккаунта, очистка `browser_*` в `wave_cleanup()` и снятие дубля `wave-cleanup`, проверка владельца `profiles.photo_path`, антиспам в `report_user()` и закрытие прямых прав `EXECUTE` на внутренние/dev `SECURITY DEFINER` функции.
+   - `supabase/sql/002_storage_avatars_rls.sql` — строгая `SELECT`-политика Storage `avatars` через `public._can_view_avatar(name)` (закрывает доступ к фото заблокировавших и скрытых пользователей).

@@ -174,7 +174,7 @@ const Supa = (() => {
             if (rt) rt.client.realtime.setAuth(session.token);
             return session;
         } catch (err) {
-            if (err && (err.status === 401 || err.status === 403)) {
+            if (err && err.status === 401) {
                 setBrowserToken('');
                 session = null;
                 if (typeof TG !== 'undefined' && typeof TG.setWebUser === 'function') TG.setWebUser(null);
@@ -452,11 +452,18 @@ const Supa = (() => {
         },
         async unpassProfile(targetId) {
             if (targetId === undefined || targetId === null) return;
-            const s = await auth();
-            await rest(`passes?user_id=eq.${s.tg_id}&target_id=eq.${encodeURIComponent(targetId)}`, {
-                method: 'DELETE',
-                headers: { Prefer: 'return=minimal' }
-            }).catch(() => {});
+            try {
+                await this.rpc('unpass_profile', { p_target: targetId });
+            } catch (e) {
+                const msg = (e && e.message) ? String(e.message) : '';
+                if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
+                    const s = await auth();
+                    await rest(`passes?user_id=eq.${s.tg_id}&target_id=eq.${encodeURIComponent(targetId)}`, {
+                        method: 'DELETE',
+                        headers: { Prefer: 'return=minimal' }
+                    }).catch(() => {});
+                }
+            }
         },
         async setHidden(isHidden) {
             const s = await auth();
