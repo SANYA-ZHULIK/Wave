@@ -192,11 +192,16 @@ function show(n) {
         $('cityNext').textContent = 'Далее';
     }
 
+    const prevStep = step;
     step = n;
+    if (prevStep === FEED && n !== FEED && typeof Feed !== 'undefined' && Feed.flushProfileViews) {
+        Feed.flushProfileViews();
+    }
     const authedApp = n >= DONE && isComplete();
     document.body.classList.toggle('in-app', authedApp);
     document.body.classList.toggle('guest-info', !authedApp && (n === ABOUT || n === RULES));
     if (n === 0) {
+        resetProfilePulse();
         document.body.classList.remove('has-screen');
         STEPS.slice(1).forEach((id) => {
             const node = $(id);
@@ -216,7 +221,7 @@ function show(n) {
     }
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === 4) ensureCitiesLoaded();
-    if (n === DONE) renderDone();
+    if (n === DONE) { renderDone(); loadProfilePulse(); }
     if (n === FEED && typeof Feed !== 'undefined') Feed.open();
 }
 
@@ -1048,6 +1053,135 @@ function renderDone() {
 
     renderProfileUsernameWarn();
     if (typeof Nav !== 'undefined') Nav.renderDrawer();
+}
+
+const pulseState = { data: null, fetchedAt: 0, loading: false, disabled: false };
+
+function resetProfilePulse() {
+    pulseState.data = null;
+    pulseState.fetchedAt = 0;
+    pulseState.loading = false;
+    pulseState.disabled = false;
+    const sec = $('profPulseSection');
+    if (sec) sec.hidden = true;
+}
+
+function pluralTimes(n) {
+    const m10 = n % 10;
+    const m100 = n % 100;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} раза`;
+    return `${n} раз`;
+}
+
+function renderProfilePulse(d) {
+    const sec = $('profPulseSection');
+    const card = $('profPulseCard');
+    if (!sec || !card) return;
+    if (!d || pulseState.disabled) {
+        sec.hidden = true;
+        return;
+    }
+    sec.hidden = false;
+    card.classList.remove('is-loading');
+
+    const views = Number(d.views_7d) || 0;
+    const viewsPrev = Number(d.views_prev_7d) || 0;
+    const lingered = Number(d.lingered_7d) || 0;
+    const photoOpens = Number(d.photo_opens_7d) || 0;
+    const likes = Number(d.likes_7d) || 0;
+    const pct = d.city_percentile != null ? Number(d.city_percentile) : null;
+    const topIntentKey = d.top_intent ? String(d.top_intent) : '';
+
+    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = String(views);
+    if ($('pulseLingerVal')) $('pulseLingerVal').textContent = String(lingered);
+    if ($('pulseLikesVal')) $('pulseLikesVal').textContent = String(likes);
+
+    const deltaEl = $('pulseViewsDelta');
+    if (deltaEl) {
+        if (viewsPrev > 0 && views > viewsPrev) {
+            const diffPct = Math.min(999, Math.round(((views - viewsPrev) / viewsPrev) * 100));
+            deltaEl.textContent = `+${diffPct}%`;
+            deltaEl.hidden = false;
+        } else {
+            deltaEl.hidden = true;
+        }
+    }
+
+    const rankEl = $('profPulseRank');
+    if (rankEl) {
+        if (pct && pct <= 50) {
+            rankEl.textContent = `Топ-${pct}% в городе`;
+            rankEl.hidden = false;
+        } else {
+            rankEl.hidden = true;
+        }
+    }
+
+    const insEl = $('profPulseInsight');
+    if (insEl) {
+        insEl.innerHTML = '';
+        if (topIntentKey && INTENTS[topIntentKey]) {
+            insEl.append(
+                document.createTextNode('Чаще всего цепляет: '),
+                Object.assign(document.createElement('b'), { textContent: INTENTS[topIntentKey] })
+            );
+            insEl.hidden = false;
+        } else if (photoOpens > 0) {
+            insEl.append(
+                document.createTextNode('Ваше фото открывали на весь экран '),
+                Object.assign(document.createElement('b'), { textContent: pluralTimes(photoOpens) })
+            );
+            insEl.hidden = false;
+        } else if (views === 0 && likes === 0) {
+            insEl.textContent = 'Как только анкету начнут смотреть в ленте, здесь появится ваша статистика';
+            insEl.hidden = false;
+        } else if (!(profile.bio || '').trim() && views >= 3) {
+            insEl.textContent = 'Совет: добавьте пару строк «О себе» — такие анкеты собирают больше волн';
+            insEl.hidden = false;
+        } else {
+            insEl.hidden = true;
+        }
+    }
+}
+
+async function loadProfilePulse(force = false) {
+    const sec = $('profPulseSection');
+    const card = $('profPulseCard');
+    if (!sec || !dbOn() || !isComplete() || pulseState.disabled) {
+        if (sec) sec.hidden = true;
+        return;
+    }
+    const now = Date.now();
+    if (!force && pulseState.data && now - pulseState.fetchedAt < 60000) {
+        renderProfilePulse(pulseState.data);
+        return;
+    }
+    if (pulseState.loading) return;
+    pulseState.loading = true;
+    if (pulseState.data) {
+        renderProfilePulse(pulseState.data);
+    } else if (card) {
+        card.classList.add('is-loading');
+    }
+    try {
+        const res = await Supa.rpc('my_profile_pulse');
+        if (res && typeof res === 'object') {
+            pulseState.data = res;
+            pulseState.fetchedAt = Date.now();
+            renderProfilePulse(res);
+        } else {
+            sec.hidden = true;
+        }
+    } catch (e) {
+        const msg = String((e && e.message) || '');
+        if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
+            pulseState.disabled = true;
+        }
+        if (!pulseState.data) sec.hidden = true;
+    } finally {
+        pulseState.loading = false;
+        if (card) card.classList.remove('is-loading');
+    }
 }
 
 function syncFormFromProfile() {

@@ -2364,6 +2364,118 @@ const Feed = (() => {
         return under;
     }
 
+    const PulseTracker = (() => {
+        const pending = new Map(); // idStr -> { target_id, lingered, opened_photo }
+        let active = null; // { id, shownAt, lingered, openedPhoto }
+        let flushing = false;
+        let disabled = false;
+
+        function enqueue(targetId, lingered, openedPhoto) {
+            if (disabled || !dbOn() || targetId === undefined || targetId === null) return;
+            const numId = Number(targetId);
+            if (!Number.isSafeInteger(numId)) return;
+            const key = String(numId);
+            const prev = pending.get(key);
+            if (prev) {
+                if (lingered || openedPhoto) prev.lingered = true;
+                if (openedPhoto) prev.opened_photo = true;
+            } else {
+                pending.set(key, {
+                    target_id: numId,
+                    lingered: !!(lingered || openedPhoto),
+                    opened_photo: !!openedPhoto
+                });
+            }
+            if (pending.size >= 8) flush();
+        }
+
+        function commitCurrent(forceCount = false) {
+            if (!active) return;
+            const elapsed = performance.now() - active.shownAt;
+            const didLinger = active.lingered || active.openedPhoto || elapsed >= 7500;
+            if (forceCount || didLinger || elapsed >= 1200) {
+                enqueue(active.id, didLinger, active.openedPhoto);
+            }
+            active = null;
+        }
+
+        function onCardShown(r) {
+            if (!r || r.id === undefined || r.id === null) {
+                commitCurrent(false);
+                return;
+            }
+            if (active && String(active.id) === String(r.id)) return;
+            commitCurrent(false);
+            active = { id: r.id, shownAt: performance.now(), lingered: false, openedPhoto: false };
+        }
+
+        function markEngaged(targetId, openedPhoto = false) {
+            if (targetId === undefined || targetId === null) return;
+            if (active && String(active.id) === String(targetId)) {
+                active.lingered = true;
+                if (openedPhoto) active.openedPhoto = true;
+            }
+            enqueue(targetId, true, !!openedPhoto);
+        }
+
+        async function flush() {
+            if (disabled || flushing || !dbOn()) return;
+            if (active) {
+                const elapsed = performance.now() - active.shownAt;
+                if (active.lingered || active.openedPhoto || elapsed >= 1200) {
+                    enqueue(active.id, active.lingered || active.openedPhoto || elapsed >= 7500, active.openedPhoto);
+                }
+            }
+            if (!pending.size) return;
+            flushing = true;
+            const batch = [];
+            for (const [k, item] of pending) {
+                batch.push(item);
+                pending.delete(k);
+                if (batch.length >= 30) break;
+            }
+            try {
+                await Supa.rpc('track_profile_views', { p_items: batch });
+            } catch (e) {
+                const msg = String((e && e.message) || '');
+                if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
+                    disabled = true;
+                    pending.clear();
+                } else {
+                    batch.forEach((item) => enqueue(item.target_id, item.lingered, item.opened_photo));
+                }
+            } finally {
+                flushing = false;
+            }
+        }
+
+        function reset() {
+            active = null;
+            pending.clear();
+            flushing = false;
+            disabled = false;
+        }
+
+        setInterval(() => {
+            if (pending.size > 0 || (active && performance.now() - active.shownAt >= 7500)) {
+                flush();
+            }
+        }, 15000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                commitCurrent(false);
+                flush();
+            }
+        });
+        window.addEventListener('pagehide', () => {
+            commitCurrent(false);
+            flush();
+        });
+
+        return { onCardShown, markEngaged, commitCurrent, flush, reset };
+    })();
+
     function renderDeck(opts = {}) {
         const deck = $('deck'), r = st.cur;
         const enterMode = opts.enter === undefined ? true : opts.enter;
@@ -2390,9 +2502,11 @@ const Feed = (() => {
         deck.innerHTML = '';
         syncFeedActions();
         if (!r) {
+            PulseTracker.onCardShown(null);
             renderEmptyDeck(deck);
             return;
         }
+        PulseTracker.onCardShown(r);
         if (st.queue.length && st.queue[0]) {
             deck.appendChild(buildUnderCard(st.queue[0], enterMode !== 'undo'));
         }
@@ -2458,6 +2572,7 @@ const Feed = (() => {
                 if (!bioEl.classList.contains('is-expandable')) return;
                 TG.pick();
                 const expanded = bioEl.classList.toggle('is-expanded');
+                if (expanded) PulseTracker.markEngaged(r.id, false);
                 bioToggle.textContent = expanded ? 'Свернуть' : 'Развернуть';
                 bioEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
             };
@@ -2543,6 +2658,7 @@ const Feed = (() => {
                 || getCachedUrl(r.photo_path);
             if (!readyUrl) return;
             const cap = [r.name ? (r.age ? `${r.name}, ${r.age}` : r.name) : '', r.city || ''].filter(Boolean).join(' · ');
+            PulseTracker.markEngaged(r.id, true);
             openPhotoViewer(readyUrl, cap, photoEl);
         };
         attachSwipe(card, onTapPhoto);
@@ -2632,6 +2748,7 @@ const Feed = (() => {
     async function pass(exitOpts = null) {
         if (!st.cur || st.busy) return;
         st.busy = true;
+        PulseTracker.commitCurrent(true);
         syncFeedActions();
         TG.pick();
         const passedCard = st.cur;
@@ -2854,6 +2971,7 @@ const Feed = (() => {
     async function wave(msg, onFail, exitOpts = null) {
         if (!st.cur || st.busy) return;
         st.busy = true;
+        PulseTracker.commitCurrent(true);
         syncFeedActions();
         const partner = st.cur;
         const targetId = partner.id;
@@ -3726,6 +3844,7 @@ const Feed = (() => {
                 if (!bioEl.classList.contains('is-expandable')) return;
                 TG.pick();
                 const expanded = bioEl.classList.toggle('is-expanded');
+                if (expanded) PulseTracker.markEngaged(r.id, false);
                 bioToggle.textContent = expanded ? 'Свернуть' : 'Развернуть';
                 bioEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
             };
@@ -4303,6 +4422,7 @@ const Feed = (() => {
         seenWaves.clear();
         actedIds.clear();
         lastPassed = null;
+        PulseTracker.reset();
         pendingPassReq = Promise.resolve();
         urlCache.clear();
         imgPreloads.clear();
@@ -4621,6 +4741,7 @@ const Feed = (() => {
                 if (!bioEl.classList.contains('is-expandable')) return;
                 TG.pick();
                 const expanded = bioEl.classList.toggle('is-expanded');
+                if (expanded) PulseTracker.markEngaged(r.id, false);
                 bioToggle.textContent = expanded ? 'Свернуть' : 'Развернуть';
                 bioEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
             };
@@ -4697,7 +4818,7 @@ const Feed = (() => {
     }
 
     init();
-    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard };
+    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, flushProfileViews: PulseTracker.flush };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

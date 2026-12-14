@@ -49,6 +49,7 @@
 | **`cities`** | Справочник городов | `key` (`text` PK), `name`, `lat`, `lon`, `region`, `population`, `geonameid` | RLS **включён**. Политика `cities are public`: `SELECT` для `anon, authenticated` (`true`) |
 | **`waves`** | Лайки и активные волны | `id` (`bigint` PK), `from_id`, `to_id` (`CHECK (from_id <> to_id)`, `UNIQUE (from_id, to_id)`, FK → `profiles ON DELETE CASCADE`), `message` (≤ 200), `status` (`pending` / `matched` / `declined` / `ended`), `created_at`, `resolved_at`. При мэтче обе направленные строки имеют статус `matched`; лимит слотов (`3`) защищён `pg_advisory_xact_lock` | RLS **включён**, публичных политик нет — все операции идут через `SECURITY DEFINER` RPC |
 | **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись, откат и сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `unpass_profile`, `reset_my_passes`) |
+| **`profile_views`** | Просмотры анкет для «Пульса» (TTL 14 дней) | `viewer_id`, `target_id`, `view_day` (PK `(viewer_id, target_id, view_day)`, `CHECK (viewer_id <> target_id)`, FK → `profiles ON DELETE CASCADE`), `lingered` (`bool`), `opened_photo` (`bool`), `created_at` | RLS **включён**, политик нет — запись и чтение только через `SECURITY DEFINER` RPC (`track_profile_views`, `my_profile_pulse`) |
 | **`notifications`** | Внутренние и push-события (**Realtime**) | `id` (`bigint` PK), `user_id` (FK → `profiles ON DELETE CASCADE`), `kind` (`like` / `match` / `ended`), `data` (`jsonb`), `created_at`, `read_at`, `pushed_at`. Триггер `trg_push_notification` | RLS **включён**. Политика `own notifications`: `SELECT` для `authenticated` (`user_id = sub`). Изменения — через RPC |
 | **`blocks`** | Чёрный список | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**. Политика `blocks_own`: `ALL` для `public` (`user_id = _me()`) |
 | **`reports`** | Жалобы на анкеты | `id` (`bigint` serial PK), `from_user`, `target_user` (оба FK → `profiles ON DELETE CASCADE`), `reason`, `details`, `created_at`. Триггер `trg_reports_notify_admin` | RLS **включён**, прямая вставка закрыта (миграция `001_security_and_cleanup.sql`); отправка идёт только через `SECURITY DEFINER` RPC `report_user()` с дедупликацией (24ч) и лимитом (5/ч) |
@@ -60,7 +61,7 @@
 ### Индексы (основные)
 - **`profiles`:** `idx_profiles_city_key` (`WHERE NOT is_hidden`), `idx_profiles_city_discover` (`(city_key, gender, looking, last_seen_at DESC) WHERE NOT is_hidden AND lat IS NOT NULL`), `idx_profiles_discover_active` (`(gender, looking, age, last_seen_at DESC) WHERE NOT is_hidden`), `idx_profiles_intents_gin` (`GIN (intents)`), `idx_profiles_lat_lon` (`WHERE NOT is_hidden AND lat IS NOT NULL`), `idx_profiles_geog_gist` (`GIST (geog) WHERE NOT is_hidden AND geog IS NOT NULL`), `idx_profiles_photo_path`.
 - **`waves`:** `waves_from_id_to_id_key`, `idx_waves_from_to`, `idx_waves_to_from`, `idx_waves_matched_from` / `idx_waves_matched_to` (`WHERE status = 'matched'`), `idx_waves_to_status`, `waves_from_idx`, `waves_to_idx`.
-- **`passes`:** `idx_passes_created_at`, `idx_passes_user_target_created`.
+- **`passes` / `profile_views`:** `idx_passes_created_at`, `idx_passes_user_target_created`, `idx_profile_views_target_day`, `idx_profile_views_day`.
 - **`notifications`:** `notifications_user_idx`, `idx_notifications_user_id_desc`, `idx_notifications_user_unread` (`WHERE read_at IS NULL`), `idx_notifications_kind_created`, `idx_notifications_like_pending_push` (`WHERE kind = 'like' AND pushed_at IS NULL AND read_at IS NULL`), `idx_notifications_like_pushed` (`WHERE kind = 'like' AND pushed_at IS NOT NULL`).
 - **`blocks`:** `idx_blocks_user_target`, `idx_blocks_target_user`.
 - **`browser_auth_challenges` / `browser_sessions` / `reports`:** `idx_browser_auth_challenges_expires`, `idx_browser_auth_challenges_pending_created` (`(created_at DESC) WHERE status = 'pending'`), `idx_browser_sessions_tg_id`, `idx_browser_sessions_expires`, `browser_sessions_token_hash_key`, `idx_reports_from_target_created`, `idx_reports_from_created`, `idx_reports_target_user`.
@@ -93,7 +94,9 @@
 - **`block_user(p_target)`** — добавляет в `blocks` и удаляет все `waves` между пользователями.
 - **`unblock_user(p_target)`**, **`my_blocked_users()`** — удаление из ЧС и список заблокированных.
 - **`report_user(p_target, p_reason, p_details)`** — сохраняет жалобу в `reports` (с дедупликацией 24ч и лимитом 5 жалоб/ч; запускает триггер уведомления админа).
-- **`delete_my_account()`** — удаляет `browser_sessions`, `browser_auth_challenges`, `notifications`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
+- **`track_profile_views(p_items)`** — пакетная запись до 30 просмотров анкет (`target_id`, `lingered`, `opened_photo`) за 1 запрос с дедупликацией 1 зритель/день.
+- **`my_profile_pulse()`** — возвращает статистику профиля за 7 дней (`views_7d`, `views_prev_7d`, `lingered_7d`, `photo_opens_7d`, `likes_7d`, `likes_prev_7d`, `top_intent`, `city_percentile`).
+- **`delete_my_account()`** — удаляет `browser_sessions`, `browser_auth_challenges`, `notifications`, `profile_views`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
 
 ### Внутренние и dev-функции
 - `_me()`, `_city_key(t)`, `_active_count(p_user)`, `_notify(p_user, p_kind, p_data)`, `wave_max_slots()` (`3`), `wave_pass_ttl()` (`2 days`), `rls_auto_enable()`.
@@ -118,16 +121,14 @@
    - При изменении `city` проверяет наличие города в `cities` по `_city_key(city)` (иначе ошибка `unknown_city` / `23514`, кроме тестовых `tg_id < 0`), нормализует `city`, `city_key`, `lat`, `lon`.
 2. **`trg_push_notification`** (`AFTER INSERT ON notifications` → `_push_notification()`):
    - Игнорирует `user_id < 0`.
-   - Для **`kind = 'like'`**: берёт `pg_advisory_xact_lock(hashtext('like_push:' || user_id))`. Если за последние **30 минут** уже был отправлен push о лайке (`pushed_at > now() - interval '30 minutes'`), оставляет `pushed_at = NULL` для последующего дайджеста; иначе сразу проставляет `pushed_at = now()` и отправляет push с `data: { count: 1 }` в `notify` через `pg_net`.
-   - Для **`kind IN ('match', 'ended')`**: сразу ставит `pushed_at = now()` и вызывает `notify`.
+   - Для всех событий (`like`, `match`, `ended`) сразу проставляет `pushed_at = now()` и асинхронно отправляет Telegram-пуш в `notify` через `pg_net` (для `like` добавляет `count: 1`).
 3. **`trg_reports_notify_admin`** (`AFTER INSERT ON reports` → `_push_report_to_admin()`):
    - Берёт `wave_notify_secret` из Vault и асинхронно через `net.http_post` вызывает Edge Function `report-notify` (`from_user`, `target_user`, `reason`, `details`). Ошибки HTTP не блокируют вставку жалобы.
 
 ### Активные задачи `pg_cron`
 | `jobname` | Расписание | Функция | Назначение |
 |---|---|---|---|
-| **`wave-hourly-cleanup`** | `15 * * * *` | `wave_cleanup()` | Удаляет `passes` старше 2 дней, старые `notifications` (`like` > 2ч/6ч, `match`/`ended` > 7д) и просроченные `browser_auth_challenges` / `browser_sessions` (дублирующая `wave-cleanup` снимается миграцией `001_security_and_cleanup.sql`) |
-| **`wave-like-digest`** | `*/5 * * * *` | `flush_like_pushes()` | Раз в 5 минут собирает до 200 пользователей с непрочитанными `like` и `pushed_at IS NULL`, у которых прошло ≥ 30 минут с последнего push-лайка, проставляет `pushed_at = now()` и шлёт сводный push `{ count: eff_cnt, total: pending_cnt }` в `notify` |
+| **`wave-hourly-cleanup`** | `15 * * * *` | `wave_cleanup()` | Удаляет `passes` старше 2 дней, `profile_views` старше 14 дней, старые `notifications` (`like` > 2ч/6ч, `match`/`ended` > 7д) и просроченные `browser_auth_challenges` / `browser_sessions` (дублирующая `wave-cleanup` снимается миграцией `001_security_and_cleanup.sql`) |
 
 ---
 
@@ -186,3 +187,5 @@
    - `supabase/sql/002_storage_avatars_rls.sql` — строгая `SELECT`-политика Storage `avatars` через `public._can_view_avatar(name)` (закрывает доступ к фото заблокировавших и скрытых пользователей).
    - `supabase/sql/003_scale_readiness.sql` — `fillfactor = 80` на `profiles` (HOT-updates для частых `touch_last_seen`), partial-индекс `idx_browser_auth_challenges_pending_created` и индекс `idx_reports_target_user`.
    - `supabase/sql/004_discover_postgis_scale.sql` — PostGIS в схеме `extensions`, колонка `profiles.geog` + триггер `profiles_z_geog_sync`, индексы `idx_profiles_city_discover` / `idx_profiles_geog_gist` / `idx_waves_to_from` и каскадный `discover()` по зонам 0 → 1 → 2 → 3 → 4 с раздельными Anti-Join.
+   - `supabase/sql/005_instant_like_pushes.sql` — мгновенная отправка пушей о каждом лайке в `_push_notification()` и снятие cron-задачи `wave-like-digest`.
+   - `supabase/sql/006_profile_pulse.sql` — таблица `profile_views` (TTL 14д в `wave_cleanup()`), пакетный RPC `track_profile_views(jsonb)` и аналитика `my_profile_pulse()` для блока «Пульс анкеты» в «Моём профиле».

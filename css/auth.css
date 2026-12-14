@@ -8009,3 +8009,161 @@ html.is-miniapp .web-sub-back {
         background: rgba(var(--l-ink-rgb), 0.18);
     }
 }
+
+/* =========================================
+   ПУЛЬС АНКЕТЫ (в «Моём профиле»)
+========================================= */
+
+.prof-pulse-section[hidden] {
+    display: none;
+}
+.prof-pulse-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.prof-pulse-head .set-section-title {
+    margin: 0;
+}
+.prof-pulse-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.prof-pulse-rank {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.16);
+    border: 1px solid rgba(var(--accent-rgb), 0.34);
+    white-space: nowrap;
+}
+.prof-pulse-rank[hidden] {
+    display: none;
+}
+.prof-pulse-period {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.45);
+    padding-right: 4px;
+}
+.prof-pulse-card {
+    padding: 14px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    background:
+        radial-gradient(circle at 12% 0%, rgba(var(--sec-rgb), 0.16), transparent 58%),
+        radial-gradient(circle at 92% 100%, rgba(var(--accent-rgb), 0.1), transparent 56%),
+        rgba(var(--bg-elev-rgb), 0.68);
+}
+.prof-pulse-card.is-loading {
+    opacity: 0.65;
+}
+.prof-pulse-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+}
+.prof-pulse-stat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 6px;
+    text-align: center;
+}
+.prof-pulse-stat + .prof-pulse-stat::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 16%;
+    bottom: 16%;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.08);
+}
+.prof-pulse-val-row {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+}
+.prof-pulse-val {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+.prof-pulse-delta {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+}
+.prof-pulse-delta[hidden] {
+    display: none;
+}
+.prof-pulse-lbl {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.56);
+    line-height: 1.25;
+}
+.prof-pulse-insight {
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.42;
+    color: rgba(255, 255, 255, 0.78);
+    text-align: center;
+}
+.prof-pulse-insight[hidden] {
+    display: none;
+}
+.prof-pulse-insight b {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+[data-theme="light"] .prof-pulse-period {
+    color: rgba(var(--l-ink-rgb), 0.48);
+}
+[data-theme="light"] .prof-pulse-rank {
+    color: var(--l-brand);
+    background: rgba(var(--l-sec-rgb), 0.11);
+    border-color: rgba(var(--l-sec-rgb), 0.24);
+}
+[data-theme="light"] .prof-pulse-card {
+    background:
+        radial-gradient(circle at 12% 0%, rgba(var(--l-sec-rgb), 0.09), transparent 58%),
+        radial-gradient(circle at 92% 100%, rgba(var(--l-accent-rgb), 0.1), transparent 56%),
+        var(--l-card);
+}
+[data-theme="light"] .prof-pulse-stat + .prof-pulse-stat::before {
+    background: rgba(var(--l-ink-rgb), 0.09);
+}
+[data-theme="light"] .prof-pulse-val {
+    color: var(--l-ink);
+}
+[data-theme="light"] .prof-pulse-delta {
+    color: var(--l-accent-dark);
+}
+[data-theme="light"] .prof-pulse-lbl {
+    color: var(--l-ink-2);
+}
+[data-theme="light"] .prof-pulse-insight {
+    border-top-color: rgba(var(--l-ink-rgb), 0.09);
+    color: var(--l-ink-2);
+}
+[data-theme="light"] .prof-pulse-insight b {
+    color: var(--l-brand);
+}

@@ -100,8 +100,8 @@
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=85">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=76">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=96">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=120">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=97">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=121">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=106">
 
 
@@ -143,7 +143,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=130"
+        href="css/auth.css?v=131"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -681,6 +681,40 @@
             </div>
 
             <div class="prof-sections" id="profileSections">
+                <div class="set-section prof-pulse-section" id="profPulseSection" hidden>
+                    <div class="prof-pulse-head">
+                        <div class="set-section-title">Пульс анкеты</div>
+                        <div class="prof-pulse-badges">
+                            <span class="prof-pulse-rank" id="profPulseRank" hidden></span>
+                            <span class="prof-pulse-period">7 дней</span>
+                        </div>
+                    </div>
+                    <div class="set-group prof-pulse-card" id="profPulseCard">
+                        <div class="prof-pulse-grid">
+                            <div class="prof-pulse-stat">
+                                <div class="prof-pulse-val-row">
+                                    <span class="prof-pulse-val" id="pulseViewsVal">0</span>
+                                    <span class="prof-pulse-delta" id="pulseViewsDelta" hidden></span>
+                                </div>
+                                <span class="prof-pulse-lbl">Просмотров</span>
+                            </div>
+                            <div class="prof-pulse-stat">
+                                <div class="prof-pulse-val-row">
+                                    <span class="prof-pulse-val" id="pulseLingerVal">0</span>
+                                </div>
+                                <span class="prof-pulse-lbl">Задержались</span>
+                            </div>
+                            <div class="prof-pulse-stat">
+                                <div class="prof-pulse-val-row">
+                                    <span class="prof-pulse-val" id="pulseLikesVal">0</span>
+                                </div>
+                                <span class="prof-pulse-lbl">Волн</span>
+                            </div>
+                        </div>
+                        <div class="prof-pulse-insight" id="profPulseInsight" hidden></div>
+                    </div>
+                </div>
+
                 <div class="set-section">
                     <div class="set-section-title">Основное</div>
                     <div class="set-group">
