@@ -1814,10 +1814,12 @@ const Feed = (() => {
             readyDir = null;
             startTime = Date.now();
             prevT = performance.now();
-            card.style.transition = '';
-            card.style.opacity = '';
-            card.style.pointerEvents = '';
-            card.classList.remove('snap-back', 'is-entering', 'is-undo-entering');
+            if (card.style.transition) card.style.transition = '';
+            if (card.style.opacity) card.style.opacity = '';
+            if (card.style.pointerEvents) card.style.pointerEvents = '';
+            if (card.classList.contains('snap-back') || card.classList.contains('is-entering') || card.classList.contains('is-undo-entering')) {
+                card.classList.remove('snap-back', 'is-entering', 'is-undo-entering');
+            }
             return true;
         }
 

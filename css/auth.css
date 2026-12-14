@@ -932,6 +932,8 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     z-index: 4;
     pointer-events: none;
     opacity: 0;
+    will-change: opacity;
+    transform: translateZ(0);
     transition: opacity 0.22s ease;
 }
 .deck-card.dragging .swipe-aura { transition: none; }
@@ -959,6 +961,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     justify-content: center;
     pointer-events: none;
     opacity: 0;
+    will-change: transform, opacity;
     transform: translate3d(0, 0, 0) scale(0.55);
     transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
 }
