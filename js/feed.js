@@ -1853,9 +1853,6 @@ const Feed = (() => {
                 dragging = true;
                 dragBiasX = dx;
                 card.classList.add('dragging');
-                if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setInteracting === 'function') {
-                    WaveSeasonal.setInteracting(true);
-                }
                 if (underCard && !isAndroidSwipe()) {
                     underActivated = true;
                     underCard.classList.remove('is-under-enter');
@@ -1886,9 +1883,6 @@ const Feed = (() => {
                 return;
             }
             dragging = false;
-            if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setInteracting === 'function') {
-                WaveSeasonal.setInteracting(false, 280);
-            }
             if (needsDraw) {
                 cancelDragRaf();
                 updateDragMath();
@@ -3136,9 +3130,6 @@ const Feed = (() => {
             sheet.classList.remove('is-snapping');
             sheet.classList.add('is-dragging');
             box.style.animation = 'none';
-            if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setInteracting === 'function') {
-                WaveSeasonal.setInteracting(true);
-            }
         }
 
         function handleMove(clientX, clientY, ev) {
@@ -3190,9 +3181,6 @@ const Feed = (() => {
             }
             cancelSheetRaf();
             dragging = false;
-            if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setInteracting === 'function') {
-                WaveSeasonal.setInteracting(false, 260);
-            }
             if (prevMode === 'pointer' && prevPid !== null) {
                 try { box.releasePointerCapture(prevPid); } catch (err) {}
             }

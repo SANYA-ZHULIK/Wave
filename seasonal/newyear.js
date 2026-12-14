@@ -77,263 +77,90 @@ const WaveSeasonal = (() => {
     let mountedSettingsRow = false;
 
     const Snowfall = (() => {
-        let rafId = 0;
-        let running = false;
-        let canvas = null;
-        let ctx = null;
-        let flakes = [];
-        let width = 0;
-        let height = 0;
-        let dpr = 1;
-        let lastTs = 0;
-        let lastDrawTs = 0;
-        let interactingCount = 0;
-        let interactBoostUntil = 0;
+        let container = null;
+        let builtCount = 0;
         let bound = false;
-        let spriteTheme = '';
-        let sprites = null;
         let splashDone = false;
         let paused = false;
-        let cachedLight = false;
-        let lastThemeCheck = 0;
 
-        const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
         const isAndroidDevice = () => document.documentElement.classList.contains('is-android') || /Android/i.test(navigator.userAgent || '');
-        const isIosStandaloneDevice = () => {
-            const cl = document.documentElement.classList;
-            return (cl.contains('is-standalone') || window.navigator.standalone === true)
-                && (cl.contains('is-ios') || /iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
-        };
+        const DOT_TRACKS = ['t-a', 't-b', 't-c', 't-d'];
+        const CRYSTAL_TRACKS = ['t-cw', 't-ccw'];
 
-        function buildCrystalSprite(size, strokeColor, lineWidth) {
-            const c = document.createElement('canvas');
-            const scale = 2;
-            c.width = size * scale;
-            c.height = size * scale;
-            const g = c.getContext('2d');
-            if (!g) return c;
-            g.scale(scale, scale);
-            const cx = size / 2;
-            const r = size * 0.42;
-            const branchAt = r * 0.58;
-            const branchLen = r * 0.34;
-            g.translate(cx, cx);
-            g.strokeStyle = strokeColor;
-            g.lineWidth = lineWidth;
-            g.lineCap = 'round';
-            g.beginPath();
-            for (let i = 0; i < 6; i++) {
-                const a = (Math.PI / 3) * i;
-                const ca = Math.cos(a);
-                const sa = Math.sin(a);
-                g.moveTo(0, 0);
-                g.lineTo(ca * r, sa * r);
-                const bx = ca * branchAt;
-                const by = sa * branchAt;
-                g.moveTo(bx, by);
-                g.lineTo(bx + Math.cos(a + 0.65) * branchLen, by + Math.sin(a + 0.65) * branchLen);
-                g.moveTo(bx, by);
-                g.lineTo(bx + Math.cos(a - 0.65) * branchLen, by + Math.sin(a - 0.65) * branchLen);
-            }
-            g.stroke();
-            return c;
+        function getTargetCount() {
+            const vw = window.innerWidth || document.documentElement.clientWidth || 390;
+            const android = isAndroidDevice();
+            if (vw < 480) return android ? 24 : 34;
+            return android ? 34 : 50;
         }
 
-        function buildDotSprite(color) {
-            const c = document.createElement('canvas');
-            c.width = 16;
-            c.height = 16;
-            const g = c.getContext('2d');
-            if (!g) return c;
-            g.fillStyle = color;
-            g.beginPath();
-            g.arc(8, 8, 6.5, 0, Math.PI * 2);
-            g.fill();
-            return c;
-        }
-
-        function ensureSprites(isLight) {
-            const key = isLight ? 'light' : 'dark';
-            if (sprites && spriteTheme === key) return sprites;
-            spriteTheme = key;
-            sprites = {
-                crystalSm: buildCrystalSprite(22, isLight ? 'rgba(74, 108, 162, 0.78)' : 'rgba(236, 246, 255, 0.96)', 1.15),
-                crystalLg: buildCrystalSprite(26, isLight ? 'rgba(74, 108, 162, 0.78)' : 'rgba(236, 246, 255, 0.96)', 1.3),
-                dotCool: buildDotSprite(isLight ? 'rgba(82, 114, 166, 0.75)' : 'rgba(245, 250, 255, 0.98)'),
-                dotWarm: buildDotSprite(isLight ? 'rgba(186, 132, 24, 0.78)' : 'rgba(253, 224, 128, 0.96)')
-            };
-            return sprites;
-        }
-
-        function resetFlake(f, randomY) {
+        function createFlakeEl(index, total) {
+            const el = document.createElement('span');
             const roll = Math.random();
             const layer = roll < 0.24 ? 2 : (roll < 0.64 ? 1 : 0);
-            f.x = Math.random() * (width || 390);
-            f.y = randomY ? Math.random() * (height || 844) : -14 - Math.random() * 48;
-            f.r = layer === 2
-                ? (4.2 + Math.random() * 3.2)
-                : (layer === 1 ? (1.8 + Math.random() * 1.8) : (0.9 + Math.random() * 1.1));
-            f.vy = layer === 2
-                ? (28 + Math.random() * 20)
-                : (layer === 1 ? (22 + Math.random() * 20) : (14 + Math.random() * 14));
-            f.vx = (Math.random() - 0.5) * (layer === 2 ? 14 : 10);
-            f.phase = Math.random() * Math.PI * 2;
-            f.sway = layer === 2 ? (12 + Math.random() * 14) : (6 + Math.random() * 10);
-            f.swaySpeed = 0.65 + Math.random() * 0.65;
-            f.rot = Math.random() * Math.PI;
-            f.vrot = (Math.random() - 0.5) * 0.85;
-            f.alpha = layer === 2
-                ? (0.58 + Math.random() * 0.3)
-                : (layer === 1 ? (0.42 + Math.random() * 0.34) : (0.28 + Math.random() * 0.28));
-            f.layer = layer;
-            f.warm = layer !== 2 && Math.random() < 0.14;
-            return f;
-        }
 
-        function createFlake(randomY) {
-            return resetFlake({}, randomY);
-        }
+            const slot = ((index + Math.random() * 0.85) / total) * 96 + 2;
+            const isCrystal = layer === 2;
+            const isWarm = !isCrystal && Math.random() < 0.14;
 
-        function resize() {
-            if (!canvas) return;
-            const android = isAndroidDevice();
-            const iosPwa = isIosStandaloneDevice();
-            const maxDpr = android ? 1 : (iosPwa ? 1.25 : 1.5);
-            const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-            const nextW = window.innerWidth || canvas.clientWidth || document.documentElement.clientWidth || 390;
-            const nextH = Math.max(
-                window.innerHeight || 0,
-                canvas.clientHeight || 0,
-                document.documentElement.clientHeight || 0
-            ) || 844;
-            const pxW = Math.round(nextW * nextDpr);
-            const pxH = Math.round(nextH * nextDpr);
-            if (nextDpr === dpr && nextW === width && nextH === height && canvas.width === pxW && canvas.height === pxH && flakes.length) {
-                return;
-            }
-            dpr = nextDpr;
-            width = nextW;
-            height = nextH;
-            canvas.width = pxW;
-            canvas.height = pxH;
-            if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const target = width < 480 ? (android ? 34 : 52) : (android ? 48 : 72);
-            if (!flakes.length) {
-                for (let i = 0; i < target; i++) flakes.push(createFlake(true));
-            } else if (flakes.length < target) {
-                while (flakes.length < target) flakes.push(createFlake(true));
-            } else if (flakes.length > target) {
-                flakes.length = target;
-            }
-        }
+            let size;
+            let duration;
+            let alpha;
+            let track;
 
-        function renderFrame(dt, animate, nowTs) {
-            if (!ctx) return;
-            const android = isAndroidDevice();
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, width, height);
-            if (!nowTs || !lastThemeCheck || (nowTs - lastThemeCheck) > 250) {
-                cachedLight = isLightTheme();
-                lastThemeCheck = nowTs || 0;
-            }
-            const isLight = cachedLight;
-            const bank = ensureSprites(isLight);
-
-            let transformDirty = false;
-            for (let i = 0; i < flakes.length; i++) {
-                const f = flakes[i];
-                if (animate) {
-                    f.phase += dt * f.swaySpeed;
-                    f.y += f.vy * dt;
-                    f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
-                    if (!android) f.rot += f.vrot * dt;
-
-                    if (f.y > height + 18) {
-                        resetFlake(f, false);
-                        continue;
-                    }
-                    if (f.x < -18) f.x = width + 16;
-                    else if (f.x > width + 18) f.x = -16;
-                }
-
-                const a = isLight ? Math.min(0.82, f.alpha * 0.92) : f.alpha;
-                ctx.globalAlpha = a;
-                if (f.layer === 2) {
-                    const sprite = f.r > 5.5 ? bank.crystalLg : bank.crystalSm;
-                    const drawSize = f.r * 2.38;
-                    const half = drawSize * 0.5;
-                    if (android) {
-                        if (transformDirty) {
-                            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                            transformDirty = false;
-                        }
-                        ctx.drawImage(sprite, f.x - half, f.y - half, drawSize, drawSize);
-                    } else {
-                        const cos = Math.cos(f.rot) * dpr;
-                        const sin = Math.sin(f.rot) * dpr;
-                        ctx.setTransform(cos, sin, -sin, cos, f.x * dpr, f.y * dpr);
-                        ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
-                        transformDirty = true;
-                    }
-                } else {
-                    if (transformDirty) {
-                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                        transformDirty = false;
-                    }
-                    const dot = f.warm ? bank.dotWarm : bank.dotCool;
-                    const drawSize = f.r * 2.46;
-                    const half = drawSize * 0.5;
-                    ctx.drawImage(dot, f.x - half, f.y - half, drawSize, drawSize);
-                }
-            }
-            ctx.globalAlpha = 1;
-        }
-
-        function tick(ts) {
-            if (!running || !ctx || paused) return;
-            if (!splashDone) {
-                if (document.documentElement.classList.contains('is-splashing')) {
-                    running = false;
-                    rafId = 0;
-                    return;
-                }
-                splashDone = true;
-            }
-            const busyGesture = interactingCount > 0 || (interactBoostUntil > ts);
-            if (busyGesture && lastDrawTs && (ts - lastDrawTs) < 31) {
-                rafId = requestAnimationFrame(tick);
-                return;
-            }
-            const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
-            lastTs = ts;
-            lastDrawTs = ts;
-            renderFrame(dt, true, ts);
-            rafId = requestAnimationFrame(tick);
-        }
-
-        function setInteracting(on, holdMs = 260) {
-            if (on) {
-                interactingCount++;
+            if (isCrystal) {
+                size = 10.5 + Math.random() * 6.5;
+                duration = 11.5 + Math.random() * 6.5;
+                alpha = 0.58 + Math.random() * 0.30;
+                track = CRYSTAL_TRACKS[index % CRYSTAL_TRACKS.length];
+                el.className = `ny-flake ny-flake-crystal ${track}`;
+            } else if (layer === 1) {
+                size = 4.2 + Math.random() * 3.8;
+                duration = 14.5 + Math.random() * 7.5;
+                alpha = 0.42 + Math.random() * 0.34;
+                track = DOT_TRACKS[index % DOT_TRACKS.length];
+                el.className = `ny-flake ny-flake-dot${isWarm ? ' is-warm' : ''} ${track}`;
             } else {
-                interactingCount = Math.max(0, interactingCount - 1);
-                if (holdMs > 0) {
-                    const until = performance.now() + holdMs;
-                    if (until > interactBoostUntil) interactBoostUntil = until;
-                }
+                size = 2.4 + Math.random() * 2.1;
+                duration = 19.5 + Math.random() * 9.5;
+                alpha = 0.28 + Math.random() * 0.28;
+                track = DOT_TRACKS[index % DOT_TRACKS.length];
+                el.className = `ny-flake ny-flake-dot${isWarm ? ' is-warm' : ''} ${track}`;
             }
+
+            const delay = -(Math.random() * duration);
+            el.style.left = `${slot.toFixed(2)}%`;
+            el.style.width = `${size.toFixed(1)}px`;
+            el.style.height = `${size.toFixed(1)}px`;
+            el.style.opacity = alpha.toFixed(2);
+            el.style.animationDuration = `${duration.toFixed(2)}s`;
+            el.style.animationDelay = `${delay.toFixed(2)}s`;
+            return el;
+        }
+
+        function ensureFlakes() {
+            if (!container) return;
+            const target = getTargetCount();
+            if (builtCount === target && container.childElementCount === target) return;
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < target; i++) {
+                frag.appendChild(createFlakeEl(i, target));
+            }
+            container.textContent = '';
+            container.appendChild(frag);
+            builtCount = target;
+        }
+
+        function syncPlayState() {
+            if (!container) return;
+            const shouldPause = paused || !newYearActive || document.visibilityState === 'hidden';
+            container.classList.toggle('is-paused', shouldPause);
         }
 
         function pause() {
             if (paused) return;
             paused = true;
-            if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = 0;
-            }
-            running = false;
-            lastTs = 0;
-            lastDrawTs = 0;
+            syncPlayState();
         }
 
         function resume() {
@@ -341,24 +168,15 @@ const WaveSeasonal = (() => {
             paused = false;
             if (newYearActive && document.visibilityState !== 'hidden') {
                 start();
+            } else {
+                syncPlayState();
             }
         }
 
         function stop() {
-            running = false;
-            if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = 0;
-            }
-            lastTs = 0;
-            lastDrawTs = 0;
-            interactingCount = 0;
-            interactBoostUntil = 0;
-            lastThemeCheck = 0;
-            if (canvas) canvas.classList.remove('is-snowing');
-            if (ctx && width && height) {
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                ctx.clearRect(0, 0, width, height);
+            if (container) {
+                container.classList.remove('is-snowing');
+                container.classList.add('is-paused');
             }
         }
 
@@ -378,39 +196,26 @@ const WaveSeasonal = (() => {
             }
             splashDone = true;
             if (paused) return;
-            if (!canvas) {
-                canvas = document.getElementById('nySnow');
-                if (!canvas) return;
-                ctx = canvas.getContext('2d');
-                if (!ctx) return;
+            if (!container) {
+                container = document.getElementById('nySnow');
+                if (!container) return;
             }
             if (!bound) {
                 bound = true;
                 window.addEventListener('resize', () => {
-                    resize();
-                    if (reducedMotion() && newYearActive) renderFrame(0, false);
+                    if (newYearActive) ensureFlakes();
                 }, { passive: true });
                 document.addEventListener('visibilitychange', () => {
-                    if (document.visibilityState === 'hidden') stop();
+                    if (document.visibilityState === 'hidden') syncPlayState();
                     else if (newYearActive && !paused) start();
                 });
             }
-            resize();
-            renderFrame(0, false, performance.now());
-            canvas.classList.add('is-snowing');
-            if (reducedMotion()) {
-                running = false;
-                if (rafId) {
-                    cancelAnimationFrame(rafId);
-                    rafId = 0;
-                }
-                return;
-            }
-            if (running) return;
-            running = true;
-            lastTs = 0;
-            rafId = requestAnimationFrame(tick);
+            ensureFlakes();
+            container.classList.remove('is-paused');
+            container.classList.add('is-snowing');
         }
+
+        function setInteracting() {}
 
         return { start, stop, pause, resume, setInteracting };
     })();
@@ -475,7 +280,7 @@ const WaveSeasonal = (() => {
         if (mountedOverlay || !document.body) return false;
         mountedOverlay = true;
 
-        const snow = document.createElement('canvas');
+        const snow = document.createElement('div');
         snow.className = 'ny-snow ny-only';
         snow.id = 'nySnow';
         snow.setAttribute('aria-hidden', 'true');
