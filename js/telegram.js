@@ -2,10 +2,17 @@
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 const isMiniApp = !!(tg && tg.initData);
 const isAndroid = /Android/i.test(navigator.userAgent || '');
+const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = !!(
+    window.navigator.standalone === true
+    || (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches))
+);
 try {
     document.documentElement.classList.toggle('is-miniapp', isMiniApp);
     document.documentElement.classList.toggle('is-browser', !isMiniApp);
     document.documentElement.classList.toggle('is-android', isAndroid);
+    document.documentElement.classList.toggle('is-ios', isIOS);
+    document.documentElement.classList.toggle('is-standalone', isStandalone);
 } catch (e) {}
 
 const THEME_STORAGE_KEY = 'wave_theme';
@@ -161,9 +168,46 @@ function notifyBackState(fn) {
     });
 }
 
+function syncViewportHeight(forceResetMeta = false) {
+    if (!isIOS || !isStandalone) return;
+    try {
+        const root = document.documentElement;
+        const sw = window.screen && window.screen.width ? window.screen.width : 0;
+        const sh = window.screen && window.screen.height ? window.screen.height : 0;
+        if (!sw || !sh) return;
+        const isLandscape = window.innerWidth > window.innerHeight;
+        const expectedW = isLandscape ? Math.max(sw, sh) : Math.min(sw, sh);
+        const expectedH = isLandscape ? Math.min(sw, sh) : Math.max(sw, sh);
+        const isFullScreenWidth = Math.abs(window.innerWidth - expectedW) <= 20;
+        const ih = window.innerHeight || 0;
+        const gap = expectedH - ih;
+        if (isFullScreenWidth && ih > 0 && gap > 4 && gap <= 180) {
+            root.style.setProperty('--app-h', expectedH + 'px');
+            root.classList.add('is-ios-vh-fix');
+            if (forceResetMeta) {
+                const mv = document.querySelector('meta[name="viewport"]');
+                if (mv) {
+                    const orig = mv.getAttribute('content') || 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+                    mv.setAttribute('content', 'width=device-width, initial-scale=1.0001, maximum-scale=1.0001, user-scalable=no, viewport-fit=cover');
+                    requestAnimationFrame(() => {
+                        mv.setAttribute('content', orig);
+                    });
+                }
+            }
+        } else {
+            root.classList.remove('is-ios-vh-fix');
+            root.style.removeProperty('--app-h');
+        }
+    } catch (e) {}
+}
+
 const TG = {
     isMiniApp: () => isMiniApp,
     isBrowser: () => !isMiniApp,
+    isIOS: () => isIOS,
+    isAndroid: () => isAndroid,
+    isStandalone: () => isStandalone,
+    syncViewportHeight,
     setWebUser: (u) => {
         if (u && typeof u.id === 'number' && Number.isSafeInteger(u.id)) {
             webUser = {

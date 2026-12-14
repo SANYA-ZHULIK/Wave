@@ -467,6 +467,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     position: absolute; inset: 0; z-index: 2; border-radius: 26px; overflow: hidden;
     background: var(--bg-item);
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    contain: layout style paint;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     will-change: transform, opacity;
     touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
@@ -486,13 +487,13 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .deck-card.leave-left {
-    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.24s ease;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease 0.04s;
     transform: translate3d(-135%, 0, 0) rotate(-16deg) !important;
     opacity: 0 !important;
     pointer-events: none;
 }
 .deck-card.leave-right {
-    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.24s ease;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease 0.04s;
     transform: translate3d(135%, 0, 0) rotate(16deg) !important;
     opacity: 0 !important;
     pointer-events: none;
@@ -510,13 +511,14 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     border-radius: 26px;
     overflow: hidden;
     background: var(--bg-item);
+    contain: layout style paint;
     pointer-events: none;
     user-select: none;
     -webkit-user-select: none;
     transform: translate3d(0, 8px, 0) scale(0.95);
     opacity: 0.72;
     will-change: transform, opacity;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 .deck-card-under.is-tracking {
     transition: none;
@@ -1141,56 +1143,81 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     border-color: rgba(var(--accent-rgb), 0.35);
 }
 
-/* Android Chromium anti-flicker overrides during card swipe (zero effect on iOS) */
+/* Android Chromium anti-flicker & 60fps swipe overrides (zero effect on iOS) */
 .is-android .deck-card,
 .is-android .deck-card-under {
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
 }
+.is-android .deck-card {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
 .is-android .deck-card.snap-back {
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .is-android .swipe-badge,
 .is-android .deck-more-btn,
 .is-android .deck-msg-btn,
-.is-android .hint {
+.is-android .hint,
+.is-android .feed-act-btn,
+.is-android .feed-pill,
+.is-android .menu-btn {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
-.is-android .swipe-badge-like {
-    background: rgba(var(--bg-elev-rgb), 0.9);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+.is-android .swipe-badge {
+    will-change: transform, opacity;
 }
+.is-android .deck-card.dragging .swipe-badge {
+    transition: none;
+}
+.is-android .swipe-badge-like,
 .is-android .swipe-badge-like.is-ready {
-    background: rgba(var(--bg-elev-rgb), 0.96);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.44);
+    background: rgba(var(--bg-elev-rgb), 0.94);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
 }
-.is-android .swipe-badge-pass {
-    background: rgba(28, 12, 26, 0.9);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
-}
+.is-android .swipe-badge-pass,
 .is-android .swipe-badge-pass.is-ready {
-    background: rgba(44, 15, 28, 0.96);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.44);
+    background: rgba(34, 13, 28, 0.94);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
 }
 .is-android .deck-more-btn {
-    background: rgba(var(--bg-deep-rgb), 0.72);
+    background: rgba(var(--bg-deep-rgb), 0.76);
 }
 .is-android .deck-msg-btn {
-    background: rgba(var(--bg-elev-rgb), 0.88);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    background: rgba(var(--bg-elev-rgb), 0.9);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
 }
 .is-android .hint {
-    background: rgba(var(--bg-elev-rgb), 0.84);
+    background: rgba(var(--bg-elev-rgb), 0.88);
+}
+.is-android .feed-pill {
+    background: rgba(var(--bg-elev-rgb), 0.86);
+}
+.is-android .feed-act-pass {
+    background: rgba(36, 14, 24, 0.9);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+.is-android .feed-act-undo {
+    background: rgba(var(--bg-elev-rgb), 0.88);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24);
+}
+.is-android .feed-act-wave {
+    background: rgba(var(--bg-elev-rgb), 0.92);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 .is-android .swipe-aura {
     border-radius: 26px;
+    will-change: opacity;
+    transform: translateZ(0);
 }
 .is-android .swipe-aura-like {
-    box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.65);
+    border: 1.5px solid rgba(var(--accent-rgb), 0.65);
+    box-shadow: none;
 }
 .is-android .swipe-aura-pass {
-    box-shadow: inset 0 0 0 1.5px rgba(255, 107, 107, 0.62);
+    border: 1.5px solid rgba(255, 107, 107, 0.62);
+    box-shadow: none;
 }
 .hint-body {
     flex: 1;
@@ -5600,7 +5627,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 .crop-frame {
     position: relative;
-    width: min(100%, 312px, calc((100dvh - 250px - var(--safe-top) - var(--safe-bottom)) * 0.8));
+    width: min(100%, 312px, calc((var(--app-h, 100dvh) - 250px - var(--safe-top) - var(--safe-bottom)) * 0.8));
     aspect-ratio: 4 / 5;
     border-radius: 26px;
     overflow: hidden;
@@ -7445,15 +7472,15 @@ html.is-miniapp .web-sub-back {
     }
 
     .prof-preview-stage {
-        max-height: min(560px, calc(100dvh - 150px));
+        max-height: min(560px, calc(var(--app-h, 100dvh) - 150px));
     }
 
     .person-preview-modal .prof-preview-stage {
-        max-height: min(540px, calc(100dvh - 190px));
+        max-height: min(540px, calc(var(--app-h, 100dvh) - 190px));
     }
 
     .crop-frame {
-        width: min(100%, 360px, calc((100dvh - 250px - var(--safe-top) - var(--safe-bottom)) * 0.8));
+        width: min(100%, 360px, calc((var(--app-h, 100dvh) - 250px - var(--safe-top) - var(--safe-bottom)) * 0.8));
     }
 }
 
@@ -7546,7 +7573,7 @@ html.is-miniapp .web-sub-back {
 
     #screen-feed .deck {
         max-width: 420px;
-        max-height: min(592px, calc(100dvh - 224px));
+        max-height: min(592px, calc(var(--app-h, 100dvh) - 224px));
         width: 100%;
         margin-top: auto;
         margin-bottom: auto;

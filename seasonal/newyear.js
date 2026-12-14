@@ -90,6 +90,7 @@ const WaveSeasonal = (() => {
         let spriteTheme = '';
         let sprites = null;
         let splashDone = false;
+        let paused = false;
         let cachedLight = false;
         let lastThemeCheck = 0;
 
@@ -260,12 +261,11 @@ const WaveSeasonal = (() => {
         }
 
         function tick(ts) {
-            if (!running || !ctx) return;
+            if (!running || !ctx || paused) return;
             if (!splashDone) {
-                const splash = document.getElementById('appSplash');
-                if (splash && !splash.classList.contains('is-hiding')) {
-                    lastTs = ts;
-                    rafId = requestAnimationFrame(tick);
+                if (document.documentElement.classList.contains('is-splashing')) {
+                    running = false;
+                    rafId = 0;
                     return;
                 }
                 splashDone = true;
@@ -274,6 +274,25 @@ const WaveSeasonal = (() => {
             lastTs = ts;
             renderFrame(dt, true, ts);
             rafId = requestAnimationFrame(tick);
+        }
+
+        function pause() {
+            if (paused) return;
+            paused = true;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            running = false;
+            lastTs = 0;
+        }
+
+        function resume() {
+            if (!paused) return;
+            paused = false;
+            if (newYearActive && document.visibilityState !== 'hidden') {
+                start();
+            }
         }
 
         function stop() {
@@ -295,6 +314,17 @@ const WaveSeasonal = (() => {
                 stop();
                 return;
             }
+            if (!splashDone && document.documentElement.classList.contains('is-splashing')) {
+                if (window.__waveSplashDone && typeof window.__waveSplashDone.then === 'function') {
+                    window.__waveSplashDone.then(() => {
+                        splashDone = true;
+                        if (newYearActive && !paused) start();
+                    });
+                }
+                return;
+            }
+            splashDone = true;
+            if (paused) return;
             if (!canvas) {
                 canvas = document.getElementById('nySnow');
                 if (!canvas) return;
@@ -309,7 +339,7 @@ const WaveSeasonal = (() => {
                 }, { passive: true });
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'hidden') stop();
-                    else if (newYearActive) start();
+                    else if (newYearActive && !paused) start();
                 });
             }
             resize();
@@ -324,7 +354,7 @@ const WaveSeasonal = (() => {
             rafId = requestAnimationFrame(tick);
         }
 
-        return { start, stop };
+        return { start, stop, pause, resume };
     })();
 
     function svgEl(tag, attrs) {
@@ -536,6 +566,11 @@ const WaveSeasonal = (() => {
         return (!newYearActive || (mountedOverlay && mountedHat)) && mountedSettingsRow;
     }
 
+    function setPaused(on) {
+        if (on) Snowfall.pause();
+        else Snowfall.resume();
+    }
+
     // Ставим data-season сразу в <head> до первого рендера
     if (newYearActive) {
         document.documentElement.setAttribute('data-season', 'newyear');
@@ -543,16 +578,7 @@ const WaveSeasonal = (() => {
         document.documentElement.removeAttribute('data-season');
     }
 
-    if (typeof MutationObserver !== 'undefined') {
-        const obs = new MutationObserver(() => {
-            if (tryMountAll()) obs.disconnect();
-        });
-        obs.observe(document.documentElement, { childList: true, subtree: true });
-        document.addEventListener('DOMContentLoaded', () => {
-            tryMountAll();
-            obs.disconnect();
-        }, { once: true });
-    } else if (document.readyState === 'loading') {
+    if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', tryMountAll, { once: true });
     } else {
         tryMountAll();
@@ -567,6 +593,7 @@ const WaveSeasonal = (() => {
         isEnabled: isCodeEnabled,
         setSeasonalEnabled,
         syncSettingsRow,
-        syncNewYear
+        syncNewYear,
+        setPaused
     };
 })();

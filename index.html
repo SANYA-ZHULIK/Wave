@@ -7,7 +7,7 @@
 
     <meta
         name="viewport"
-        content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     >
 
     <meta
@@ -31,6 +31,35 @@
     <script>
         (function () {
             try {
+                var root = document.documentElement;
+                root.classList.add('is-splashing');
+
+                var ua = navigator.userAgent || '';
+                var isAndroid = /Android/i.test(ua);
+                var isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                var isStandalone = !!(
+                    window.navigator.standalone === true
+                    || (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches))
+                );
+                if (isAndroid) root.classList.add('is-android');
+                if (isIOS) root.classList.add('is-ios');
+                if (isStandalone) root.classList.add('is-standalone');
+
+                if (isIOS && isStandalone && window.screen) {
+                    var sw = window.screen.width || 0;
+                    var sh = window.screen.height || 0;
+                    if (sw && sh) {
+                        var isLand = window.innerWidth > window.innerHeight;
+                        var expW = isLand ? Math.max(sw, sh) : Math.min(sw, sh);
+                        var expH = isLand ? Math.min(sw, sh) : Math.max(sw, sh);
+                        var ih = window.innerHeight || 0;
+                        if (Math.abs(window.innerWidth - expW) <= 20 && ih > 0 && (expH - ih) > 4 && (expH - ih) <= 180) {
+                            root.style.setProperty('--app-h', expH + 'px');
+                            root.classList.add('is-ios-vh-fix');
+                        }
+                    }
+                }
+
                 var bgMap = {
                     wave:    { dark: '#0C061B', light: '#E6E1F2' },
                     ocean:   { dark: '#061523', light: '#DCEAF4' },
@@ -42,8 +71,8 @@
                 var isLight = localStorage.getItem('wave_theme') === 'light';
                 var pal = localStorage.getItem('wave_palette') || 'wave';
                 if (!bgMap[pal]) pal = 'wave';
-                if (pal !== 'wave') document.documentElement.setAttribute('data-palette', pal);
-                if (isLight) document.documentElement.setAttribute('data-theme', 'light');
+                if (pal !== 'wave') root.setAttribute('data-palette', pal);
+                if (isLight) root.setAttribute('data-theme', 'light');
 
                 var mt = document.querySelector('meta[name="theme-color"]');
                 if (mt) mt.setAttribute('content', bgMap[pal][isLight ? 'light' : 'dark']);
@@ -83,6 +112,13 @@
     <link rel="dns-prefetch" href="https://jutfmqseclffgyfchiqv.supabase.co">
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
+    <!-- Preload основных скриптов для параллельной загрузки под лоудером -->
+    <link rel="preload" as="script" href="js/telegram.js?v=82">
+    <link rel="preload" as="script" href="js/supabase.js?v=75">
+    <link rel="preload" as="script" href="js/landing.js?v=94">
+    <link rel="preload" as="script" href="js/feed.js?v=109">
+    <link rel="preload" as="script" href="js/nav.js?v=101">
+
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
     <script>
@@ -103,39 +139,34 @@
         }, true);
     </script>
 
-    <!-- Telegram WebApp -->
-
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-
     <!-- CSS -->
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=89"
+        href="css/base.css?v=90"
     >
 
     <link
         rel="stylesheet"
-        href="css/landing.css?v=82"
+        href="css/landing.css?v=83"
     >
 
     <link
         rel="stylesheet"
-        href="css/network.css?v=75"
+        href="css/network.css?v=76"
     >
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=115"
+        href="css/auth.css?v=116"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
     <link
         rel="stylesheet"
-        href="seasonal/newyear.css?v=6"
+        href="seasonal/newyear.css?v=7"
     >
-    <script src="seasonal/newyear.js?v=7"></script>
+    <script src="seasonal/newyear.js?v=8"></script>
 
 </head>
 
@@ -167,15 +198,15 @@
         </defs>
     </svg>
 
-    <!-- Стартовая анимация при открытии приложения -->
+    <!-- Стартовый лоудер и анимация при открытии приложения -->
     <div class="app-splash" id="appSplash" aria-hidden="true">
         <div class="app-splash-glow"></div>
         <div class="app-splash-stage">
             <div class="app-splash-mark">
                 <span class="app-splash-ripple r1" aria-hidden="true"></span>
                 <span class="app-splash-ripple r2" aria-hidden="true"></span>
-                <img class="app-splash-logo wave-logo-base" src="images/logo.png" alt="Wave" draggable="false">
-                <img class="app-splash-logo wave-logo-ny" src="images/logo-ny.png" alt="Wave" draggable="false">
+                <img class="app-splash-logo wave-logo-base" src="images/logo.png" alt="Wave" draggable="false" decoding="async" fetchpriority="high">
+                <img class="app-splash-logo wave-logo-ny" src="images/logo-ny.png" alt="Wave" draggable="false" decoding="async" fetchpriority="high">
                 <div class="app-splash-sparks">
                     <span class="app-splash-spark s1"></span>
                     <span class="app-splash-spark s2"></span>
@@ -184,27 +215,114 @@
                 </div>
             </div>
             <div class="app-splash-word"><span>W</span><span>A</span><span>V</span><span>E</span></div>
+            <div class="app-splash-loader" aria-hidden="true">
+                <span class="app-splash-loader-bar"></span>
+            </div>
+            <div class="app-splash-status" id="appSplashStatus"></div>
         </div>
     </div>
     <script>
         (function () {
+            var root = document.documentElement;
             var el = document.getElementById('appSplash');
-            if (!el) { window.__waveSplashDone = Promise.resolve(); return; }
+            var statusEl = document.getElementById('appSplashStatus');
+            if (!el) {
+                root.classList.remove('is-splashing');
+                window.__waveSplashDone = Promise.resolve();
+                window.__waveBoot = { setStatus: function () {}, done: function () {} };
+                return;
+            }
             var resolveDone;
             window.__waveSplashDone = new Promise(function (r) { resolveDone = r; });
+            var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            var minDelayMs = reduced ? 200 : 880;
+            var maxWaitMs = 4200;
+            var minElapsed = false;
+            var appReady = false;
             var closed = false;
+            var pendingStatus = '';
+            var statusAllowed = false;
+
+            function flushStatus() {
+                if (!statusEl || closed || !statusAllowed || !pendingStatus) return;
+                statusEl.textContent = pendingStatus;
+                statusEl.classList.add('is-visible');
+            }
+
             function close() {
                 if (closed) return;
                 closed = true;
+                try {
+                    if (typeof TG !== 'undefined' && typeof TG.syncViewportHeight === 'function') {
+                        TG.syncViewportHeight(false);
+                    }
+                } catch (e) {}
                 el.classList.add('is-hiding');
+                root.classList.remove('is-splashing');
                 setTimeout(function () {
                     if (el.parentNode) el.parentNode.removeChild(el);
                     resolveDone();
-                }, 420);
+                }, 360);
             }
-            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            setTimeout(close, reduced ? 300 : 1550);
-            setTimeout(close, 2550);
+
+            function maybeClose() {
+                if (minElapsed && appReady) close();
+            }
+
+            function startEntrance() {
+                if (closed || el.classList.contains('is-animating')) return;
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        if (closed) return;
+                        el.classList.add('is-animating');
+                        setTimeout(function () { minElapsed = true; maybeClose(); }, minDelayMs);
+                    });
+                });
+            }
+
+            var isNy = root.getAttribute('data-season') === 'newyear';
+            var logoImg = el.querySelector(isNy ? '.wave-logo-ny' : '.wave-logo-base');
+            if (reduced || !logoImg) {
+                el.classList.add('is-animating');
+                setTimeout(function () { minElapsed = true; maybeClose(); }, minDelayMs);
+            } else {
+                var started = false;
+                var kick = function () {
+                    if (started) return;
+                    started = true;
+                    startEntrance();
+                };
+                if (logoImg.complete && logoImg.naturalWidth > 0) {
+                    if (typeof logoImg.decode === 'function') logoImg.decode().then(kick, kick);
+                    else kick();
+                } else {
+                    logoImg.addEventListener('load', function () {
+                        if (typeof logoImg.decode === 'function') logoImg.decode().then(kick, kick);
+                        else kick();
+                    }, { once: true });
+                    logoImg.addEventListener('error', kick, { once: true });
+                }
+                setTimeout(kick, 130);
+            }
+
+            setTimeout(function () {
+                statusAllowed = true;
+                flushStatus();
+            }, 950);
+
+            setTimeout(close, maxWaitMs);
+
+            window.__waveBoot = {
+                setStatus: function (msg) {
+                    pendingStatus = String(msg || '');
+                    flushStatus();
+                },
+                done: function () {
+                    if (appReady) return;
+                    appReady = true;
+                    maybeClose();
+                }
+            };
         })();
     </script>
 
@@ -1845,31 +1963,46 @@
          JAVASCRIPT
     ================================== -->
 
-    <script src="js/telegram.js?v=81"></script>
-
-    <!-- Supabase JS грузится лениво в supabase.js только при подключении Realtime-уведомлений -->
-    <script src="js/supabase.js?v=74"></script>
-
-    <script src="js/landing.js?v=93"></script>
-
-    <script src="js/feed.js?v=108"></script>
-
-    <script src="js/nav.js?v=100"></script>
-
+    <script>
+        (function () {
+            var scripts = [
+                'js/telegram.js?v=82',
+                'js/supabase.js?v=75',
+                'js/landing.js?v=94',
+                'js/feed.js?v=109',
+                'js/nav.js?v=101'
+            ];
+            var h = location.hash || '', s = location.search || '';
+            var isTg = /tgWebApp/i.test(h + s)
+                || !!window.TelegramWebviewProxy
+                || !!(window.Telegram && window.Telegram.WebApp)
+                || (window.parent && window.parent !== window)
+                || (window.external && 'notify' in window.external);
+            if (isTg) scripts.unshift('https://telegram.org/js/telegram-web-app.js');
+            for (var i = 0; i < scripts.length; i++) {
+                var sc = document.createElement('script');
+                sc.src = scripts[i];
+                sc.async = false;
+                document.body.appendChild(sc);
+            }
+        })();
+    </script>
 
     <script>
-        // Если файлы выложены не полностью или стили не обновились — показываем, что именно не так
-        setTimeout(function () {
-            var msgs = (window.__waveErrors || []).slice();
-            var dr = document.getElementById('drawer');
-            if (dr && getComputedStyle(dr).position !== 'fixed') msgs.push('Не обновился css/auth.css (нет стилей бокового меню)');
-            if (!msgs.length) return;
-            var b = document.createElement('div');
-            b.textContent = '⚠ ' + msgs[0] + (msgs.length > 1 ? ' (+' + (msgs.length - 1) + ')' : '') + ' — проверьте файлы проекта и откройте приложение заново';
-            b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999;padding:10px 14px;background:#ff6b6b;color:#fff;font:600 12px/1.4 sans-serif;text-align:center';
-            b.onclick = function () { b.remove(); };
-            document.body.appendChild(b);
-        }, 900);
+        // Если файлы выложены не полностью или стили не обновились — показываем, что именно не так (после скрытия лоудера)
+        (window.__waveSplashDone || Promise.resolve()).then(function () {
+            setTimeout(function () {
+                var msgs = (window.__waveErrors || []).slice();
+                var dr = document.getElementById('drawer');
+                if (dr && getComputedStyle(dr).position !== 'fixed') msgs.push('Не обновился css/auth.css (нет стилей бокового меню)');
+                if (!msgs.length) return;
+                var b = document.createElement('div');
+                b.textContent = '⚠ ' + msgs[0] + (msgs.length > 1 ? ' (+' + (msgs.length - 1) + ')' : '') + ' — проверьте файлы проекта и откройте приложение заново';
+                b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999;padding:10px 14px;background:#ff6b6b;color:#fff;font:600 12px/1.4 sans-serif;text-align:center';
+                b.onclick = function () { b.remove(); };
+                document.body.appendChild(b);
+            }, 300);
+        });
     </script>
 
 </body>

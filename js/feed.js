@@ -1047,7 +1047,15 @@ const Feed = (() => {
         img.addEventListener('pointercancel', onPointerEnd);
     }
 
-    function avatar(r, cls, zoomable = false) {
+    function setSwipeSnowPaused(on) {
+        try {
+            if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setPaused === 'function') {
+                WaveSeasonal.setPaused(!!on);
+            }
+        } catch (e) {}
+    }
+
+    function avatar(r, cls, zoomable = false, reusedImg = null) {
         const fallbackChar = (r.name || '?').slice(0, 1).toUpperCase();
         const a = el('div', cls, r.photo_path ? '' : fallbackChar);
         if (!r.photo_path) return a;
@@ -1059,14 +1067,17 @@ const Feed = (() => {
             a.dataset.photoUrl = '';
             a.textContent = fallbackChar;
         };
-        const mount = (u) => {
-            if (!u) { showFallback(); return; }
-            const ready = imgCache.has(r.photo_path);
-            const im = new Image();
+        const mount = (u, existingImg = null) => {
+            if (!u && !existingImg) { showFallback(); return; }
+            const ready = !!existingImg || imgCache.has(r.photo_path);
+            const im = existingImg || new Image();
             im.alt = r.name || '';
             im.draggable = false;
-            im.decoding = ready ? 'sync' : 'async';
-            im.src = u;
+            if (!existingImg) {
+                im.decoding = ready ? 'sync' : 'async';
+                im.src = u;
+            }
+            const resolvedUrl = u || im.currentSrc || im.src || '';
             const isLoaded = ready || (im.complete && im.naturalWidth > 0);
             if (!isLoaded) {
                 im.classList.add('is-loading');
@@ -1075,16 +1086,17 @@ const Feed = (() => {
                     rememberImage(r.photo_path, im);
                     im.classList.remove('is-loading');
                     a.classList.remove('is-photo-loading');
-                    a.dataset.photoUrl = u;
+                    a.dataset.photoUrl = resolvedUrl;
                     if (zoomable) a.classList.add('is-zoomable');
                     else if (cls === 'deck-photo') a.classList.add('is-tap-zoomable');
                 };
                 im.onload = () => (im.decode ? im.decode().then(reveal, reveal) : reveal());
                 im.onerror = () => showFallback();
             } else {
+                im.classList.remove('is-loading');
                 rememberImage(r.photo_path, im);
                 a.classList.remove('is-photo-loading');
-                a.dataset.photoUrl = u;
+                a.dataset.photoUrl = resolvedUrl;
                 if (zoomable) a.classList.add('is-zoomable');
                 else if (cls === 'deck-photo') a.classList.add('is-tap-zoomable');
             }
@@ -1108,12 +1120,16 @@ const Feed = (() => {
                 });
             }
         };
+        if (reusedImg && reusedImg.complete && reusedImg.naturalWidth > 0) {
+            mount(getCachedUrl(r.photo_path) || reusedImg.currentSrc || reusedImg.src, reusedImg);
+            return a;
+        }
         const cached = getCachedUrl(r.photo_path);
         if (cached) {
             mount(cached);
         } else {
             a.classList.add('is-photo-loading');
-            photoUrl(r.photo_path).then(mount).catch(() => showFallback());
+            photoUrl(r.photo_path).then((u) => mount(u)).catch(() => showFallback());
         }
         return a;
     }
@@ -1318,7 +1334,12 @@ const Feed = (() => {
     }
 
     async function loadQueue() {
-        if (st.loading || st.exhausted) return;
+        if (st.loading || st.exhausted) {
+            if (!st.loading && window.__waveBoot && typeof window.__waveBoot.done === 'function') {
+                window.__waveBoot.done();
+            }
+            return;
+        }
         st.loading = true; st.err = '';
         const gen = st.gen;
         if (!st.cur) renderDeck();
@@ -1395,6 +1416,9 @@ const Feed = (() => {
             if (gen === st.gen) st.loading = false;
         }
         if (gen === st.gen && !st.cur) next();
+        if (window.__waveBoot && typeof window.__waveBoot.done === 'function') {
+            window.__waveBoot.done();
+        }
     }
     // Лента идёт от своего города к ближайшим, затем дальше. При переходе говорим об этом.
     function announceZone() {
@@ -1601,11 +1625,26 @@ const Feed = (() => {
         const getUnder = () => card.parentElement && card.parentElement.querySelector('.deck-card-under');
         let underCard = null;
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
+        let effDx = 0, moveY = 0, rot = 0, dragBiasX = 0;
+        let prevX = 0, prevY = 0, prevT = 0, vx = 0, vy = 0;
+        let rafId = 0, needsDraw = false;
+        let underActivated = false, activeSide = 0, activeReady = false;
         let mode = null; // 'touch' | 'pointer' | null
         let dragging = false, tapEligible = false, pointerId = null, activeTouchId = null, readyDir = null;
 
+        function cancelDragRaf() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+            needsDraw = false;
+        }
+
         function clearFeedback() {
             readyDir = null;
+            activeSide = 0;
+            activeReady = false;
+            underActivated = false;
             if (auraLike) auraLike.style.opacity = '0';
             if (auraPass) auraPass.style.opacity = '0';
             if (badgeLike) {
@@ -1627,26 +1666,119 @@ const Feed = (() => {
         }
 
         function resetCard() {
+            cancelDragRaf();
             card.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
-            void card.offsetWidth;
+            card.style.transition = '';
+            card.style.opacity = '';
+            card.style.pointerEvents = '';
             card.classList.add('snap-back');
             card.style.transform = '';
             clearFeedback();
-            setTimeout(() => card.classList.remove('snap-back'), 300);
+            setTimeout(() => {
+                card.classList.remove('snap-back');
+                setSwipeSnowPaused(false);
+            }, 280);
+        }
+
+        function updateDragMath() {
+            const blend = Math.max(0, 1 - Math.abs(dx) / 34);
+            effDx = dx - dragBiasX * blend;
+            rot = Math.max(-16, Math.min(16, effDx * 0.048));
+            moveY = dy * 0.14;
+        }
+
+        function renderDragFrame() {
+            rafId = 0;
+            if (!dragging || !needsDraw) return;
+            needsDraw = false;
+            updateDragMath();
+
+            card.style.transform = `translate3d(${effDx.toFixed(2)}px, ${moveY.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+
+            const absX = Math.abs(effDx);
+            const progress = Math.min(1, absX / 92);
+            const eased = Math.pow(progress, 0.85);
+            const scale = 0.56 + eased * 0.5;
+            const shiftX = Math.max(-22, Math.min(22, effDx * 0.14));
+            const isReady = progress >= 0.88;
+
+            const under = underCard || (underCard = getUnder());
+            if (under) {
+                if (!underActivated) {
+                    underActivated = true;
+                    under.classList.remove('is-under-enter');
+                    under.classList.add('is-tracking');
+                }
+                const underP = Math.min(1, absX / 110);
+                const uScale = 0.95 + underP * 0.05;
+                const uY = 8 * (1 - underP);
+                const uOpacity = 0.72 + underP * 0.28;
+                under.style.transform = `translate3d(0, ${uY.toFixed(2)}px, 0) scale(${uScale.toFixed(4)})`;
+                under.style.opacity = uOpacity.toFixed(3);
+            }
+
+            const side = effDx >= 0 ? 1 : -1;
+            if (side !== activeSide) {
+                activeSide = side;
+                activeReady = false;
+                if (side > 0) {
+                    if (auraPass) auraPass.style.opacity = '0';
+                    if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
+                } else {
+                    if (auraLike) auraLike.style.opacity = '0';
+                    if (badgeLike) { badgeLike.style.opacity = '0'; badgeLike.classList.remove('is-ready'); }
+                }
+            }
+
+            if (side > 0) {
+                if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
+                else if (!isReady && readyDir === 'right') readyDir = null;
+
+                if (auraLike) auraLike.style.opacity = eased.toFixed(3);
+                if (badgeLike) {
+                    badgeLike.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
+                    badgeLike.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(-8 * (1 - eased)).toFixed(1)}deg)`;
+                    if (isReady !== activeReady) {
+                        activeReady = isReady;
+                        badgeLike.classList.toggle('is-ready', isReady);
+                    }
+                }
+            } else {
+                if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
+                else if (!isReady && readyDir === 'left') readyDir = null;
+
+                if (auraPass) auraPass.style.opacity = eased.toFixed(3);
+                if (badgePass) {
+                    badgePass.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
+                    badgePass.style.transform = `translate3d(calc(-50% + ${shiftX.toFixed(1)}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(8 * (1 - eased)).toFixed(1)}deg)`;
+                    if (isReady !== activeReady) {
+                        activeReady = isReady;
+                        badgePass.classList.toggle('is-ready', isReady);
+                    }
+                }
+            }
         }
 
         function beginTracking(nextMode, target, clientX, clientY) {
             if (st.busy || (target && target.closest('button, a, input, textarea, .hint'))) return false;
+            cancelDragRaf();
             mode = nextMode;
             dragging = false;
+            underActivated = false;
+            activeSide = 0;
+            activeReady = false;
             underCard = getUnder();
             tapEligible = !(target && target.closest('.deck-head-row, .tags, .deck-bio-wrap, .deck-more-btn'));
-            startX = clientX;
-            startY = clientY;
-            dx = 0;
-            dy = 0;
+            startX = prevX = clientX;
+            startY = prevY = clientY;
+            dx = 0; dy = 0; effDx = 0; moveY = 0; rot = 0; dragBiasX = 0;
+            vx = 0; vy = 0;
             readyDir = null;
             startTime = Date.now();
+            prevT = performance.now();
+            card.style.transition = '';
+            card.style.opacity = '';
+            card.style.pointerEvents = '';
             card.classList.remove('snap-back', 'is-entering', 'is-undo-entering');
             return true;
         }
@@ -1655,12 +1787,24 @@ const Feed = (() => {
             dx = clientX - startX;
             dy = clientY - startY;
 
-            if (tapEligible && (Math.abs(dx) >= 8 || Math.abs(dy) >= 8)) {
+            const now = performance.now();
+            const dt = now - prevT;
+            if (dt > 0 && dt < 120) {
+                const instVx = (clientX - prevX) / dt;
+                const instVy = (clientY - prevY) / dt;
+                vx = vx * 0.45 + instVx * 0.55;
+                vy = vy * 0.45 + instVy * 0.55;
+            }
+            prevX = clientX;
+            prevY = clientY;
+            prevT = now;
+
+            if (tapEligible && (Math.abs(dx) >= 7 || Math.abs(dy) >= 7)) {
                 tapEligible = false;
             }
 
             if (!dragging) {
-                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
                 if (Math.abs(dy) > Math.abs(dx) * 1.25) {
                     mode = null;
                     pointerId = null;
@@ -1669,60 +1813,22 @@ const Feed = (() => {
                     return;
                 }
                 dragging = true;
+                dragBiasX = dx;
                 card.classList.add('dragging');
+                setSwipeSnowPaused(true);
+                if (underCard) {
+                    underActivated = true;
+                    underCard.classList.remove('is-under-enter');
+                    underCard.classList.add('is-tracking');
+                }
                 if (mode === 'pointer' && pointerId !== null) {
                     try { card.setPointerCapture(pointerId); } catch (err) {}
                 }
             }
 
             if (ev && ev.cancelable) ev.preventDefault();
-            const rot = Math.max(-16, Math.min(16, dx * 0.05));
-            const moveY = dy * 0.14;
-            card.style.transform = `translate3d(${dx}px, ${moveY}px, 0) rotate(${rot}deg)`;
-
-            const progress = Math.min(1, Math.abs(dx) / 96);
-            const eased = Math.pow(progress, 0.85);
-            const scale = 0.56 + eased * 0.5;
-            const shiftX = Math.max(-22, Math.min(22, dx * 0.14));
-            const isReady = progress >= 0.88;
-
-            const under = underCard || (underCard = getUnder());
-            if (under) {
-                const underP = Math.min(1, Math.abs(dx) / 115);
-                const uScale = 0.95 + underP * 0.05;
-                const uY = 8 * (1 - underP);
-                const uOpacity = 0.72 + underP * 0.28;
-                under.classList.remove('is-under-enter');
-                under.classList.add('is-tracking');
-                under.style.transform = `translate3d(0, ${uY.toFixed(2)}px, 0) scale(${uScale.toFixed(4)})`;
-                under.style.opacity = uOpacity.toFixed(3);
-            }
-
-            if (dx > 0) {
-                if (isReady && readyDir !== 'right') { readyDir = 'right'; TG.pick(); }
-                else if (!isReady && readyDir === 'right') readyDir = null;
-
-                if (auraLike) auraLike.style.opacity = String(eased);
-                if (auraPass) auraPass.style.opacity = '0';
-                if (badgeLike) {
-                    badgeLike.style.opacity = String(Math.min(1, eased * 1.15));
-                    badgeLike.style.transform = `translate3d(calc(-50% + ${shiftX}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(-8 * (1 - eased)).toFixed(1)}deg)`;
-                    badgeLike.classList.toggle('is-ready', isReady);
-                }
-                if (badgePass) { badgePass.style.opacity = '0'; badgePass.classList.remove('is-ready'); }
-            } else {
-                if (isReady && readyDir !== 'left') { readyDir = 'left'; TG.pick(); }
-                else if (!isReady && readyDir === 'left') readyDir = null;
-
-                if (auraPass) auraPass.style.opacity = String(eased);
-                if (auraLike) auraLike.style.opacity = '0';
-                if (badgePass) {
-                    badgePass.style.opacity = String(Math.min(1, eased * 1.15));
-                    badgePass.style.transform = `translate3d(calc(-50% + ${shiftX}px), -50%, 0) scale(${scale.toFixed(3)}) rotate(${(8 * (1 - eased)).toFixed(1)}deg)`;
-                    badgePass.classList.toggle('is-ready', isReady);
-                }
-                if (badgeLike) { badgeLike.style.opacity = '0'; badgeLike.classList.remove('is-ready'); }
-            }
+            needsDraw = true;
+            if (!rafId) rafId = requestAnimationFrame(renderDragFrame);
         }
 
         function finishSwipe(cancelled) {
@@ -1732,6 +1838,7 @@ const Feed = (() => {
             pointerId = null;
             activeTouchId = null;
             if (!dragging) {
+                cancelDragRaf();
                 underCard = null;
                 if (!cancelled && tapEligible && typeof onTapPhoto === 'function') {
                     onTapPhoto();
@@ -1739,6 +1846,13 @@ const Feed = (() => {
                 return;
             }
             dragging = false;
+            if (needsDraw) {
+                cancelDragRaf();
+                updateDragMath();
+                card.style.transform = `translate3d(${effDx.toFixed(2)}px, ${moveY.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+            } else {
+                cancelDragRaf();
+            }
             if (prevMode === 'pointer' && prevPid !== null) {
                 try { card.releasePointerCapture(prevPid); } catch (err) {}
             }
@@ -1750,21 +1864,24 @@ const Feed = (() => {
             }
 
             const elapsed = Math.max(1, Date.now() - startTime);
-            const velocity = Math.abs(dx) / elapsed;
-            const triggered = Math.abs(dx) >= 92 || (velocity > 0.52 && Math.abs(dx) >= 46);
+            const avgVel = Math.abs(dx) / elapsed;
+            const instantVel = Math.abs(vx);
+            const peakVel = Math.max(avgVel, instantVel);
+            const triggered = Math.abs(dx) >= 88 || (peakVel > 0.48 && Math.abs(dx) >= 42);
+            const exitOpts = { startX: effDx, startY: moveY, startRot: rot, vx, vy };
 
             if (triggered && dx > 0) {
                 if (badgeLike) {
                     badgeLike.style.opacity = '1';
                     badgeLike.classList.add('is-ready', 'is-commit');
                 }
-                wave(null, resetCard);
+                wave(null, resetCard, exitOpts);
             } else if (triggered && dx < 0) {
                 if (badgePass) {
                     badgePass.style.opacity = '1';
                     badgePass.classList.add('is-ready', 'is-commit');
                 }
-                pass();
+                pass(exitOpts);
             } else {
                 resetCard();
             }
@@ -2188,6 +2305,8 @@ const Feed = (() => {
     function buildUnderCard(r, animateIn) {
         const under = el('article', 'deck-card-under' + (animateIn ? ' is-under-enter' : ''));
         under.setAttribute('aria-hidden', 'true');
+        under.dataset.profileId = r.id !== undefined && r.id !== null ? String(r.id) : '';
+        under.dataset.photoPath = r.photo_path || '';
         if (animateIn) {
             under.addEventListener('animationend', () => under.classList.remove('is-under-enter'), { once: true });
             setTimeout(() => under.classList.remove('is-under-enter'), 300);
@@ -2218,6 +2337,16 @@ const Feed = (() => {
             if (existingCard) maybeShowSwipeHint(existingCard);
             return;
         }
+        let reusedUnderImg = null;
+        if (r && r.photo_path) {
+            const existingUnder = deck.querySelector('.deck-card-under');
+            if (existingUnder && existingUnder.dataset.profileId === String(r.id) && existingUnder.dataset.photoPath === r.photo_path) {
+                const candidateImg = existingUnder.querySelector('.deck-photo img');
+                if (candidateImg && candidateImg.complete && candidateImg.naturalWidth > 0) {
+                    reusedUnderImg = candidateImg;
+                }
+            }
+        }
         deck.dataset.renderKey = deckKey;
         deck.innerHTML = '';
         syncFeedActions();
@@ -2234,7 +2363,7 @@ const Feed = (() => {
             card.addEventListener('animationend', () => card.classList.remove('is-entering', 'is-undo-entering'), { once: true });
             setTimeout(() => card.classList.remove('is-entering', 'is-undo-entering'), 340);
         }
-        const photoEl = avatar(r, 'deck-photo');
+        const photoEl = avatar(r, 'deck-photo', false, reusedUnderImg);
         card.appendChild(photoEl);
 
         const auraLike = el('div', 'swipe-aura swipe-aura-like');
@@ -2381,26 +2510,56 @@ const Feed = (() => {
         deck.appendChild(card);
         maybeShowSwipeHint(card);
     }
-    function leave(dir) {
+    function leave(dir, exitOpts = null) {
         return new Promise((res) => {
             const c = document.querySelector('#deck .deck-card');
             const under = document.querySelector('#deck .deck-card-under');
+            if (!c) {
+                setSwipeSnowPaused(false);
+                res();
+                return;
+            }
+            setSwipeSnowPaused(true);
             if (under) {
                 under.classList.remove('is-tracking', 'is-under-enter');
                 under.style.transform = '';
                 under.style.opacity = '';
                 under.classList.add('is-promoting');
             }
-            if (c) {
-                const badge = c.querySelector(dir === 'right' ? '.swipe-badge-like' : '.swipe-badge-pass');
-                const aura = c.querySelector(dir === 'right' ? '.swipe-aura-like' : '.swipe-aura-pass');
-                if (aura) aura.style.opacity = '1';
-                if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
-                c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
-                void c.offsetWidth;
-                c.classList.add('leave-' + dir);
+            const badge = c.querySelector(dir === 'right' ? '.swipe-badge-like' : '.swipe-badge-pass');
+            const aura = c.querySelector(dir === 'right' ? '.swipe-aura-like' : '.swipe-aura-pass');
+            if (aura) aura.style.opacity = '1';
+            if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
+            c.classList.remove('dragging', 'snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
+            c.style.pointerEvents = 'none';
+
+            let dur = 245;
+            if (exitOpts) {
+                const speed = Math.min(2.2, Math.abs(exitOpts.vx || 0));
+                dur = Math.round(Math.max(175, Math.min(245, 240 - speed * 36)));
+                const flyDist = Math.round(Math.max(380, window.innerWidth || 390) * 1.24);
+                const targetX = (dir === 'right' ? 1 : -1) * flyDist;
+                const targetY = Math.round(Math.max(-95, Math.min(115, (exitOpts.startY || 0) + (exitOpts.vy || 0) * 90)));
+                const baseRot = exitOpts.startRot || 0;
+                const targetRot = dir === 'right'
+                    ? Math.max(15, Math.min(24, baseRot + 9))
+                    : Math.min(-15, Math.max(-24, baseRot - 9));
+                const opDur = Math.max(130, dur - 45);
+                requestAnimationFrame(() => {
+                    if (!c.isConnected) return;
+                    c.style.transition = `transform ${dur}ms cubic-bezier(0.16, 1, 0.3, 1), opacity ${opDur}ms ease 35ms`;
+                    c.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) rotate(${targetRot.toFixed(1)}deg)`;
+                    c.style.opacity = '0';
+                });
+            } else {
+                requestAnimationFrame(() => {
+                    if (c.isConnected) c.classList.add('leave-' + dir);
+                });
             }
-            setTimeout(res, c ? 280 : 0);
+            setTimeout(() => {
+                setSwipeSnowPaused(false);
+                res();
+            }, dur + 20);
         });
     }
     function restoreDeckCard() {
@@ -2411,9 +2570,14 @@ const Feed = (() => {
             under.style.transform = '';
             under.style.opacity = '';
         }
-        if (!c) return;
+        if (!c) {
+            setSwipeSnowPaused(false);
+            return;
+        }
         c.classList.remove('dragging', 'is-entering', 'is-undo-entering', 'leave-left', 'leave-right');
-        void c.offsetWidth;
+        c.style.transition = '';
+        c.style.opacity = '';
+        c.style.pointerEvents = '';
         c.classList.add('snap-back');
         c.style.transform = '';
         c.querySelectorAll('.swipe-aura').forEach((a) => { a.style.opacity = '0'; });
@@ -2422,11 +2586,14 @@ const Feed = (() => {
             b.style.transform = 'translate3d(-50%, -50%, 0) scale(0.55)';
             b.classList.remove('is-ready', 'is-commit');
         });
-        setTimeout(() => c.classList.remove('snap-back'), 300);
+        setTimeout(() => {
+            c.classList.remove('snap-back');
+            setSwipeSnowPaused(false);
+        }, 280);
     }
 
     /* ---------- действия ---------- */
-    async function pass() {
+    async function pass(exitOpts = null) {
         if (!st.cur || st.busy) return;
         st.busy = true;
         syncFeedActions();
@@ -2438,9 +2605,9 @@ const Feed = (() => {
         const passReq = Supa.rpc('pass_profile', { p_target: targetId }).catch((e) => console.error('Pass error:', e));
         pendingPassReq = passReq;
         if (!st.queue.length) {
-            await Promise.all([leave('left'), Promise.race([passReq, new Promise((r) => setTimeout(r, 600))])]);
+            await Promise.all([leave('left', exitOpts), Promise.race([passReq, new Promise((r) => setTimeout(r, 600))])]);
         } else {
-            await leave('left');
+            await leave('left', exitOpts);
         }
         st.busy = false;
         next();
@@ -2648,13 +2815,13 @@ const Feed = (() => {
         }
     }
 
-    async function wave(msg, onFail) {
+    async function wave(msg, onFail, exitOpts = null) {
         if (!st.cur || st.busy) return;
         st.busy = true;
         syncFeedActions();
         const partner = st.cur;
         const targetId = partner.id;
-        const leaveP = leave('right');
+        const leaveP = leave('right', exitOpts);
         try {
             const [res] = await Promise.all([
                 Supa.rpc('send_wave', { p_to: targetId, p_message: msg || null }),
@@ -4011,6 +4178,12 @@ const Feed = (() => {
     function startRealtime() {
         clearTimeout(rtHideTimer);
         if (st.rtStarted || !dbOn() || document.visibilityState === 'hidden') return;
+        if (document.documentElement.classList.contains('is-splashing') && window.__waveSplashDone && typeof window.__waveSplashDone.then === 'function') {
+            window.__waveSplashDone.then(() => {
+                if (!st.rtStarted && dbOn() && document.visibilityState !== 'hidden') startRealtime();
+            });
+            return;
+        }
         st.rtStarted = true;
         Supa.subscribeNotifications(onNotification).then((on) => { if (!on) st.rtStarted = false; })
             .catch((e) => { st.rtStarted = false; console.error('Realtime error:', e); });
@@ -4039,7 +4212,15 @@ const Feed = (() => {
             if (!lastStatusAt || Date.now() - lastStatusAt > 6000) refreshStatus();
             askNotifyPermission(); startRealtime();
         }
-        if (!st.cur && !st.queue.length) { st.exhausted = false; loadQueue(); } else renderDeck({ skipIfSame: true, enter: false });
+        if (!st.cur && !st.queue.length) {
+            st.exhausted = false;
+            loadQueue();
+        } else {
+            renderDeck({ skipIfSame: true, enter: false });
+            if (!st.loading && window.__waveBoot && typeof window.__waveBoot.done === 'function') {
+                window.__waveBoot.done();
+            }
+        }
     }
     function resetSession() {
         if (confirmResolver) resolveConfirm(false);

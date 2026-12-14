@@ -17,6 +17,13 @@
 :root[data-season="newyear"] .ny-splash-hat {
     display: inline;
 }
+html.is-splashing .ny-snow,
+html.is-splashing .ny-garland {
+    visibility: hidden;
+}
+html.is-splashing .ny-lamp {
+    animation: none !important;
+}
 
 /* Живой 3-слойный снегопад поверх всех экранов (под шторками, меню и просмотром фото) */
 .ny-snow {

@@ -15,6 +15,10 @@
     animation: stageReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
 }
 
+html.is-splashing .landing-stage {
+    animation: none !important;
+}
+
 .landing-stage::before {
     display: none;
 }

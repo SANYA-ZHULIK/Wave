@@ -165,9 +165,12 @@ function syncAuthVisibility() {
     try { document.dispatchEvent(new CustomEvent('wave:auth-changed')); } catch (e) {}
 }
 
-function resetBrowserViewport() {
+function resetBrowserViewport(forceMetaNudge = false) {
     if (!isBrowserMode()) return;
     try {
+        if (typeof TG !== 'undefined' && typeof TG.syncViewportHeight === 'function') {
+            TG.syncViewportHeight(forceMetaNudge);
+        }
         if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) {
             window.scrollTo(0, 0);
             document.documentElement.scrollTop = 0;
@@ -1719,19 +1722,22 @@ function init() {
         });
     }
     if (isBrowserMode()) {
-        const snapViewport = () => {
+        const snapViewport = (nudge = false) => {
             const active = document.activeElement;
             if (active && active.matches && active.matches('input, textarea, select')) return;
-            resetBrowserViewport();
+            resetBrowserViewport(!!nudge);
         };
-        document.addEventListener('focusout', () => setTimeout(snapViewport, 90), true);
-        window.addEventListener('pageshow', snapViewport);
+        document.addEventListener('focusout', () => setTimeout(() => snapViewport(false), 90), true);
+        window.addEventListener('pageshow', () => snapViewport(true));
+        window.addEventListener('resize', () => snapViewport(false), { passive: true });
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') setTimeout(snapViewport, 60);
+            if (document.visibilityState === 'visible') setTimeout(() => snapViewport(true), 60);
         });
         if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', snapViewport, { passive: true });
+            window.visualViewport.addEventListener('resize', () => snapViewport(false), { passive: true });
         }
+        requestAnimationFrame(() => snapViewport(true));
+        setTimeout(() => snapViewport(false), 220);
     }
 
     if ($('browserAuthCloseBtn')) $('browserAuthCloseBtn').addEventListener('click', () => { TG.pick(); closeBrowserAuth(); });
@@ -1788,9 +1794,12 @@ function init() {
     });
     $('cityNext').addEventListener('click', submitCity);
     if (typeof Supa !== 'undefined') {
-        const scheduleCities = () => ensureCitiesLoaded();
-        if (typeof requestIdleCallback === 'function') requestIdleCallback(scheduleCities, { timeout: 1500 });
-        else setTimeout(scheduleCities, 1200);
+        const afterSplash = window.__waveSplashDone || Promise.resolve();
+        afterSplash.then(() => {
+            const scheduleCities = () => ensureCitiesLoaded();
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(scheduleCities, { timeout: 1500 });
+            else setTimeout(scheduleCities, 400);
+        });
     }
 
     $('intentChips').addEventListener('click', (e) => {
@@ -1875,10 +1884,41 @@ function init() {
         }
     }, 0);
 
+    const bootDone = () => {
+        if (window.__waveBoot && typeof window.__waveBoot.done === 'function') {
+            window.__waveBoot.done();
+        }
+    };
+    const setBootStatus = (msg) => {
+        if (window.__waveBoot && typeof window.__waveBoot.setStatus === 'function') {
+            window.__waveBoot.setStatus(msg);
+        }
+    };
+
     // Сохранённый локально профиль (в браузере без активной сессии остаёмся на экране входа)
     const saved = loadProfile();
-    if (saved && saved.name && (!isBrowserMode() || dbOn())) {
+    const hasLocalRoute = !!(saved && saved.name && (!isBrowserMode() || dbOn()));
+    if (hasLocalRoute) {
         applyProfile(saved); route(); setSync(false); refreshPhoto();
+        if (step !== FEED) bootDone();
+        else setBootStatus('Готовим ленту…');
+    } else if (!dbOn()) {
+        const heroImgs = Array.from(document.querySelectorAll('.landing-card img'));
+        const decodeHero = Promise.all(heroImgs.map((im) => {
+            if (im.complete && im.naturalWidth > 0) {
+                return typeof im.decode === 'function' ? im.decode().catch(() => {}) : Promise.resolve();
+            }
+            return new Promise((res) => {
+                im.addEventListener('load', () => {
+                    if (typeof im.decode === 'function') im.decode().then(res, res);
+                    else res();
+                }, { once: true });
+                im.addEventListener('error', res, { once: true });
+            });
+        }));
+        Promise.race([decodeHero, new Promise((r) => setTimeout(r, 650))]).then(bootDone);
+    } else {
+        setBootStatus('Загружаем профиль…');
     }
 
     // Источник правды — БД
@@ -1891,16 +1931,26 @@ function init() {
                 if (typeof remote.is_hidden === 'boolean' && typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
                     Feed.setSearchPrefs({ isHidden: remote.is_hidden });
                 }
-                if (step === 0) route();
+                if (step === 0) {
+                    route();
+                    if (step !== FEED) bootDone();
+                    else setBootStatus('Готовим ленту…');
+                } else if (step !== FEED) {
+                    bootDone();
+                }
                 setSync(true);
                 refreshPhoto();
             } else if (saved && isComplete()) {
                 if (saved.photo_url && saved.photo_url.startsWith('data:')) {
                     await pushRemote(); saveProfile(); setSync(true);
+                    bootDone();
                 } else {
                     if (typeof Feed !== 'undefined' && Feed.resetSession) Feed.resetSession();
                     resetLocalAccount();
+                    bootDone();
                 }
+            } else {
+                bootDone();
             }
         }).catch((e) => {
             if (e && (e.code === 'NOT_DEPLOYED' || e.code === 'CORS_OR_NETWORK' || e.code === 'OFFLINE')) {
@@ -1909,6 +1959,7 @@ function init() {
                 console.error('Sync error:', e);
             }
             setSync(false, e.message);
+            bootDone();
         });
     }
 }
