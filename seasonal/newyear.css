@@ -54,29 +54,19 @@ html.is-ios.is-standalone .ny-snow {
     min-height: var(--app-h, 100vh);
 }
 
-/* Праздничная гирлянда вдоль верхнего края (на заднем плане за шапкой и кнопками) */
+/* Праздничная гирлянда вдоль верхнего края */
 .ny-garland {
     position: fixed;
-    top: var(--safe-top);
+    top: calc(var(--safe-top) - 5px);
     left: 0;
     right: 0;
     height: 30px;
-    z-index: 5;
+    z-index: 166;
     pointer-events: none;
     overflow: hidden;
     transform: translateZ(0);
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-}
-.ny-garland-screen {
-    position: absolute;
-    z-index: 1;
-    margin: 0 !important;
-}
-.feed-screen:not(.active) .ny-lamp,
-.auth-screen:not(.active) .ny-lamp,
-body.has-screen > .ny-garland .ny-lamp {
-    animation: none !important;
 }
 .ny-garland svg {
     display: block;
