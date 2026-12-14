@@ -1226,7 +1226,7 @@ function renderProfilePulse(d) {
                 const lg = Number(item.lingered) || 0;
                 const dow = PULSE_DOW[Number(item.dow)] || '';
                 const isToday = idx === daily.length - 1;
-                const isPeak = idx === peakIdx && !isToday;
+                const isPeak = idx === peakIdx;
                 const bottomPct = ((H - pts[idx].y) / H) * 100;
 
                 const col = document.createElement('button');
