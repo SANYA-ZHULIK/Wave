@@ -4254,7 +4254,6 @@ const Feed = (() => {
 
     /* ---------- вход и привязка ---------- */
     function open() {
-        PerfHud.sync();
         const u = TG.user();
         if (dbOn() && u && u.username && !st.nameSent) {   // username нужен, чтобы после мэтча можно было написать
             st.nameSent = true;
@@ -4697,108 +4696,7 @@ const Feed = (() => {
         card.appendChild(info);
     }
 
-    /* ---------- временный отладочный счётчик FPS и частоты касаний (только при DEBUG = true) ---------- */
-    const PerfHud = (() => {
-        let box = null;
-        let rafId = 0;
-        let running = false;
-        let lastFrameTs = 0;
-        let lastPaintTs = 0;
-        const frameTs = [];
-        const touchTs = [];
-        const frameGaps = [];
-
-        const isDebugOn = () => typeof DEBUG !== 'undefined' && DEBUG === true;
-        const modeLabel = () => {
-            if (typeof TG !== 'undefined' && typeof TG.isMiniApp === 'function' && TG.isMiniApp()) return 'TG';
-            if (typeof TG !== 'undefined' && typeof TG.isStandalone === 'function' && TG.isStandalone()) return 'PWA';
-            return 'WEB';
-        };
-
-        function onTouchMove() {
-            touchTs.push(performance.now());
-        }
-
-        function tick(now) {
-            if (!running) return;
-            if (lastFrameTs) {
-                const gap = now - lastFrameTs;
-                if (gap < 500) frameGaps.push({ t: now, g: gap });
-            }
-            lastFrameTs = now;
-            frameTs.push(now);
-
-            if (now - lastPaintTs >= 250) {
-                lastPaintTs = now;
-                const cut500 = now - 500;
-                const cut1000 = now - 1000;
-                while (frameTs.length && frameTs[0] < cut500) frameTs.shift();
-                while (touchTs.length && touchTs[0] < cut500) touchTs.shift();
-                while (frameGaps.length && frameGaps[0].t < cut1000) frameGaps.shift();
-
-                let maxGap = 0;
-                for (let i = 0; i < frameGaps.length; i++) {
-                    if (frameGaps[i].g > maxGap) maxGap = frameGaps[i].g;
-                }
-                const fps = Math.round(frameTs.length * 2);
-                const tps = Math.round(touchTs.length * 2);
-                if (box) {
-                    box.textContent = `${modeLabel()} · ${fps} fps · max ${Math.round(maxGap)}ms · touch ${tps}/s`;
-                }
-            }
-            rafId = requestAnimationFrame(tick);
-        }
-
-        function startLoop() {
-            if (running || document.visibilityState === 'hidden') return;
-            running = true;
-            lastFrameTs = 0;
-            lastPaintTs = 0;
-            frameTs.length = 0;
-            touchTs.length = 0;
-            frameGaps.length = 0;
-            rafId = requestAnimationFrame(tick);
-        }
-
-        function stopLoop() {
-            running = false;
-            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-        }
-
-        function onVis() {
-            if (!box) return;
-            if (document.visibilityState === 'hidden') stopLoop();
-            else startLoop();
-        }
-
-        function sync() {
-            if (isDebugOn()) {
-                if (!box) {
-                    box = document.createElement('div');
-                    box.id = 'wavePerfHud';
-                    box.setAttribute('aria-hidden', 'true');
-                    box.style.cssText = 'position:fixed;top:calc(6px + var(--safe-top,0px));left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;padding:3px 9px;border-radius:999px;background:rgba(10,8,20,0.78);color:#b5f080;border:1px solid rgba(255,255,255,0.16);font:600 11px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;contain:layout style paint;';
-                    box.textContent = `${modeLabel()} · ...`;
-                    document.body.appendChild(box);
-                    document.addEventListener('touchmove', onTouchMove, { passive: true });
-                    document.addEventListener('visibilitychange', onVis);
-                }
-                startLoop();
-            } else if (box) {
-                stopLoop();
-                document.removeEventListener('touchmove', onTouchMove);
-                document.removeEventListener('visibilitychange', onVis);
-                box.remove();
-                box = null;
-            }
-        }
-
-        document.addEventListener('wave:debug-change', sync);
-        return { sync };
-    })();
-
     init();
-    PerfHud.sync();
     return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard };
 })();
 
