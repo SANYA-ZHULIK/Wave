@@ -137,10 +137,10 @@
 
 | Функция | Код в репо | Проверка доступа | Назначение |
 |---|---|---|---|
-| **`telegram-auth`** | только в Supabase | Проверка `initData` по `BOT_TOKEN` | Выдаёт Wave JWT (1ч) для Telegram Mini App |
+| **`telegram-auth`** | `supabase/functions/telegram-auth/index.ts` | Проверка `initData` по `BOT_TOKEN` | Выдаёт Wave JWT (1ч) для Telegram Mini App |
 | **`browser-auth`** | `supabase/functions/browser-auth/index.ts` | CORS (`APP_URL`, `ALLOWED_ORIGINS` с поддержкой wildcard `https://*.domain`) + rate-limit `start` + challenge/token | `start` (код на 5 мин с защитой от флуда), `poll` (30-дневный `browser_token` + JWT), `refresh` (скользящее продление сессии + приоритет актуального `tg_username` из `profiles`), `logout` |
 | **`telegram-webhook`** | `supabase/functions/telegram-webhook/index.ts` | Заголовок `x-telegram-bot-api-secret-token` (`TG_WEBHOOK_SECRET`) | Команды бота `@DatingWave_bot`: `/start` (`auth_...` с inline-кнопками подтверждения/отмены браузерного входа `ba_ok:`/`ba_no:`, `ref_...`, `invite`), `/open`, `/app`, `/invite`, `/rules`, `/help`, `/support` |
-| **`notify`** | только в Supabase | Заголовок `x-notify-secret` (`NOTIFY_SECRET`) | Отправляет Telegram-пуши (`like` одиночный/дайджест с `count`/`total`, `match`, `ended`) с кнопкой `web_app` (`APP_URL`); игнорирует `user_id < 0`, штатно обрабатывает `403` при блокировке бота |
+| **`notify`** | `supabase/functions/notify/index.ts` | Заголовок `x-notify-secret` (`NOTIFY_SECRET`) | Отправляет Telegram-пуши (`like` одиночный/дайджест с `count`/`total`, `match`, `ended`) с кнопкой `web_app` (`APP_URL`); игнорирует `user_id < 0`, штатно обрабатывает `403` при блокировке бота |
 | **`report-notify`** | `supabase/functions/report-notify/index.ts` | Только `x-notify-secret` (`NOTIFY_SECRET`) от триггера БД `trg_reports_notify_admin` | Загружает профили нарушителя и отправителя, считает жалобы, скачивает фото цели из bucket `avatars` и шлёт отчёт админу (`ADMIN_TG_ID`) через `sendPhoto` / `sendMessage` |
 
 **Секреты в Supabase Dashboard (`Edge Functions → Secrets`):** `BOT_TOKEN`, `WAVE_JWT_SECRET`, `NOTIFY_SECRET`, `APP_URL`, `TG_WEBHOOK_SECRET`, `ADMIN_TG_ID`, `ALLOWED_ORIGINS` (плюс системные `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`).
@@ -168,16 +168,16 @@
 | `js/feed.js` | Лента анкет с жестами и клавиатурным управлением, оптимизированный Android touch-пайплайн (`.is-android` без лишних композитных скачков), фильтры, мультиинтересный подбор вопросов (`ICEBREAKERS`), Undo последнего пропуска, пошаговое обучение (`#feedOnboard`), «Волны» (вкладки `Активные` / `Лайки`, `personPreviewModal`), мэтч-оверлей с конфетти, предзагрузка до 2 следующих фото, пауза Realtime в фоне и адаптивный поллинг |
 | `js/nav.js` | Боковое меню (выдвижное на мобильных / закреплённое на ПК `>= 960px`), «Уведомления» (входящие лайки + история `match`/`ended` + запрос `requestWriteAccess`), «Настройки» (тема, палитры, фильтры, скрытие профиля, сброс пропусков, ЧС, обновление `@username`, выход в браузере, удаление аккаунта), PWA-шторка установки, «Пригласить друзей», «О нас», «Правила» |
 | `css/base.css`, `css/landing.css`, `css/network.css`, `css/auth.css` | CSS-токены 6 палитр (dark/light), единые safe-area, адаптив под браузер и ПК (`>= 768px`, `>= 960px`), плавные переходы экранов и модалок |
-| `seasonal/newyear.css`, `seasonal/newyear.js` | Изолированное новогоднее оформление (`window.WAVE_NEW_YEAR`): снегопад Canvas `#nySnow`, SVG-гирлянда, переключение логотипа на `images/logo-ny.png` (`data-season="newyear"`), переключатель в Настройках для пользователей и `?ny=0/1` при включённом `wave_debug` у `DEV_ADMIN_ID` |
+| `seasonal/newyear.css`, `seasonal/newyear.js` | Изолированное новогоднее оформление (`window.WAVE_NEW_YEAR`): DOM/CSS-снегопад `#nySnow`, SVG-гирлянда, переключение логотипа на `images/logo-ny.png` (`data-season="newyear"`), переключатель в Настройках для пользователей и `?ny=0/1` при включённом `wave_debug` у `DEV_ADMIN_ID` |
 | `images/*`, `icons/*` | Два фирменных логотипа (`logo.png`, `logo-ny.png`), фото для лендинга и иконки PWA/favicon |
-| `manifest.webmanifest`, `sw.js` | PWA-манифест (`display: standalone`) и Service Worker (`CACHE_NAME = 'wave-shell-v6'`): cache-first для изображений/иконок, network-first для HTML/CSS/JS |
+| `manifest.webmanifest`, `sw.js` | PWA-манифест (`display: standalone`) и Service Worker (`CACHE_NAME = 'wave-shell-v9'`): cache-first для изображений/иконок, network-first для HTML/CSS/JS |
 | `vite.config.ts`, `package.json` | Скрипты `dev` (`vite --host 0.0.0.0 --port 3000`), `build` (`vite build`), `lint` (`node --check js/*.js seasonal/newyear.js`) |
 
 ---
 
 ## 9. Важные правила и зафиксированные решения
 
-1. **Кэш-бастинг (`?v=N` и `sw.js`):** Telegram WebView и браузеры агрессивно кэшируют статику — при правках CSS/JS увеличивайте `?v=N` в `index.html`, а при обновлении иконок/логотипов/shell-ресурсов поднимайте `CACHE_NAME` в `sw.js`.
+1. **Кэш-бастинг (`?v=N` и `sw.js`):** Telegram WebView и браузеры агрессивно кэшируют статику — при правках CSS/JS увеличивайте `?v=N` в `index.html` (для JS версии задаются в одном месте — в тегах `<link rel="preload" as="script" data-wave-script>`), а при обновлении иконок/логотипов/shell-ресурсов поднимайте `CACHE_NAME` в `sw.js`.
 2. **`last_seen_at` только в фоне:** используется только для сортировки в `discover()`; бейдж «в сети / был недавно» в карточках анкет намеренно не показывается.
 3. **Полноэкранный режим:** на мобильных (`ios`, `android`, `android_x`) в Mini App вызывается `tg.requestFullscreen()` при старте; на десктопе fullscreen не запрашивается.
 4. **Ограничения окружения:** не использовать `window.alert` / `window.open`; dev-сервер работает на порту `3000`; перед коммитом прогонять `npm run lint` и `npm run build`.

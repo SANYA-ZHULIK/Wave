@@ -97,12 +97,12 @@
     <link rel="dns-prefetch" href="https://jutfmqseclffgyfchiqv.supabase.co">
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
-    <!-- Preload основных скриптов для параллельной загрузки под лоудером -->
-    <link rel="preload" as="script" href="js/telegram.js?v=85">
-    <link rel="preload" as="script" href="js/supabase.js?v=76">
-    <link rel="preload" as="script" href="js/landing.js?v=96">
-    <link rel="preload" as="script" href="js/feed.js?v=113">
-    <link rel="preload" as="script" href="js/nav.js?v=104">
+    <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
+    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=85">
+    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=76">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=96">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=113">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=104">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -1954,13 +1954,12 @@
 
     <script>
         (function () {
-            var scripts = [
-                'js/telegram.js?v=85',
-                'js/supabase.js?v=76',
-                'js/landing.js?v=96',
-                'js/feed.js?v=113',
-                'js/nav.js?v=104'
-            ];
+            var links = document.querySelectorAll('link[rel="preload"][as="script"][data-wave-script]');
+            var scripts = [];
+            for (var j = 0; j < links.length; j++) {
+                var href = links[j].getAttribute('href');
+                if (href) scripts.push(href);
+            }
             var h = location.hash || '', s = location.search || '';
             var isTg = /tgWebApp/i.test(h + s)
                 || !!window.TelegramWebviewProxy
