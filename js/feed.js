@@ -550,8 +550,7 @@ const Feed = (() => {
         const t = $('toast');
         if (!t) return;
         let startX = 0, startY = 0, dx = 0, dy = 0, startTime = 0;
-        let mode = null; // 'touch' | 'pointer' | null
-        let tracking = false, dragging = false, axis = null, pointerId = null, activeTouchId = null;
+        let tracking = false, dragging = false, axis = null, pointerId = null;
         let rafId = 0, needsDraw = false;
 
         function cancelToastRaf() {
@@ -575,47 +574,27 @@ const Feed = (() => {
             }
         }
 
-        function bindPointerActive() {
-            t.addEventListener('pointermove', onPointerMove);
-            t.addEventListener('pointerup', onPointerEnd);
-            t.addEventListener('pointercancel', onPointerEnd);
+        function bindActive() {
+            t.addEventListener('pointermove', onMove);
+            t.addEventListener('pointerup', onEnd);
+            t.addEventListener('pointercancel', onEnd);
         }
-        function unbindPointerActive() {
-            t.removeEventListener('pointermove', onPointerMove);
-            t.removeEventListener('pointerup', onPointerEnd);
-            t.removeEventListener('pointercancel', onPointerEnd);
-        }
-
-        function beginTracking(nextMode, clientX, clientY) {
-            if (t.hidden) return false;
-            cancelToastRaf();
-            mode = nextMode;
-            tracking = true;
-            dragging = false;
-            axis = null;
-            startX = clientX;
-            startY = clientY;
-            dx = 0;
-            dy = 0;
-            startTime = Date.now();
-            clearTimeout(toastTimer);
-            toastRemainingMs = Math.max(1200, toastRemainingMs - (Date.now() - toastShownAt));
-            t.classList.remove('snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up');
-            return true;
+        function unbindActive() {
+            t.removeEventListener('pointermove', onMove);
+            t.removeEventListener('pointerup', onEnd);
+            t.removeEventListener('pointercancel', onEnd);
         }
 
-        function handleMove(clientX, clientY, ev) {
-            dx = clientX - startX;
-            dy = clientY - startY;
+        function onMove(e) {
+            if (!tracking || e.pointerId !== pointerId) return;
+            dx = e.clientX - startX;
+            dy = e.clientY - startY;
             if (!dragging) {
                 if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
                 if (Math.abs(dy) > Math.abs(dx) * 1.15) {
                     if (dy > 0) {
                         tracking = false;
-                        if (mode === 'pointer') unbindPointerActive();
-                        mode = null;
-                        pointerId = null;
-                        activeTouchId = null;
+                        unbindActive();
                         scheduleToastHide(toastRemainingMs);
                         return;
                     }
@@ -625,26 +604,20 @@ const Feed = (() => {
                 }
                 dragging = true;
                 t.classList.add('dragging');
-                if (mode === 'pointer' && pointerId !== null) {
-                    try { t.setPointerCapture(pointerId); } catch (err) {}
-                }
+                try { t.setPointerCapture(pointerId); } catch (err) {}
             }
-            if (ev && ev.cancelable) ev.preventDefault();
+            e.preventDefault();
             needsDraw = true;
             if (!rafId) rafId = requestAnimationFrame(drawToastFrame);
         }
 
-        function finishToast(cancelled) {
-            const prevMode = mode;
-            const prevPid = pointerId;
+        function onEnd(e) {
+            if (!tracking || e.pointerId !== pointerId) return;
             tracking = false;
-            mode = null;
-            pointerId = null;
-            activeTouchId = null;
-            if (prevMode === 'pointer') unbindPointerActive();
+            unbindActive();
             if (!dragging) {
                 cancelToastRaf();
-                if (!cancelled && activeToast && typeof activeToast.onClick === 'function') {
+                if (e.type === 'pointerup' && activeToast && typeof activeToast.onClick === 'function') {
                     const fn = activeToast.onClick;
                     hideToast();
                     TG.tap();
@@ -662,24 +635,20 @@ const Feed = (() => {
                 cancelToastRaf();
             }
             dragging = false;
-            if (prevMode === 'pointer' && prevPid !== null) {
-                try { t.releasePointerCapture(prevPid); } catch (err) {}
-            }
+            try { t.releasePointerCapture(pointerId); } catch (err) {}
 
-            if (!cancelled) {
-                const elapsed = Math.max(1, Date.now() - startTime);
-                if (axis === 'y') {
-                    const velY = Math.abs(Math.min(0, dy)) / elapsed;
-                    if (dy <= -32 || (velY > 0.28 && dy <= -14)) {
-                        dismissToast('up');
-                        return;
-                    }
-                } else {
-                    const velocity = Math.abs(dx) / elapsed;
-                    if (Math.abs(dx) >= 54 || (velocity > 0.35 && Math.abs(dx) >= 22)) {
-                        dismissToast(dx < 0 ? 'left' : 'right');
-                        return;
-                    }
+            const elapsed = Math.max(1, Date.now() - startTime);
+            if (axis === 'y') {
+                const velY = Math.abs(Math.min(0, dy)) / elapsed;
+                if (dy <= -32 || (velY > 0.28 && dy <= -14)) {
+                    dismissToast('up');
+                    return;
+                }
+            } else {
+                const velocity = Math.abs(dx) / elapsed;
+                if (Math.abs(dx) >= 54 || (velocity > 0.35 && Math.abs(dx) >= 22)) {
+                    dismissToast(dx < 0 ? 'left' : 'right');
+                    return;
                 }
             }
             t.classList.remove('dragging');
@@ -690,54 +659,22 @@ const Feed = (() => {
             scheduleToastHide(toastRemainingMs);
         }
 
-        function onPointerMove(e) {
-            if (!tracking || mode !== 'pointer' || e.pointerId !== pointerId) return;
-            handleMove(e.clientX, e.clientY, e);
-        }
-        function onPointerEnd(e) {
-            if (!tracking || mode !== 'pointer' || e.pointerId !== pointerId) return;
-            finishToast(e.type === 'pointercancel');
-        }
-
-        t.addEventListener('touchstart', (e) => {
-            if (e.touches.length !== 1) {
-                if (mode === 'touch') finishToast(true);
-                return;
-            }
-            const tc = e.touches[0];
-            if (!beginTracking('touch', tc.clientX, tc.clientY)) return;
-            activeTouchId = tc.identifier;
-        }, { passive: true });
-
-        t.addEventListener('touchmove', (e) => {
-            if (!tracking || mode !== 'touch') return;
-            let tc = null;
-            for (let i = 0; i < e.touches.length; i++) {
-                if (e.touches[i].identifier === activeTouchId) { tc = e.touches[i]; break; }
-            }
-            if (!tc) return;
-            handleMove(tc.clientX, tc.clientY, e);
-        }, { passive: false });
-
-        t.addEventListener('touchend', (e) => {
-            if (!tracking || mode !== 'touch') return;
-            let stillActive = false;
-            for (let i = 0; i < e.touches.length; i++) {
-                if (e.touches[i].identifier === activeTouchId) { stillActive = true; break; }
-            }
-            if (!stillActive) finishToast(false);
-        }, { passive: true });
-
-        t.addEventListener('touchcancel', () => {
-            if (tracking && mode === 'touch') finishToast(true);
-        }, { passive: true });
-
         t.addEventListener('pointerdown', (e) => {
-            if (e.pointerType === 'touch' || mode === 'touch') return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
-            if (!beginTracking('pointer', e.clientX, e.clientY)) return;
+            if (t.hidden || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            cancelToastRaf();
+            tracking = true;
+            dragging = false;
+            axis = null;
             pointerId = e.pointerId;
-            bindPointerActive();
+            startX = e.clientX;
+            startY = e.clientY;
+            dx = 0;
+            dy = 0;
+            startTime = Date.now();
+            clearTimeout(toastTimer);
+            toastRemainingMs = Math.max(1200, toastRemainingMs - (Date.now() - toastShownAt));
+            t.classList.remove('snap-back', 'dismiss-left', 'dismiss-right', 'dismiss-up');
+            bindActive();
         });
         window.addEventListener('resize', () => {
             if (!t.hidden) positionToast(t);
@@ -907,7 +844,6 @@ const Feed = (() => {
         img.style.height = '';
         img.style.opacity = '0';
         viewer.style.background = '';
-        if (viewer._backdrop) viewer._backdrop.style.opacity = '';
         img.src = url;
         if (cap) {
             cap.textContent = caption || '';
@@ -982,7 +918,6 @@ const Feed = (() => {
         viewerClosing = true;
         viewer.classList.remove('is-open', 'is-dragging');
         viewer.style.background = '';
-        if (viewer._backdrop) viewer._backdrop.style.opacity = '';
 
         if (img) {
             const dst = img.getBoundingClientRect();
@@ -1024,15 +959,6 @@ const Feed = (() => {
         const viewer = $('photoViewer');
         const img = $('photoViewerImg');
         if (!viewer || !img) return;
-        let backdrop = viewer._backdrop || viewer.querySelector('.photo-viewer-backdrop');
-        if (!backdrop) {
-            backdrop = document.createElement('div');
-            backdrop.className = 'photo-viewer-backdrop';
-            backdrop.setAttribute('aria-hidden', 'true');
-            viewer.insertBefore(backdrop, viewer.firstChild);
-        }
-        viewer._backdrop = backdrop;
-        viewer.classList.add('has-gpu-backdrop');
         let startX = 0, startY = 0, dy = 0;
         let mode = null; // 'touch' | 'pointer' | null
         let pointerId = null, activeTouchId = null, dragging = false;
@@ -1052,7 +978,7 @@ const Feed = (() => {
             const progress = Math.min(1, Math.abs(dy) / 220);
             const scale = Math.max(0.76, 1 - progress * 0.22);
             img.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-            backdrop.style.opacity = Math.max(0.18, 1 - progress * 0.72).toFixed(3);
+            viewer.style.background = `rgba(var(--bg-deep-rgb), ${(0.94 * (1 - progress * 0.72)).toFixed(2)})`;
         }
 
         function handleMove(clientX, clientY, ev) {
@@ -1098,7 +1024,7 @@ const Feed = (() => {
             if (!cancelled && Math.abs(dy) >= 85) {
                 closePhotoViewer();
             } else {
-                backdrop.style.opacity = '';
+                viewer.style.background = '';
                 img.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
                 img.style.transform = 'translate3d(0, 0, 0) scale(1)';
             }
@@ -1957,8 +1883,7 @@ const Feed = (() => {
                 return;
             }
             dragging = false;
-            const hadPendingDraw = needsDraw;
-            if (hadPendingDraw) {
+            if (needsDraw) {
                 cancelDragRaf();
                 updateDragMath();
                 card.style.transform = `translate3d(${effDx.toFixed(2)}px, ${moveY.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
@@ -1980,7 +1905,7 @@ const Feed = (() => {
             const instantVel = Math.abs(vx);
             const peakVel = Math.max(avgVel, instantVel);
             const triggered = Math.abs(dx) >= 88 || (peakVel > 0.48 && Math.abs(dx) >= 42);
-            const exitOpts = { startX: effDx, startY: moveY, startRot: rot, vx, vy, flushed: hadPendingDraw };
+            const exitOpts = { startX: effDx, startY: moveY, startRot: rot, vx, vy };
 
             if (triggered && dx > 0) {
                 if (badgeLike) {
@@ -2630,20 +2555,18 @@ const Feed = (() => {
                 res();
                 return;
             }
+            if (under) {
+                under.classList.remove('is-tracking', 'is-under-enter');
+                under.style.transform = '';
+                under.style.opacity = '';
+                under.classList.add('is-promoting');
+            }
             const badge = c.querySelector(dir === 'right' ? '.swipe-badge-like' : '.swipe-badge-pass');
             const aura = c.querySelector(dir === 'right' ? '.swipe-aura-like' : '.swipe-aura-pass');
             if (aura) aura.style.opacity = '1';
             if (badge) { badge.style.opacity = '1'; badge.classList.add('is-ready', 'is-commit'); }
             c.classList.remove('snap-back', 'is-entering', 'is-undo-entering', 'is-hint-sway');
             c.style.pointerEvents = 'none';
-
-            const promoteUnder = () => {
-                if (!under || !under.isConnected) return;
-                under.classList.remove('is-tracking', 'is-under-enter');
-                under.style.transform = '';
-                under.style.opacity = '';
-                under.classList.add('is-promoting');
-            };
 
             let dur = 245;
             if (exitOpts) {
@@ -2657,25 +2580,17 @@ const Feed = (() => {
                     ? Math.max(15, Math.min(24, baseRot + 9))
                     : Math.min(-15, Math.max(-24, baseRot - 9));
                 const opDur = Math.max(130, dur - 45);
-                const startFly = () => {
+                requestAnimationFrame(() => {
                     if (!c.isConnected) return;
-                    promoteUnder();
                     c.classList.remove('dragging');
                     c.style.transition = `transform ${dur}ms cubic-bezier(0.16, 1, 0.3, 1), opacity ${opDur}ms ease 35ms`;
                     c.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) rotate(${targetRot.toFixed(1)}deg)`;
                     c.style.opacity = '0';
-                };
-                if (exitOpts.flushed) {
-                    requestAnimationFrame(startFly);
-                } else {
-                    startFly();
-                }
+                });
             } else {
                 c.classList.remove('dragging');
                 requestAnimationFrame(() => {
-                    if (!c.isConnected) return;
-                    promoteUnder();
-                    c.classList.add('leave-' + dir);
+                    if (c.isConnected) c.classList.add('leave-' + dir);
                 });
             }
             setTimeout(() => {
@@ -3132,7 +3047,6 @@ const Feed = (() => {
         clearTimeout(sheet._sheetTimer);
         sheet.classList.remove('is-dragging', 'is-snapping', 'is-closing');
         sheet.style.background = '';
-        if (sheet._backdrop) sheet._backdrop.style.opacity = '';
         const box = sheet.querySelector('.sheet-box');
         if (box) {
             box.style.transform = '';
@@ -3155,16 +3069,6 @@ const Feed = (() => {
         const box = sheet.querySelector('.sheet-box');
         if (!box) return;
         sheet.dataset.swipeBound = '1';
-
-        let backdrop = sheet._backdrop || sheet.querySelector('.sheet-backdrop');
-        if (!backdrop) {
-            backdrop = document.createElement('div');
-            backdrop.className = 'sheet-backdrop';
-            backdrop.setAttribute('aria-hidden', 'true');
-            sheet.insertBefore(backdrop, sheet.firstChild);
-        }
-        sheet._backdrop = backdrop;
-        sheet.classList.add('has-gpu-backdrop');
 
         let startX = 0, startY = 0, dy = 0, startTime = 0, sheetHeight = 260;
         let mode = null; // 'touch' | 'pointer' | null
@@ -3198,7 +3102,11 @@ const Feed = (() => {
         }
 
         function setBackdropAlpha(progress) {
-            backdrop.style.opacity = Math.max(0, 1 - progress * 0.85).toFixed(3);
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const rgb = isLight ? '18, 16, 36' : '0, 0, 0';
+            const base = isLight ? 0.36 : 0.62;
+            const alpha = Math.max(0, base * (1 - progress * 0.85));
+            sheet.style.background = `rgba(${rgb}, ${alpha.toFixed(3)})`;
         }
 
         function drawSheetFrame() {
@@ -3292,7 +3200,7 @@ const Feed = (() => {
                 sheet._sheetTimer = setTimeout(() => closeFn(), 220);
             } else {
                 sheet.classList.add('is-snapping');
-                backdrop.style.opacity = '';
+                sheet.style.background = '';
                 box.style.transform = 'translate3d(0, 0, 0)';
                 clearTimeout(sheet._sheetTimer);
                 sheet._sheetTimer = setTimeout(() => {
@@ -4344,6 +4252,7 @@ const Feed = (() => {
 
     /* ---------- вход и привязка ---------- */
     function open() {
+        PerfHud.sync();
         const u = TG.user();
         if (dbOn() && u && u.username && !st.nameSent) {   // username нужен, чтобы после мэтча можно было написать
             st.nameSent = true;
@@ -4786,7 +4695,108 @@ const Feed = (() => {
         card.appendChild(info);
     }
 
+    /* ---------- временный отладочный счётчик FPS и частоты касаний (только при DEBUG = true) ---------- */
+    const PerfHud = (() => {
+        let box = null;
+        let rafId = 0;
+        let running = false;
+        let lastFrameTs = 0;
+        let lastPaintTs = 0;
+        const frameTs = [];
+        const touchTs = [];
+        const frameGaps = [];
+
+        const isDebugOn = () => typeof DEBUG !== 'undefined' && DEBUG === true;
+        const modeLabel = () => {
+            if (typeof TG !== 'undefined' && typeof TG.isMiniApp === 'function' && TG.isMiniApp()) return 'TG';
+            if (typeof TG !== 'undefined' && typeof TG.isStandalone === 'function' && TG.isStandalone()) return 'PWA';
+            return 'WEB';
+        };
+
+        function onTouchMove() {
+            touchTs.push(performance.now());
+        }
+
+        function tick(now) {
+            if (!running) return;
+            if (lastFrameTs) {
+                const gap = now - lastFrameTs;
+                if (gap < 500) frameGaps.push({ t: now, g: gap });
+            }
+            lastFrameTs = now;
+            frameTs.push(now);
+
+            if (now - lastPaintTs >= 250) {
+                lastPaintTs = now;
+                const cut500 = now - 500;
+                const cut1000 = now - 1000;
+                while (frameTs.length && frameTs[0] < cut500) frameTs.shift();
+                while (touchTs.length && touchTs[0] < cut500) touchTs.shift();
+                while (frameGaps.length && frameGaps[0].t < cut1000) frameGaps.shift();
+
+                let maxGap = 0;
+                for (let i = 0; i < frameGaps.length; i++) {
+                    if (frameGaps[i].g > maxGap) maxGap = frameGaps[i].g;
+                }
+                const fps = Math.round(frameTs.length * 2);
+                const tps = Math.round(touchTs.length * 2);
+                if (box) {
+                    box.textContent = `${modeLabel()} · ${fps} fps · max ${Math.round(maxGap)}ms · touch ${tps}/s`;
+                }
+            }
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function startLoop() {
+            if (running || document.visibilityState === 'hidden') return;
+            running = true;
+            lastFrameTs = 0;
+            lastPaintTs = 0;
+            frameTs.length = 0;
+            touchTs.length = 0;
+            frameGaps.length = 0;
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function stopLoop() {
+            running = false;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        }
+
+        function onVis() {
+            if (!box) return;
+            if (document.visibilityState === 'hidden') stopLoop();
+            else startLoop();
+        }
+
+        function sync() {
+            if (isDebugOn()) {
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = 'wavePerfHud';
+                    box.setAttribute('aria-hidden', 'true');
+                    box.style.cssText = 'position:fixed;top:calc(6px + var(--safe-top,0px));left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;padding:3px 9px;border-radius:999px;background:rgba(10,8,20,0.78);color:#b5f080;border:1px solid rgba(255,255,255,0.16);font:600 11px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;contain:layout style paint;';
+                    box.textContent = `${modeLabel()} · ...`;
+                    document.body.appendChild(box);
+                    document.addEventListener('touchmove', onTouchMove, { passive: true });
+                    document.addEventListener('visibilitychange', onVis);
+                }
+                startLoop();
+            } else if (box) {
+                stopLoop();
+                document.removeEventListener('touchmove', onTouchMove);
+                document.removeEventListener('visibilitychange', onVis);
+                box.remove();
+                box = null;
+            }
+        }
+
+        document.addEventListener('wave:debug-change', sync);
+        return { sync };
+    })();
+
     init();
+    PerfHud.sync();
     return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard };
 })();
 

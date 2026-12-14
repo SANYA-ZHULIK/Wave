@@ -511,7 +511,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .deck-card.dragging {
     transition: none;
     animation: none;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
     cursor: grabbing;
 }
 .deck-card.snap-back {
@@ -933,8 +932,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     z-index: 4;
     pointer-events: none;
     opacity: 0;
-    will-change: opacity;
-    transform: translateZ(0);
     transition: opacity 0.22s ease;
 }
 .deck-card.dragging .swipe-aura { transition: none; }
@@ -962,12 +959,11 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     justify-content: center;
     pointer-events: none;
     opacity: 0;
-    will-change: transform, opacity;
     transform: translate3d(0, 0, 0) scale(0.55);
     transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
 }
 .deck-card.dragging .swipe-badge {
-    transition: none;
+    transition: background 0.18s ease, border-color 0.18s ease;
 }
 .swipe-badge svg {
     width: 38px;
@@ -1091,7 +1087,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     height: 48px;
     border-radius: 50%;
     border: 1.5px solid rgba(var(--accent-rgb), 0.65);
-    background: rgba(var(--bg-elev-rgb), 0.84);
+    background: rgba(var(--accent-rgb), 0.2);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: var(--accent-glow);
     display: flex;
     align-items: center;
@@ -1163,8 +1161,10 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     font-family: inherit;
     text-align: left;
     cursor: pointer;
-    background: rgba(var(--bg-elev-rgb), 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease;
     -webkit-tap-highlight-color: transparent;
 }
@@ -1396,7 +1396,9 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     display: flex;
     align-items: center;
     padding: 12px 16px;
-    background: rgba(var(--bg-elev-rgb), 0.92);
+    background: rgba(var(--bg-elev-rgb), 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(var(--sec-rgb), 0.42);
     border-radius: 18px;
     text-align: left;
@@ -1518,12 +1520,8 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 .sheet { position: absolute; inset: 0; background: rgba(0,0,0,0.62); display: flex; align-items: flex-end; z-index: 20; overscroll-behavior: contain; transition: background 0.22s ease; }
-.sheet.has-gpu-backdrop { background: transparent !important; transition: none; }
-.sheet-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: rgba(0,0,0,0.62); opacity: 1; will-change: opacity; transition: opacity 0.22s ease; }
-.sheet.is-dragging .sheet-backdrop { transition: none; }
-.sheet.is-closing .sheet-backdrop { transition: opacity 0.2s ease; }
 .sheet-global { position: fixed; z-index: 345; }
-.sheet-box { position: relative; z-index: 1; width: 100%; padding: 14px 20px calc(22px + var(--safe-bottom)); background: rgb(var(--bg-elev-rgb)); border-top: 1px solid rgba(255,255,255,0.1); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 12px; animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); touch-action: none; will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.sheet-box { width: 100%; padding: 14px 20px calc(22px + var(--safe-bottom)); background: rgb(var(--bg-elev-rgb)); border-top: 1px solid rgba(255,255,255,0.1); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 12px; animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); touch-action: none; will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .sheet-box textarea.is-scrollable { touch-action: pan-y; }
 .sheet-box h3 { font-size: 18px; color: var(--accent); }
 .sheet-handle { position: relative; width: 38px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); margin: 0 auto 2px; cursor: grab; touch-action: none; flex-shrink: 0; transition: width 0.18s ease, background 0.18s ease; }
@@ -3664,30 +3662,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     transition: background 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.photo-viewer.has-gpu-backdrop {
-    background: transparent !important;
-    transition: none;
-}
-
-.photo-viewer-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: rgba(var(--bg-deep-rgb), 0.94);
-    opacity: 0;
-    will-change: opacity;
-    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.photo-viewer.is-open .photo-viewer-backdrop {
-    opacity: 1;
-}
-
-.photo-viewer.is-dragging .photo-viewer-backdrop {
-    transition: none;
-}
-
 .photo-viewer.is-open {
     background: rgba(var(--bg-deep-rgb), 0.94);
 }
@@ -3729,8 +3703,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 .photo-viewer-stage {
-    position: relative;
-    z-index: 1;
     width: 100%;
     height: 100%;
     display: flex;
@@ -5044,9 +5016,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 /* --- Bottom Sheets --- */
 [data-theme="light"] .sheet {
-    background: rgba(var(--l-ink-rgb), 0.36);
-}
-[data-theme="light"] .sheet-backdrop {
     background: rgba(var(--l-ink-rgb), 0.36);
 }
 

@@ -47,7 +47,6 @@ html.is-splashing .ny-flake,
     z-index: 165;
     pointer-events: none;
     overflow: hidden;
-    contain: strict;
 }
 html.is-ios.is-standalone .ny-snow {
     bottom: auto;
@@ -151,7 +150,6 @@ html.is-ios.is-standalone .ny-snow {
     z-index: 166;
     pointer-events: none;
     overflow: hidden;
-    contain: layout style paint;
     transform: translateZ(0);
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
