@@ -374,6 +374,7 @@ html {
     height: var(--app-h, 100dvh);
     min-height: var(--app-h, 100dvh);
     overflow: hidden;
+    overscroll-behavior: none;
     background: var(--bg);
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
@@ -390,6 +391,7 @@ body {
     min-height: 100%;
     min-height: var(--app-h, 100dvh);
     overflow: hidden;
+    overscroll-behavior: none;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

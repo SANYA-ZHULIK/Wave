@@ -187,8 +187,9 @@ const Nav = (() => {
         if (!drawer || !overlay) return;
 
         let mode = null; // 'close' | 'open'
+        let inputMode = null; // 'touch' | 'pointer' | null
         let startX = 0, startY = 0, dx = 0, startTime = 0, width = 260;
-        let tracking = false, dragging = false, pointerId = null;
+        let tracking = false, dragging = false, pointerId = null, activeTouchId = null;
         let rafId = 0, needsDraw = false, pendingRawDx = 0;
 
         function cancelDrawerRaf() {
@@ -222,61 +223,76 @@ const Nav = (() => {
             return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS) && !hasBlockingModal();
         }
 
-        function bindActive() {
-            document.addEventListener('pointermove', onMove, { passive: false });
-            document.addEventListener('pointerup', onEnd);
-            document.addEventListener('pointercancel', onEnd);
+        function bindPointerActive() {
+            document.addEventListener('pointermove', onPointerMove, { passive: false });
+            document.addEventListener('pointerup', onPointerEnd);
+            document.addEventListener('pointercancel', onPointerEnd);
         }
-        function unbindActive() {
-            document.removeEventListener('pointermove', onMove, { passive: false });
-            document.removeEventListener('pointerup', onEnd);
-            document.removeEventListener('pointercancel', onEnd);
+        function unbindPointerActive() {
+            document.removeEventListener('pointermove', onPointerMove, { passive: false });
+            document.removeEventListener('pointerup', onPointerEnd);
+            document.removeEventListener('pointercancel', onPointerEnd);
+        }
+        function bindTouchActive() {
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', onTouchEnd, { passive: true });
+            document.addEventListener('touchcancel', onTouchCancel, { passive: true });
+        }
+        function unbindTouchActive() {
+            document.removeEventListener('touchmove', onTouchMove, { passive: false });
+            document.removeEventListener('touchend', onTouchEnd, { passive: true });
+            document.removeEventListener('touchcancel', onTouchCancel, { passive: true });
         }
 
-        function onDown(e) {
-            if (isDesktopDocked()) return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
+        function beginTracking(nextInputMode, target, clientX, clientY) {
+            if (isDesktopDocked()) return false;
             const isOpen = drawer.classList.contains('open');
             if (isOpen) {
-                if (!drawer.contains(e.target) && e.target !== overlay) return;
+                if (!drawer.contains(target) && target !== overlay) return false;
                 mode = 'close';
             } else {
-                if (e.clientX > 24 || !canEdgeOpen()) return;
+                if (clientX > 24 || !canEdgeOpen()) return false;
                 mode = 'open';
             }
             cancelDrawerRaf();
+            inputMode = nextInputMode;
             tracking = true;
             dragging = false;
-            pointerId = e.pointerId;
-            startX = e.clientX;
-            startY = e.clientY;
+            startX = clientX;
+            startY = clientY;
             dx = 0;
             pendingRawDx = 0;
             startTime = Date.now();
             width = Math.max(220, drawer.offsetWidth || 260);
-            bindActive();
+            return true;
         }
 
-        function onMove(e) {
-            if (!tracking || e.pointerId !== pointerId) return;
-            const rawDx = e.clientX - startX;
-            const rawDy = e.clientY - startY;
+        function stopTracking() {
+            const prevInput = inputMode;
+            tracking = false;
+            inputMode = null;
+            pointerId = null;
+            activeTouchId = null;
+            if (prevInput === 'pointer') unbindPointerActive();
+            else if (prevInput === 'touch') unbindTouchActive();
+        }
+
+        function handleMove(clientX, clientY, ev) {
+            const rawDx = clientX - startX;
+            const rawDy = clientY - startY;
 
             if (!dragging) {
                 if (Math.abs(rawDx) < 8 && Math.abs(rawDy) < 8) return;
                 if (Math.abs(rawDy) > Math.abs(rawDx) * 1.15) {
-                    tracking = false;
-                    unbindActive();
+                    stopTracking();
                     return;
                 }
                 if (mode === 'close' && rawDx >= 0) {
-                    tracking = false;
-                    unbindActive();
+                    stopTracking();
                     return;
                 }
                 if (mode === 'open' && rawDx <= 0) {
-                    tracking = false;
-                    unbindActive();
+                    stopTracking();
                     return;
                 }
                 dragging = true;
@@ -289,21 +305,20 @@ const Nav = (() => {
                 overlay.classList.add('is-dragging');
             }
 
-            e.preventDefault();
+            if (ev && ev.cancelable) ev.preventDefault();
             pendingRawDx = rawDx;
             needsDraw = true;
             if (!rafId) rafId = requestAnimationFrame(drawDrawerFrame);
         }
 
-        function onEnd(e) {
-            if (!tracking || e.pointerId !== pointerId) return;
-            tracking = false;
-            unbindActive();
+        function finishDrag(cancelled) {
+            stopTracking();
             if (!dragging) {
                 cancelDrawerRaf();
                 return;
             }
-            if (needsDraw) {
+            const didFlush = needsDraw;
+            if (didFlush) {
                 cancelDrawerRaf();
                 needsDraw = true;
                 drawDrawerFrame();
@@ -317,31 +332,81 @@ const Nav = (() => {
             drawerSwipeJustEnded = true;
             setTimeout(() => { drawerSwipeJustEnded = false; }, 120);
 
-            drawer.classList.remove('is-dragging');
-            overlay.classList.remove('is-dragging');
-            void drawer.offsetWidth;
-
-            if (mode === 'close') {
-                const shouldClose = Math.abs(dx) >= width * 0.28 || (velocity > 0.36 && Math.abs(dx) >= 28);
-                if (shouldClose) {
-                    TG.pick();
-                    closeDrawer();
+            const settle = () => {
+                drawer.classList.remove('is-dragging');
+                overlay.classList.remove('is-dragging');
+                if (mode === 'close') {
+                    const shouldClose = !cancelled && (Math.abs(dx) >= width * 0.28 || (velocity > 0.36 && Math.abs(dx) >= 28));
+                    if (shouldClose) {
+                        TG.pick();
+                        closeDrawer();
+                    } else {
+                        drawer.style.transform = '';
+                        overlay.style.opacity = '';
+                    }
                 } else {
-                    drawer.style.transform = '';
-                    overlay.style.opacity = '';
+                    const shouldOpen = !cancelled && (dx >= width * 0.28 || (velocity > 0.36 && dx >= 28));
+                    if (shouldOpen) {
+                        openDrawer();
+                    } else {
+                        drawer.style.transform = '';
+                        overlay.style.opacity = '';
+                    }
                 }
-            } else {
-                const shouldOpen = dx >= width * 0.28 || (velocity > 0.36 && dx >= 28);
-                if (shouldOpen) {
-                    openDrawer();
-                } else {
-                    drawer.style.transform = '';
-                    overlay.style.opacity = '';
-                }
-            }
+            };
+            if (didFlush) requestAnimationFrame(settle);
+            else settle();
         }
 
-        document.addEventListener('pointerdown', onDown, { passive: true });
+        function onTouchStart(e) {
+            if (e.touches.length !== 1) {
+                if (tracking && inputMode === 'touch') finishDrag(true);
+                return;
+            }
+            const tc = e.touches[0];
+            if (!beginTracking('touch', e.target, tc.clientX, tc.clientY)) return;
+            activeTouchId = tc.identifier;
+            bindTouchActive();
+        }
+        function onTouchMove(e) {
+            if (!tracking || inputMode !== 'touch') return;
+            let tc = null;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { tc = e.touches[i]; break; }
+            }
+            if (!tc) return;
+            handleMove(tc.clientX, tc.clientY, e);
+        }
+        function onTouchEnd(e) {
+            if (!tracking || inputMode !== 'touch') return;
+            let stillActive = false;
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].identifier === activeTouchId) { stillActive = true; break; }
+            }
+            if (!stillActive) finishDrag(false);
+        }
+        function onTouchCancel() {
+            if (tracking && inputMode === 'touch') finishDrag(true);
+        }
+
+        function onPointerDown(e) {
+            if (e.pointerType === 'touch' || inputMode === 'touch') return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            if (!beginTracking('pointer', e.target, e.clientX, e.clientY)) return;
+            pointerId = e.pointerId;
+            bindPointerActive();
+        }
+        function onPointerMove(e) {
+            if (!tracking || inputMode !== 'pointer' || e.pointerId !== pointerId) return;
+            handleMove(e.clientX, e.clientY, e);
+        }
+        function onPointerEnd(e) {
+            if (!tracking || inputMode !== 'pointer' || e.pointerId !== pointerId) return;
+            finishDrag(e.type === 'pointercancel');
+        }
+
+        document.addEventListener('touchstart', onTouchStart, { passive: true });
+        document.addEventListener('pointerdown', onPointerDown, { passive: true });
     }
     function go(key) {
         if (!isDesktopDocked()) closeDrawer();
@@ -1328,14 +1393,15 @@ const Nav = (() => {
     function openPwaSheet() {
         const sh = $('pwaInstallSheet');
         if (!sh) return;
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
         sh.classList.remove('is-closing');
         sh.hidden = false;
     }
     function closePwaSheet() {
         const sh = $('pwaInstallSheet');
         if (!sh || sh.hidden) return;
-        sh.classList.add('is-closing');
-        setTimeout(() => { sh.hidden = true; sh.classList.remove('is-closing'); }, 220);
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+        sh.hidden = true;
     }
     function initPwaInstall() {
         if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
