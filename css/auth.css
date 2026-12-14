@@ -39,6 +39,21 @@ html.is-splashing .feed-screen {
     transition: none !important;
 }
 
+html.is-ios.is-standalone .auth-screen,
+html.is-ios.is-standalone .feed-screen,
+html.is-ios.is-standalone .drawer,
+html.is-ios.is-standalone .drawer-overlay,
+html.is-ios.is-standalone .sheet-global,
+html.is-ios.is-standalone .photo-viewer,
+html.is-ios.is-standalone .prof-preview-modal,
+html.is-ios.is-standalone .match-overlay,
+html.is-ios.is-standalone .feed-onboard,
+html.is-ios.is-standalone .crop-modal {
+    bottom: auto;
+    height: var(--app-h, 100vh);
+    min-height: var(--app-h, 100vh);
+}
+
 /* =========================================
    AUTH HEADER
 ========================================= */

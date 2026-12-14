@@ -191,8 +191,12 @@ const WaveSeasonal = (() => {
             if (!canvas) return;
             const android = isAndroidDevice();
             const nextDpr = android ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-            const nextW = window.innerWidth || document.documentElement.clientWidth || 390;
-            const nextH = window.innerHeight || document.documentElement.clientHeight || 844;
+            const nextW = window.innerWidth || canvas.clientWidth || document.documentElement.clientWidth || 390;
+            const nextH = Math.max(
+                window.innerHeight || 0,
+                canvas.clientHeight || 0,
+                document.documentElement.clientHeight || 0
+            ) || 844;
             const pxW = Math.round(nextW * nextDpr);
             const pxH = Math.round(nextH * nextDpr);
             if (nextDpr === dpr && nextW === width && nextH === height && canvas.width === pxW && canvas.height === pxH && flakes.length) {

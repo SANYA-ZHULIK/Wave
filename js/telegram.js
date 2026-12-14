@@ -168,157 +168,59 @@ function notifyBackState(fn) {
     });
 }
 
-let iosViewportCycleTimer = 0;
-let iosColdViewportCycled = false;
-let lastViewportCycleAt = 0;
-const viewportReadyWaiters = [];
-
-function getIosStandaloneBottomGap() {
-    if (!isIOS || !isStandalone || !window.screen) return 0;
-    const sw = window.screen.width || 0;
-    const sh = window.screen.height || 0;
-    if (!sw || !sh) return 0;
-    const isLandscape = window.innerWidth > window.innerHeight;
-    const expectedW = isLandscape ? Math.max(sw, sh) : Math.min(sw, sh);
-    const expectedH = isLandscape ? Math.min(sw, sh) : Math.max(sw, sh);
-    const isFullScreenWidth = Math.abs(window.innerWidth - expectedW) <= 20;
-    const ih = window.innerHeight || 0;
-    const ch = (document.documentElement && document.documentElement.clientHeight) || 0;
-    const measuredH = (ih > 0 && ch > 0) ? Math.min(ih, ch) : (ih || ch);
-    if (!isFullScreenWidth || measuredH <= 0) return 0;
-    const gap = expectedH - measuredH;
-    return (gap > 4 && gap <= 180) ? gap : 0;
-}
-
-function hasIosStandaloneBottomGap() {
-    return getIosStandaloneBottomGap() > 0;
-}
-
-function flushViewportWaiters() {
-    while (viewportReadyWaiters.length) {
-        const cb = viewportReadyWaiters.shift();
-        try { cb(); } catch (e) {}
-    }
-}
-
-function cycleIosViewportFit(onDone) {
-    if (typeof onDone === 'function') viewportReadyWaiters.push(onDone);
-    if (!isIOS || !isStandalone) {
-        flushViewportWaiters();
-        return;
-    }
-    const mv = document.querySelector('meta[name="viewport"]');
-    if (!mv) {
-        flushViewportWaiters();
-        return;
-    }
-    if (iosViewportCycleTimer) return;
-
-    lastViewportCycleAt = Date.now();
-    const coverContent = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
-    const containContent = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=contain';
-
-    mv.setAttribute('content', containContent);
-    try { void document.documentElement.offsetHeight; } catch (e) {}
-
-    iosViewportCycleTimer = setTimeout(() => {
-        mv.setAttribute('content', coverContent);
-        try {
-            if (window.scrollY || window.scrollX || document.documentElement.scrollTop) {
-                window.scrollTo(0, 0);
-            }
-            void document.documentElement.offsetHeight;
-        } catch (e) {}
-
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                iosViewportCycleTimer = 0;
-                try { window.dispatchEvent(new Event('resize')); } catch (e) {}
-                flushViewportWaiters();
-            });
-        });
-    }, 85);
-}
-
-function syncViewportHeight(forceResetMeta = false) {
+function syncStandaloneAppHeight(resetScroll = false, forceRecheck = false) {
     if (!isIOS || !isStandalone) return;
     try {
-        if (iosViewportCycleTimer) return;
-        const hasGap = hasIosStandaloneBottomGap();
-        const cooledDown = (Date.now() - lastViewportCycleAt) > 900;
-        if (hasGap && cooledDown) {
-            iosColdViewportCycled = true;
-            cycleIosViewportFit();
-        } else if (forceResetMeta && !iosColdViewportCycled && cooledDown) {
-            iosColdViewportCycled = true;
-            if (hasGap) cycleIosViewportFit();
+        const active = document.activeElement;
+        if (active && active.matches && active.matches('input, textarea, select')) return;
+
+        const root = document.documentElement;
+        if (forceRecheck && root.style.getPropertyValue('--app-h')) {
+            root.style.removeProperty('--app-h');
+        }
+        if (window.screen) {
+            const sw = window.screen.width || 0;
+            const sh = window.screen.height || 0;
+            if (sw && sh) {
+                const isLandscape = window.innerWidth > window.innerHeight;
+                const expectedW = isLandscape ? Math.max(sw, sh) : Math.min(sw, sh);
+                const expectedH = isLandscape ? Math.min(sw, sh) : Math.max(sw, sh);
+                if (Math.abs(window.innerWidth - expectedW) <= 20) {
+                    const measured = Math.max(root.clientHeight || 0, (document.body && document.body.clientHeight) || 0);
+                    if (measured > 0 && expectedH - measured > 4 && (expectedH - measured) <= 180) {
+                        root.style.setProperty('--app-h', `${expectedH}px`);
+                    }
+                }
+            }
+        }
+
+        if (resetScroll && (window.scrollY || window.scrollX || root.scrollTop || (document.body && document.body.scrollTop))) {
+            window.scrollTo(0, 0);
+            root.scrollTop = 0;
+            if (document.body) document.body.scrollTop = 0;
         }
     } catch (e) {}
+}
+
+function syncViewportHeight(resetScroll = false) {
+    syncStandaloneAppHeight(resetScroll, false);
 }
 
 function ensureViewportReady(onReady) {
-    const done = typeof onReady === 'function' ? onReady : () => {};
-    if (!isIOS || !isStandalone) {
-        done();
-        return;
-    }
-    try {
-        if (iosViewportCycleTimer) {
-            let settled = false;
-            const finish = () => {
-                if (settled) return;
-                settled = true;
-                done();
-            };
-            viewportReadyWaiters.push(finish);
-            setTimeout(finish, 420);
-            return;
-        }
-        if (hasIosStandaloneBottomGap()) {
-            iosColdViewportCycled = true;
-            let settled = false;
-            const finish = () => {
-                if (settled) return;
-                settled = true;
-                done();
-            };
-            cycleIosViewportFit(finish);
-            setTimeout(finish, 420);
-            return;
-        }
-    } catch (e) {}
-    done();
+    syncStandaloneAppHeight(false, false);
+    if (typeof onReady === 'function') onReady();
 }
 
 if (isIOS && isStandalone) {
-    // Запускаем проверку после анимации открытия из Springboard, пока сплеш-экран ещё полностью непрозрачен
-    setTimeout(() => {
-        if (!iosColdViewportCycled) {
-            iosColdViewportCycled = true;
-            if (hasIosStandaloneBottomGap()) {
-                cycleIosViewportFit(() => {
-                    setTimeout(() => {
-                        if (hasIosStandaloneBottomGap() && !iosViewportCycleTimer) {
-                            cycleIosViewportFit();
-                        }
-                    }, 120);
-                });
-            }
-        }
-    }, 300);
-
-    const checkOnResume = () => {
+    syncStandaloneAppHeight(false, false);
+    const onResume = () => {
         if (document.visibilityState === 'hidden') return;
-        setTimeout(() => {
-            if (hasIosStandaloneBottomGap()) syncViewportHeight(true);
-        }, 120);
+        syncStandaloneAppHeight(true, false);
     };
-    window.addEventListener('pageshow', checkOnResume);
-    document.addEventListener('visibilitychange', checkOnResume);
+    window.addEventListener('pageshow', onResume);
+    document.addEventListener('visibilitychange', onResume);
     window.addEventListener('orientationchange', () => {
-        setTimeout(() => {
-            if (hasIosStandaloneBottomGap()) syncViewportHeight(true);
-        }, 220);
+        setTimeout(() => syncStandaloneAppHeight(true, true), 180);
     }, { passive: true });
 }
 
