@@ -100,7 +100,7 @@
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=85">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=76">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=100">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=101">
     <link rel="preload" as="script" data-wave-script href="js/feed.js?v=121">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=106">
 
@@ -143,7 +143,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=134"
+        href="css/auth.css?v=135"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -695,11 +695,20 @@
                                 <span class="prof-pulse-chart-caption" id="pulseChartCaption">Активность за 7 дней</span>
                                 <span class="prof-pulse-chart-peak" id="pulseChartPeak"></span>
                             </div>
-                            <div class="prof-pulse-wave-stage" id="pulseWaveStage">
-                                <svg class="prof-pulse-svg" id="pulseWaveSvg" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"></svg>
-                                <div class="prof-pulse-points" id="pulseBars" role="list" aria-label="Просмотры по дням"></div>
+                            <div class="prof-pulse-chart-body">
+                                <div class="prof-pulse-yaxis" id="pulseYAxis" aria-hidden="true">
+                                    <span class="prof-pulse-ytick is-top" id="pulseYTop"></span>
+                                    <span class="prof-pulse-ytick is-mid" id="pulseYMid"></span>
+                                    <span class="prof-pulse-ytick is-bot">0</span>
+                                </div>
+                                <div class="prof-pulse-chart-main">
+                                    <div class="prof-pulse-wave-stage" id="pulseWaveStage">
+                                        <svg class="prof-pulse-svg" id="pulseWaveSvg" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"></svg>
+                                        <div class="prof-pulse-points" id="pulseBars" role="list" aria-label="Просмотры по дням"></div>
+                                    </div>
+                                    <div class="prof-pulse-dows" id="pulseDows" aria-hidden="true"></div>
+                                </div>
                             </div>
-                            <div class="prof-pulse-dows" id="pulseDows" aria-hidden="true"></div>
                         </div>
                         <div class="prof-pulse-grid">
                             <div class="prof-pulse-tile">

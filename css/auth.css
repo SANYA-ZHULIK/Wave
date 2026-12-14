@@ -8102,6 +8102,41 @@ html.is-miniapp .web-sub-back {
     color: var(--accent);
     font-variant-numeric: tabular-nums;
 }
+.prof-pulse-chart-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+}
+.prof-pulse-yaxis {
+    position: relative;
+    height: 98px;
+    min-width: 24px;
+    margin-top: 2px;
+    text-align: right;
+    user-select: none;
+    pointer-events: none;
+}
+.prof-pulse-ytick {
+    position: absolute;
+    right: 0;
+    transform: translateY(-50%);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.38);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.prof-pulse-ytick.is-top { top: 22.92%; }
+.prof-pulse-ytick.is-mid { top: 56.25%; }
+.prof-pulse-ytick.is-bot { top: 89.58%; }
+.prof-pulse-chart-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
 .prof-pulse-wave-stage {
     position: relative;
     height: 98px;
@@ -8418,6 +8453,9 @@ html.is-miniapp .web-sub-back {
 }
 [data-theme="light"] .prof-pulse-chart-peak {
     color: var(--l-brand);
+}
+[data-theme="light"] .prof-pulse-ytick {
+    color: rgba(var(--l-ink-rgb), 0.44);
 }
 [data-theme="light"] .prof-pulse-gridline {
     stroke: rgba(var(--l-ink-rgb), 0.09);

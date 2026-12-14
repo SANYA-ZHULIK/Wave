@@ -1076,6 +1076,41 @@ function pluralViews(n) {
 
 const PULSE_DOW = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
+function calcNiceChartMax(peakVal) {
+    if (peakVal <= 2) return 2;
+    if (peakVal <= 4) return 4;
+    if (peakVal <= 6) return 6;
+    if (peakVal <= 10) return 10;
+    const exp = Math.pow(10, Math.floor(Math.log10(peakVal)));
+    const norm = peakVal / exp;
+    let nice;
+    if (norm <= 1.2) nice = 1.2;
+    else if (norm <= 1.5) nice = 1.5;
+    else if (norm <= 2) nice = 2;
+    else if (norm <= 3) nice = 3;
+    else if (norm <= 4) nice = 4;
+    else if (norm <= 5) nice = 5;
+    else if (norm <= 6) nice = 6;
+    else if (norm <= 8) nice = 8;
+    else nice = 10;
+    let res = Math.round(nice * exp);
+    if (res % 2 !== 0) res += 1;
+    return res;
+}
+
+function formatAxisNum(n) {
+    const num = Math.round(Number(n) || 0);
+    if (num >= 10000) return `${Math.round(num / 1000)}k`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+    return String(num);
+}
+
+function formatPulseCount(n) {
+    const num = Math.round(Number(n) || 0);
+    if (num >= 100000) return formatAxisNum(num);
+    return num.toLocaleString('ru-RU');
+}
+
 function renderProfilePulse(d) {
     const sec = $('profPulseSection');
     const card = $('profPulseCard');
@@ -1132,7 +1167,10 @@ function renderProfilePulse(d) {
             chartWrap.hidden = false;
             const vals = daily.map((x) => Number(x.views) || 0);
             const peakVal = Math.max(0, ...vals);
-            const maxVal = Math.max(1, peakVal);
+            const scaleMax = calcNiceChartMax(peakVal);
+            if ($('pulseYTop')) $('pulseYTop').textContent = formatAxisNum(scaleMax);
+            if ($('pulseYMid')) $('pulseYMid').textContent = formatAxisNum(scaleMax / 2);
+
             let peakIdx = -1;
             if (peakVal > 0) {
                 for (let i = vals.length - 1; i >= 0; i--) {
@@ -1142,7 +1180,7 @@ function renderProfilePulse(d) {
             const W = 320, H = 96, yTop = 22, yBase = 86;
             const pts = vals.map((v, i) => ({
                 x: ((i + 0.5) / 7) * W,
-                y: peakVal > 0 ? (yBase - (v / maxVal) * (yBase - yTop)) : yBase
+                y: peakVal > 0 ? (yBase - (v / scaleMax) * (yBase - yTop)) : yBase
             }));
             let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
             for (let i = 0; i < pts.length - 1; i++) {
@@ -1207,7 +1245,7 @@ function renderProfilePulse(d) {
 
                 const valLbl = document.createElement('span');
                 valLbl.className = 'prof-pulse-pt-val';
-                valLbl.textContent = v > 0 ? String(v) : '';
+                valLbl.textContent = v > 0 ? formatAxisNum(v) : '';
                 valLbl.style.bottom = `calc(${bottomPct.toFixed(2)}% + 10px)`;
 
                 col.append(guide, dot, valLbl);
@@ -1241,10 +1279,10 @@ function renderProfilePulse(d) {
         }
     }
 
-    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = String(views);
-    if ($('pulseLingerVal')) $('pulseLingerVal').textContent = String(lingered);
-    if ($('pulsePhotoVal')) $('pulsePhotoVal').textContent = String(photoOpens);
-    if ($('pulseLikesVal')) $('pulseLikesVal').textContent = String(likes);
+    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = formatPulseCount(views);
+    if ($('pulseLingerVal')) $('pulseLingerVal').textContent = formatPulseCount(lingered);
+    if ($('pulsePhotoVal')) $('pulsePhotoVal').textContent = formatPulseCount(photoOpens);
+    if ($('pulseLikesVal')) $('pulseLikesVal').textContent = formatPulseCount(likes);
 
     const deltaEl = $('pulseViewsDelta');
     if (deltaEl) {
