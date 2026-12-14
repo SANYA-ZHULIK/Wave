@@ -45,7 +45,7 @@
 
 | Таблица | Назначение | Колонки, ограничения и особенности | RLS и политики |
 |---|---|---|---|
-| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`. Триггер `profiles_city_guard` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Удаление — через RPC `delete_my_account()` |
+| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `geog` (`extensions.geography(Point, 4326)`), `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`, `fillfactor = 80`. Триггеры `profiles_city_guard`, `profiles_z_geog_sync` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Удаление — через RPC `delete_my_account()` |
 | **`cities`** | Справочник городов | `key` (`text` PK), `name`, `lat`, `lon`, `region`, `population`, `geonameid` | RLS **включён**. Политика `cities are public`: `SELECT` для `anon, authenticated` (`true`) |
 | **`waves`** | Лайки и активные волны | `id` (`bigint` PK), `from_id`, `to_id` (`CHECK (from_id <> to_id)`, `UNIQUE (from_id, to_id)`, FK → `profiles ON DELETE CASCADE`), `message` (≤ 200), `status` (`pending` / `matched` / `declined` / `ended`), `created_at`, `resolved_at`. При мэтче обе направленные строки имеют статус `matched`; лимит слотов (`3`) защищён `pg_advisory_xact_lock` | RLS **включён**, публичных политик нет — все операции идут через `SECURITY DEFINER` RPC |
 | **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись, откат и сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `unpass_profile`, `reset_my_passes`) |
@@ -58,12 +58,12 @@
 | **`_push_backup`** | Резервная/служебная таблица определений | `created_at` (`timestamptz`), `definition` (`text`) | RLS **включён**, публичных политик нет |
 
 ### Индексы (основные)
-- **`profiles`:** `idx_profiles_city_key` (`WHERE NOT is_hidden`), `idx_profiles_discover_active` (`(gender, looking, age, last_seen_at DESC) WHERE NOT is_hidden`), `idx_profiles_intents_gin` (`GIN (intents)`), `idx_profiles_lat_lon` (`WHERE NOT is_hidden AND lat IS NOT NULL`).
-- **`waves`:** `waves_from_id_to_id_key`, `idx_waves_from_to`, `idx_waves_matched_from` / `idx_waves_matched_to` (`WHERE status = 'matched'`), `idx_waves_to_status`, `waves_from_idx`, `waves_to_idx`.
+- **`profiles`:** `idx_profiles_city_key` (`WHERE NOT is_hidden`), `idx_profiles_city_discover` (`(city_key, gender, looking, last_seen_at DESC) WHERE NOT is_hidden AND lat IS NOT NULL`), `idx_profiles_discover_active` (`(gender, looking, age, last_seen_at DESC) WHERE NOT is_hidden`), `idx_profiles_intents_gin` (`GIN (intents)`), `idx_profiles_lat_lon` (`WHERE NOT is_hidden AND lat IS NOT NULL`), `idx_profiles_geog_gist` (`GIST (geog) WHERE NOT is_hidden AND geog IS NOT NULL`), `idx_profiles_photo_path`.
+- **`waves`:** `waves_from_id_to_id_key`, `idx_waves_from_to`, `idx_waves_to_from`, `idx_waves_matched_from` / `idx_waves_matched_to` (`WHERE status = 'matched'`), `idx_waves_to_status`, `waves_from_idx`, `waves_to_idx`.
 - **`passes`:** `idx_passes_created_at`, `idx_passes_user_target_created`.
 - **`notifications`:** `notifications_user_idx`, `idx_notifications_user_id_desc`, `idx_notifications_user_unread` (`WHERE read_at IS NULL`), `idx_notifications_kind_created`, `idx_notifications_like_pending_push` (`WHERE kind = 'like' AND pushed_at IS NULL AND read_at IS NULL`), `idx_notifications_like_pushed` (`WHERE kind = 'like' AND pushed_at IS NOT NULL`).
 - **`blocks`:** `idx_blocks_user_target`, `idx_blocks_target_user`.
-- **`browser_auth_challenges` / `browser_sessions`:** `idx_browser_auth_challenges_expires`, `idx_browser_sessions_tg_id`, `idx_browser_sessions_expires`, `browser_sessions_token_hash_key`.
+- **`browser_auth_challenges` / `browser_sessions` / `reports`:** `idx_browser_auth_challenges_expires`, `idx_browser_auth_challenges_pending_created` (`(created_at DESC) WHERE status = 'pending'`), `idx_browser_sessions_tg_id`, `idx_browser_sessions_expires`, `browser_sessions_token_hash_key`, `idx_reports_from_target_created`, `idx_reports_from_created`, `idx_reports_target_user`.
 
 ---
 
@@ -75,7 +75,7 @@
 - **`discover(p_intent, p_same_city, p_limit, p_offset, p_age_min, p_age_max, p_only_with_bio)`**
   - Возвращает таблицу: `id`, `name`, `age`, `gender`, `city`, `intents`, `shared`, `bio`, `photo_path`, `score`, `distance_km`, `zone`, `last_seen_at` (`limit <= 50`).
   - Проверяет взаимный `gender`/`looking`, фильтры, исключает `is_hidden`, двусторонние `blocks`, активные `passes` (за последние 2 дня) и любые `waves`.
-  - Считает расстояние по гаверсинусу (`distance_km`, округление до 5 км; `0` для своего города), делит на зоны `zone` (`0` = свой город, `1` ≤ 60 км, `2` ≤ 150 км, `3` ≤ 300 км, `4` > 300 км) и ранжирует по `zone ASC, score DESC, last_seen_at DESC` (`score = shared * 10 + activity_bonus - age_diff * 0.5`).
+  - Отбирает анкеты **каскадом по зонам** (`0` = свой город через `idx_profiles_city_discover`, `1` ≤ 60 км, `2` ≤ 150 км, `3` ≤ 300 км через PostGIS `ST_DWithin` + GiST-индекс `idx_profiles_geog_gist`, `4` > 300 км) с ранним выходом, как только набрано `p_limit` анкет; считает расстояние (`distance_km`, округление до 5 км; `0` для своего города) и ранжирует по `zone ASC, score DESC, last_seen_at DESC` (`score = shared * 10 + activity_bonus - age_diff * 0.5`).
   - *Важно:* `tg_username` в `discover` **не отдаётся**.
 - **`touch_last_seen()`** — обновляет `last_seen_at = now()`, если прошло ≥ 4 минут (клиент также дросселирует вызов до 1 раза в 5 мин + при сохранении профиля).
 - **`pass_profile(p_target)`** — upsert в `passes` с обновлением `created_at = now()`.
@@ -140,7 +140,7 @@
 | **`telegram-auth`** | `supabase/functions/telegram-auth/index.ts` | Проверка `initData` по `BOT_TOKEN` | Выдаёт Wave JWT (1ч) для Telegram Mini App |
 | **`browser-auth`** | `supabase/functions/browser-auth/index.ts` | CORS (`APP_URL`, `ALLOWED_ORIGINS` с поддержкой wildcard `https://*.domain`) + rate-limit `start` + challenge/token | `start` (код на 5 мин с защитой от флуда), `poll` (30-дневный `browser_token` + JWT), `refresh` (скользящее продление сессии + приоритет актуального `tg_username` из `profiles`), `logout` |
 | **`telegram-webhook`** | `supabase/functions/telegram-webhook/index.ts` | Заголовок `x-telegram-bot-api-secret-token` (`TG_WEBHOOK_SECRET`) | Команды бота `@DatingWave_bot`: `/start` (`auth_...` с inline-кнопками подтверждения/отмены браузерного входа `ba_ok:`/`ba_no:`, `ref_...`, `invite`), `/open`, `/app`, `/invite`, `/rules`, `/help`, `/support` |
-| **`notify`** | `supabase/functions/notify/index.ts` | Заголовок `x-notify-secret` (`NOTIFY_SECRET`) | Отправляет Telegram-пуши (`like` одиночный/дайджест с `count`/`total`, `match`, `ended`) с кнопкой `web_app` (`APP_URL`); игнорирует `user_id < 0`, штатно обрабатывает `403` при блокировке бота |
+| **`notify`** | `supabase/functions/notify/index.ts` | Заголовок `x-notify-secret` (`NOTIFY_SECRET`, `timingSafeEqual`) | Отправляет Telegram-пуши (`like` одиночный/дайджест с `count`/`total`, `match`, `ended`) с кнопкой `web_app` (`APP_URL`) и таймаутом 8с; игнорирует `user_id < 0`, штатно обрабатывает `403` при блокировке бота |
 | **`report-notify`** | `supabase/functions/report-notify/index.ts` | Только `x-notify-secret` (`NOTIFY_SECRET`) от триггера БД `trg_reports_notify_admin` | Загружает профили нарушителя и отправителя, считает жалобы, скачивает фото цели из bucket `avatars` и шлёт отчёт админу (`ADMIN_TG_ID`) через `sendPhoto` / `sendMessage` |
 
 **Секреты в Supabase Dashboard (`Edge Functions → Secrets`):** `BOT_TOKEN`, `WAVE_JWT_SECRET`, `NOTIFY_SECRET`, `APP_URL`, `TG_WEBHOOK_SECRET`, `ADMIN_TG_ID`, `ALLOWED_ORIGINS` (плюс системные `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`).
@@ -184,3 +184,5 @@
 5. **SQL-миграции в репозитории (`supabase/sql/`):**
    - `supabase/sql/001_security_and_cleanup.sql` — RPC `unpass_profile`, отзыв `browser_sessions` при удалении аккаунта, очистка `browser_*` в `wave_cleanup()` и снятие дубля `wave-cleanup`, проверка владельца `profiles.photo_path`, антиспам в `report_user()` и закрытие прямых прав `EXECUTE` на внутренние/dev `SECURITY DEFINER` функции.
    - `supabase/sql/002_storage_avatars_rls.sql` — строгая `SELECT`-политика Storage `avatars` через `public._can_view_avatar(name)` (закрывает доступ к фото заблокировавших и скрытых пользователей).
+   - `supabase/sql/003_scale_readiness.sql` — `fillfactor = 80` на `profiles` (HOT-updates для частых `touch_last_seen`), partial-индекс `idx_browser_auth_challenges_pending_created` и индекс `idx_reports_target_user`.
+   - `supabase/sql/004_discover_postgis_scale.sql` — PostGIS в схеме `extensions`, колонка `profiles.geog` + триггер `profiles_z_geog_sync`, индексы `idx_profiles_city_discover` / `idx_profiles_geog_gist` / `idx_waves_to_from` и каскадный `discover()` по зонам 0 → 1 → 2 → 3 → 4 с раздельными Anti-Join.
