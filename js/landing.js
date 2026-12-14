@@ -1130,8 +1130,8 @@ function renderProfilePulse(d) {
     const photoOpens = Number(d.photo_opens_7d) || 0;
     const likes = Number(d.likes_7d) || 0;
     const matches = Number(d.matches_7d) || 0;
-    const sameCityViews = Number(d.same_city_views_7d) || 0;
-    const topViewerCity = d.top_viewer_city ? String(d.top_viewer_city).trim() : '';
+    const viewerAgeMin = d.viewer_age_min != null ? Number(d.viewer_age_min) : null;
+    const viewerAgeMax = d.viewer_age_max != null ? Number(d.viewer_age_max) : null;
     const pct = d.city_percentile != null ? Number(d.city_percentile) : null;
     const topIntentKey = d.top_intent ? String(d.top_intent) : '';
     const daily = Array.isArray(d.daily_views) ? d.daily_views : [];
@@ -1324,7 +1324,7 @@ function renderProfilePulse(d) {
         }
     }
 
-    // Полноширинные строки инсайтов («Цепляет» и «Из вашего города / Чаще смотрят»)
+    // Полноширинные строки инсайтов («Цепляет» и «Возраст зрителей»)
     const chipsBox = $('profPulseChips');
     if (chipsBox) {
         chipsBox.innerHTML = '';
@@ -1340,14 +1340,22 @@ function renderProfilePulse(d) {
             row.append(k, v);
             return row;
         };
+        const ageWord = (n) => {
+            const m100 = n % 100;
+            const m10 = n % 10;
+            if (m100 >= 11 && m100 <= 14) return 'лет';
+            if (m10 === 1) return 'год';
+            if (m10 >= 2 && m10 <= 4) return 'года';
+            return 'лет';
+        };
         if (topIntentKey && INTENTS[topIntentKey]) {
             chipsBox.appendChild(makeFact('Чаще всего цепляет', INTENTS[topIntentKey]));
         }
-        if (views >= 2 && sameCityViews > 0 && profile.city) {
-            const cityShare = Math.min(100, Math.round((sameCityViews / views) * 100));
-            chipsBox.appendChild(makeFact('Из вашего города', `${cityShare}%`));
-        } else if (topViewerCity) {
-            chipsBox.appendChild(makeFact('Чаще смотрят из', topViewerCity));
+        if (viewerAgeMin && viewerAgeMax) {
+            const ageText = viewerAgeMin === viewerAgeMax
+                ? `${viewerAgeMin} ${ageWord(viewerAgeMin)}`
+                : `${viewerAgeMin}–${viewerAgeMax} ${ageWord(viewerAgeMax)}`;
+            chipsBox.appendChild(makeFact('Возраст зрителей', ageText));
         }
         chipsBox.hidden = chipsBox.childElementCount === 0;
     }

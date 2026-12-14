@@ -192,8 +192,9 @@ declare
     v_likes_7d int := 0;
     v_likes_prev_7d int := 0;
     v_matches_7d int := 0;
-    v_same_city_views_7d int := 0;
-    v_top_viewer_city text := null;
+    v_viewer_age_cnt int := 0;
+    v_viewer_age_min int := null;
+    v_viewer_age_max int := null;
     v_top_intent text := null;
     v_daily jsonb := '[]'::jsonb;
     v_city_total int := 0;
@@ -256,25 +257,27 @@ begin
       from days
       left join agg on agg.d = days.d;
 
-    -- География зрителей за 7 дней (сколько из своего города + самый частый город зрителей)
-    if v_views_7d > 0 then
-        select count(*) filter (where coalesce(p.city_key, public._city_key(p.city)) = v_my_city)::int
-          into v_same_city_views_7d
-          from public.profile_views pv
-          join public.profiles p on p.tg_id = pv.viewer_id
-         where pv.target_id = me
-           and pv.view_day >= v_today - 6;
+    -- Возрастной диапазон зрителей за 7 дней (25–75 перцентиль, от 3 уникальных зрителей)
+    if v_views_7d >= 3 then
+        with viewers as (
+            select distinct pv.viewer_id, p.age
+              from public.profile_views pv
+              join public.profiles p on p.tg_id = pv.viewer_id
+             where pv.target_id = me
+               and pv.view_day >= v_today - 6
+               and p.age is not null
+        )
+        select
+            count(*)::int,
+            (percentile_disc(0.25) within group (order by age))::int,
+            (percentile_disc(0.75) within group (order by age))::int
+          into v_viewer_age_cnt, v_viewer_age_min, v_viewer_age_max
+          from viewers;
 
-        select p.city
-          into v_top_viewer_city
-          from public.profile_views pv
-          join public.profiles p on p.tg_id = pv.viewer_id
-         where pv.target_id = me
-           and pv.view_day >= v_today - 6
-           and nullif(btrim(coalesce(p.city, '')), '') is not null
-         group by p.city
-         order by count(*) desc
-         limit 1;
+        if coalesce(v_viewer_age_cnt, 0) < 3 then
+            v_viewer_age_min := null;
+            v_viewer_age_max := null;
+        end if;
     end if;
 
     -- Входящие волны и взаимные мэтчи за текущие и прошлые 7 дней (без заблокированных)
@@ -375,8 +378,8 @@ begin
         'likes_7d', v_likes_7d,
         'likes_prev_7d', v_likes_prev_7d,
         'matches_7d', v_matches_7d,
-        'same_city_views_7d', v_same_city_views_7d,
-        'top_viewer_city', v_top_viewer_city,
+        'viewer_age_min', v_viewer_age_min,
+        'viewer_age_max', v_viewer_age_max,
         'top_intent', v_top_intent,
         'city_percentile', v_pct,
         'daily_views', v_daily

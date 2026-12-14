@@ -95,7 +95,7 @@
 - **`unblock_user(p_target)`**, **`my_blocked_users()`** — удаление из ЧС и список заблокированных.
 - **`report_user(p_target, p_reason, p_details)`** — сохраняет жалобу в `reports` (с дедупликацией 24ч и лимитом 5 жалоб/ч; запускает триггер уведомления админа).
 - **`track_profile_views(p_items)`** — пакетная запись до 30 просмотров анкет (`target_id`, `lingered`, `opened_photo`) за 1 запрос с дедупликацией 1 зритель/день.
-- **`my_profile_pulse()`** — возвращает статистику профиля за 7 дней (`views_7d`, `views_prev_7d`, `lingered_7d`, `photo_opens_7d`, `likes_7d`, `likes_prev_7d`, `top_intent`, `city_percentile`).
+- **`my_profile_pulse()`** — возвращает статистику профиля за 7 дней (`views_today`, `views_7d`, `views_prev_7d`, `lingered_7d`, `photo_opens_7d`, `likes_7d`, `likes_prev_7d`, `matches_7d`, `viewer_age_min`, `viewer_age_max`, `top_intent`, `city_percentile`, `daily_views`).
 - **`delete_my_account()`** — удаляет `browser_sessions`, `browser_auth_challenges`, `notifications`, `profile_views`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
 
 ### Внутренние и dev-функции
