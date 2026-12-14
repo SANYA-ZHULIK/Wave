@@ -287,6 +287,9 @@ const Nav = (() => {
                 }
                 drawer.classList.add('is-dragging');
                 overlay.classList.add('is-dragging');
+                if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setInteracting === 'function') {
+                    WaveSeasonal.setInteracting(true);
+                }
             }
 
             e.preventDefault();
@@ -311,6 +314,9 @@ const Nav = (() => {
                 cancelDrawerRaf();
             }
             dragging = false;
+            if (typeof WaveSeasonal !== 'undefined' && typeof WaveSeasonal.setInteracting === 'function') {
+                WaveSeasonal.setInteracting(false, 300);
+            }
 
             const elapsed = Math.max(1, Date.now() - startTime);
             const velocity = Math.abs(dx) / elapsed;

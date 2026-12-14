@@ -86,6 +86,9 @@ const WaveSeasonal = (() => {
         let height = 0;
         let dpr = 1;
         let lastTs = 0;
+        let lastDrawTs = 0;
+        let interactingCount = 0;
+        let interactBoostUntil = 0;
         let bound = false;
         let spriteTheme = '';
         let sprites = null;
@@ -97,6 +100,11 @@ const WaveSeasonal = (() => {
         const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const isLightTheme = () => document.documentElement.getAttribute('data-theme') === 'light';
         const isAndroidDevice = () => document.documentElement.classList.contains('is-android') || /Android/i.test(navigator.userAgent || '');
+        const isIosStandaloneDevice = () => {
+            const cl = document.documentElement.classList;
+            return (cl.contains('is-standalone') || window.navigator.standalone === true)
+                && (cl.contains('is-ios') || /iPhone|iPad|iPod/i.test(navigator.userAgent || ''));
+        };
 
         function buildCrystalSprite(size, strokeColor, lineWidth) {
             const c = document.createElement('canvas');
@@ -190,7 +198,9 @@ const WaveSeasonal = (() => {
         function resize() {
             if (!canvas) return;
             const android = isAndroidDevice();
-            const nextDpr = android ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+            const iosPwa = isIosStandaloneDevice();
+            const maxDpr = android ? 1 : (iosPwa ? 1.25 : 1.5);
+            const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
             const nextW = window.innerWidth || canvas.clientWidth || document.documentElement.clientWidth || 390;
             const nextH = Math.max(
                 window.innerHeight || 0,
@@ -230,6 +240,7 @@ const WaveSeasonal = (() => {
             const isLight = cachedLight;
             const bank = ensureSprites(isLight);
 
+            let transformDirty = false;
             for (let i = 0; i < flakes.length; i++) {
                 const f = flakes[i];
                 if (animate) {
@@ -253,15 +264,23 @@ const WaveSeasonal = (() => {
                     const drawSize = f.r * 2.38;
                     const half = drawSize * 0.5;
                     if (android) {
+                        if (transformDirty) {
+                            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                            transformDirty = false;
+                        }
                         ctx.drawImage(sprite, f.x - half, f.y - half, drawSize, drawSize);
                     } else {
                         const cos = Math.cos(f.rot) * dpr;
                         const sin = Math.sin(f.rot) * dpr;
                         ctx.setTransform(cos, sin, -sin, cos, f.x * dpr, f.y * dpr);
                         ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
-                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        transformDirty = true;
                     }
                 } else {
+                    if (transformDirty) {
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        transformDirty = false;
+                    }
                     const dot = f.warm ? bank.dotWarm : bank.dotCool;
                     const drawSize = f.r * 2.46;
                     const half = drawSize * 0.5;
@@ -281,10 +300,28 @@ const WaveSeasonal = (() => {
                 }
                 splashDone = true;
             }
+            const busyGesture = interactingCount > 0 || (interactBoostUntil > ts);
+            if (busyGesture && lastDrawTs && (ts - lastDrawTs) < 31) {
+                rafId = requestAnimationFrame(tick);
+                return;
+            }
             const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
             lastTs = ts;
+            lastDrawTs = ts;
             renderFrame(dt, true, ts);
             rafId = requestAnimationFrame(tick);
+        }
+
+        function setInteracting(on, holdMs = 260) {
+            if (on) {
+                interactingCount++;
+            } else {
+                interactingCount = Math.max(0, interactingCount - 1);
+                if (holdMs > 0) {
+                    const until = performance.now() + holdMs;
+                    if (until > interactBoostUntil) interactBoostUntil = until;
+                }
+            }
         }
 
         function pause() {
@@ -296,6 +333,7 @@ const WaveSeasonal = (() => {
             }
             running = false;
             lastTs = 0;
+            lastDrawTs = 0;
         }
 
         function resume() {
@@ -313,6 +351,9 @@ const WaveSeasonal = (() => {
                 rafId = 0;
             }
             lastTs = 0;
+            lastDrawTs = 0;
+            interactingCount = 0;
+            interactBoostUntil = 0;
             lastThemeCheck = 0;
             if (canvas) canvas.classList.remove('is-snowing');
             if (ctx && width && height) {
@@ -371,7 +412,7 @@ const WaveSeasonal = (() => {
             rafId = requestAnimationFrame(tick);
         }
 
-        return { start, stop, pause, resume };
+        return { start, stop, pause, resume, setInteracting };
     })();
 
     function svgEl(tag, attrs) {
@@ -588,6 +629,10 @@ const WaveSeasonal = (() => {
         else Snowfall.resume();
     }
 
+    function setInteracting(on, holdMs) {
+        Snowfall.setInteracting(!!on, holdMs);
+    }
+
     // Ставим data-season сразу в <head> до первого рендера
     if (newYearActive) {
         document.documentElement.setAttribute('data-season', 'newyear');
@@ -611,6 +656,7 @@ const WaveSeasonal = (() => {
         setSeasonalEnabled,
         syncSettingsRow,
         syncNewYear,
-        setPaused
+        setPaused,
+        setInteracting
     };
 })();

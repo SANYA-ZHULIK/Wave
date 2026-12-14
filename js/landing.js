@@ -168,13 +168,11 @@ function syncAuthVisibility() {
 function resetBrowserViewport(forceMetaNudge = false) {
     if (!isBrowserMode()) return;
     try {
-        if (typeof TG !== 'undefined' && typeof TG.syncViewportHeight === 'function') {
-            TG.syncViewportHeight(forceMetaNudge);
+        if (forceMetaNudge && typeof TG !== 'undefined' && typeof TG.syncViewportHeight === 'function') {
+            TG.syncViewportHeight(true);
         }
-        if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) {
+        if (window.scrollY || window.scrollX) {
             window.scrollTo(0, 0);
-            document.documentElement.scrollTop = 0;
-            document.body.scrollTop = 0;
         }
     } catch (e) {}
 }
@@ -213,10 +211,8 @@ function show(n) {
         });
     }
     applyBack();
-    if (isBrowserMode()) {
-        resetBrowserViewport();
-        requestAnimationFrame(resetBrowserViewport);
-        setTimeout(resetBrowserViewport, 80);
+    if (isBrowserMode() && (window.scrollY || window.scrollX)) {
+        resetBrowserViewport(false);
     }
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === 4) ensureCitiesLoaded();
