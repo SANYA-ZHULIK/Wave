@@ -1066,12 +1066,15 @@ function resetProfilePulse() {
     if (sec) sec.hidden = true;
 }
 
-function pluralTimes(n) {
+function pluralViews(n) {
     const m10 = n % 10;
     const m100 = n % 100;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} раза`;
-    return `${n} раз`;
+    if (m10 === 1 && m100 !== 11) return `${n} просмотр`;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} просмотра`;
+    return `${n} просмотров`;
 }
+
+const PULSE_DOW = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 function renderProfilePulse(d) {
     const sec = $('profPulseSection');
@@ -1084,26 +1087,29 @@ function renderProfilePulse(d) {
     sec.hidden = false;
     card.classList.remove('is-loading');
 
+    const viewsToday = Number(d.views_today) || 0;
     const views = Number(d.views_7d) || 0;
     const viewsPrev = Number(d.views_prev_7d) || 0;
     const lingered = Number(d.lingered_7d) || 0;
     const photoOpens = Number(d.photo_opens_7d) || 0;
     const likes = Number(d.likes_7d) || 0;
+    const matches = Number(d.matches_7d) || 0;
+    const sameCityViews = Number(d.same_city_views_7d) || 0;
+    const topViewerCity = d.top_viewer_city ? String(d.top_viewer_city).trim() : '';
     const pct = d.city_percentile != null ? Number(d.city_percentile) : null;
     const topIntentKey = d.top_intent ? String(d.top_intent) : '';
+    const daily = Array.isArray(d.daily_views) ? d.daily_views : [];
 
-    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = String(views);
-    if ($('pulseLingerVal')) $('pulseLingerVal').textContent = String(lingered);
-    if ($('pulseLikesVal')) $('pulseLikesVal').textContent = String(likes);
+    const liveDot = $('profPulseLiveDot');
+    if (liveDot) liveDot.classList.toggle('is-live', viewsToday > 0 || likes > 0);
 
-    const deltaEl = $('pulseViewsDelta');
-    if (deltaEl) {
-        if (viewsPrev > 0 && views > viewsPrev) {
-            const diffPct = Math.min(999, Math.round(((views - viewsPrev) / viewsPrev) * 100));
-            deltaEl.textContent = `+${diffPct}%`;
-            deltaEl.hidden = false;
+    const todayEl = $('profPulseToday');
+    if (todayEl) {
+        if (viewsToday > 0) {
+            todayEl.textContent = `+${viewsToday} сегодня`;
+            todayEl.hidden = false;
         } else {
-            deltaEl.hidden = true;
+            todayEl.hidden = true;
         }
     }
 
@@ -1117,26 +1123,140 @@ function renderProfilePulse(d) {
         }
     }
 
+    // 7-дневный интерактивный график просмотров
+    const chartWrap = $('profPulseChartWrap');
+    const barsEl = $('pulseBars');
+    const captionEl = $('pulseChartCaption');
+    const peakEl = $('pulseChartPeak');
+    if (chartWrap && barsEl) {
+        if (daily.length === 7) {
+            chartWrap.hidden = false;
+            const maxVal = Math.max(1, ...daily.map((x) => Number(x.views) || 0));
+            const peakVal = Math.max(0, ...daily.map((x) => Number(x.views) || 0));
+            const resetMeta = () => {
+                if (captionEl) captionEl.textContent = 'Активность за 7 дней';
+                if (peakEl) peakEl.textContent = peakVal > 0 ? `пик ${peakVal}/д` : 'пока тихо';
+            };
+            resetMeta();
+            barsEl.innerHTML = '';
+            daily.forEach((item, idx) => {
+                const v = Number(item.views) || 0;
+                const lg = Number(item.lingered) || 0;
+                const dow = PULSE_DOW[Number(item.dow)] || '';
+                const isToday = idx === daily.length - 1;
+                const col = document.createElement('button');
+                col.type = 'button';
+                col.className = 'prof-pulse-bar-col' + (isToday ? ' is-today' : '') + (v === 0 ? ' is-empty' : '');
+                col.setAttribute('role', 'listitem');
+                col.setAttribute('aria-label', `${isToday ? 'Сегодня' : dow}: ${pluralViews(v)}`);
+
+                const track = document.createElement('span');
+                track.className = 'prof-pulse-bar-track';
+                const fill = document.createElement('span');
+                fill.className = 'prof-pulse-bar-fill';
+                const hPct = v > 0 ? Math.max(16, Math.round((v / maxVal) * 100)) : 8;
+                fill.style.height = `${hPct}%`;
+                track.appendChild(fill);
+
+                const lbl = document.createElement('span');
+                lbl.className = 'prof-pulse-bar-dow';
+                lbl.textContent = isToday ? 'Сег' : dow;
+
+                col.append(track, lbl);
+                col.addEventListener('click', () => {
+                    TG.pick();
+                    const wasSel = col.classList.contains('is-selected');
+                    barsEl.querySelectorAll('.prof-pulse-bar-col.is-selected').forEach((b) => b.classList.remove('is-selected'));
+                    if (wasSel) {
+                        resetMeta();
+                        return;
+                    }
+                    col.classList.add('is-selected');
+                    const dayName = isToday ? 'Сегодня' : (idx === daily.length - 2 ? 'Вчера' : dow);
+                    if (captionEl) captionEl.textContent = `${dayName}: ${pluralViews(v)}`;
+                    if (peakEl) peakEl.textContent = lg > 0 ? `задержались: ${lg}` : '';
+                });
+                barsEl.appendChild(col);
+            });
+        } else {
+            chartWrap.hidden = true;
+        }
+    }
+
+    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = String(views);
+    if ($('pulseLingerVal')) $('pulseLingerVal').textContent = String(lingered);
+    if ($('pulsePhotoVal')) $('pulsePhotoVal').textContent = String(photoOpens);
+    if ($('pulseLikesVal')) $('pulseLikesVal').textContent = String(likes);
+
+    const deltaEl = $('pulseViewsDelta');
+    if (deltaEl) {
+        if (viewsPrev > 0 && views > viewsPrev) {
+            const diffPct = Math.min(999, Math.round(((views - viewsPrev) / viewsPrev) * 100));
+            deltaEl.textContent = `+${diffPct}%`;
+            deltaEl.hidden = false;
+        } else {
+            deltaEl.hidden = true;
+        }
+    }
+    const viewsSub = $('pulseViewsSub');
+    if (viewsSub) {
+        viewsSub.textContent = viewsPrev > 0 ? `прошлая нед: ${viewsPrev}` : 'за 7 дней';
+    }
+
+    const lingerRateEl = $('pulseLingerRate');
+    if (lingerRateEl) {
+        if (views > 0 && lingered > 0) {
+            const rate = Math.min(100, Math.round((lingered / views) * 100));
+            lingerRateEl.textContent = `${rate}%`;
+            lingerRateEl.hidden = false;
+        } else {
+            lingerRateEl.hidden = true;
+        }
+    }
+
+    const matchesBadge = $('pulseMatchesBadge');
+    if (matchesBadge) {
+        if (matches > 0) {
+            matchesBadge.textContent = `взаимных: ${matches}`;
+            matchesBadge.hidden = false;
+        } else {
+            matchesBadge.hidden = true;
+        }
+    }
+
+    // Нижние чипы-инсайты (интерес + география)
+    const chipsBox = $('profPulseChips');
+    if (chipsBox) {
+        chipsBox.innerHTML = '';
+        const makeChip = (prefix, boldText) => {
+            const chip = document.createElement('span');
+            chip.className = 'prof-pulse-chip';
+            chip.append(
+                document.createTextNode(prefix),
+                Object.assign(document.createElement('b'), { textContent: boldText })
+            );
+            return chip;
+        };
+        if (topIntentKey && INTENTS[topIntentKey]) {
+            chipsBox.appendChild(makeChip('Цепляет: ', INTENTS[topIntentKey]));
+        }
+        if (views >= 2 && sameCityViews > 0 && profile.city) {
+            const cityShare = Math.min(100, Math.round((sameCityViews / views) * 100));
+            chipsBox.appendChild(makeChip('Из вашего города: ', `${cityShare}%`));
+        } else if (topViewerCity) {
+            chipsBox.appendChild(makeChip('Чаще смотрят: ', topViewerCity));
+        }
+        chipsBox.hidden = chipsBox.childElementCount === 0;
+    }
+
     const insEl = $('profPulseInsight');
     if (insEl) {
         insEl.innerHTML = '';
-        if (topIntentKey && INTENTS[topIntentKey]) {
-            insEl.append(
-                document.createTextNode('Чаще всего цепляет: '),
-                Object.assign(document.createElement('b'), { textContent: INTENTS[topIntentKey] })
-            );
-            insEl.hidden = false;
-        } else if (photoOpens > 0) {
-            insEl.append(
-                document.createTextNode('Ваше фото открывали на весь экран '),
-                Object.assign(document.createElement('b'), { textContent: pluralTimes(photoOpens) })
-            );
-            insEl.hidden = false;
-        } else if (views === 0 && likes === 0) {
-            insEl.textContent = 'Как только анкету начнут смотреть в ленте, здесь появится ваша статистика';
+        if (views === 0 && likes === 0) {
+            insEl.textContent = 'Как только вашу анкету начнут смотреть в ленте, здесь оживёт график и статистика';
             insEl.hidden = false;
         } else if (!(profile.bio || '').trim() && views >= 3) {
-            insEl.textContent = 'Совет: добавьте пару строк «О себе» — такие анкеты собирают больше волн';
+            insEl.textContent = 'Совет: добавьте пару строк «О себе» — такие анкеты чаще задерживают взгляд и собирают волны';
             insEl.hidden = false;
         } else {
             insEl.hidden = true;

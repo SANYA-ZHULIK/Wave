@@ -172,7 +172,7 @@ REVOKE EXECUTE ON FUNCTION public.track_profile_views(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.track_profile_views(jsonb) TO authenticated;
 
 
--- 5. Личный «Пульс анкеты» текущего пользователя (за 7 дней + динамика + инсайты)
+-- 5. Личный «Пульс анкеты» текущего пользователя (за 7 дней + график + динамика + инсайты)
 CREATE OR REPLACE FUNCTION public.my_profile_pulse()
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -184,13 +184,18 @@ declare
     v_today date := (now() AT TIME ZONE 'utc')::date;
     v_my_city text;
     v_my_intents text[];
+    v_views_today int := 0;
     v_views_7d int := 0;
     v_views_prev_7d int := 0;
     v_lingered_7d int := 0;
     v_photo_opens_7d int := 0;
     v_likes_7d int := 0;
     v_likes_prev_7d int := 0;
+    v_matches_7d int := 0;
+    v_same_city_views_7d int := 0;
+    v_top_viewer_city text := null;
     v_top_intent text := null;
+    v_daily jsonb := '[]'::jsonb;
     v_city_total int := 0;
     v_city_better int := 0;
     v_my_score int := 0;
@@ -210,23 +215,76 @@ begin
         return null;
     end if;
 
-    -- Просмотры, удержание и открытия фото за текущие и прошлые 7 дней
+    -- Просмотры (сегодня, 7д, прошлые 7д), удержание и открытия фото
     select
+        count(*) filter (where pv.view_day = v_today)::int,
         count(*) filter (where pv.view_day >= v_today - 6)::int,
         count(*) filter (where pv.view_day >= v_today - 13 and pv.view_day < v_today - 6)::int,
         count(*) filter (where pv.view_day >= v_today - 6 and (pv.lingered or pv.opened_photo))::int,
         count(*) filter (where pv.view_day >= v_today - 6 and pv.opened_photo)::int
-      into v_views_7d, v_views_prev_7d, v_lingered_7d, v_photo_opens_7d
+      into v_views_today, v_views_7d, v_views_prev_7d, v_lingered_7d, v_photo_opens_7d
       from public.profile_views pv
      where pv.target_id = me
        and pv.view_day >= v_today - 13;
 
-    -- Входящие волны за текущие и прошлые 7 дней (без заблокированных)
+    -- Распределение просмотров по дням за последние 7 дней (для мини-графика)
+    with days as (
+        select generate_series(v_today - 6, v_today, interval '1 day')::date as d
+    ),
+    agg as (
+        select pv.view_day as d,
+               count(*)::int as views,
+               count(*) filter (where pv.lingered or pv.opened_photo)::int as lingered
+          from public.profile_views pv
+         where pv.target_id = me
+           and pv.view_day >= v_today - 6
+         group by pv.view_day
+    )
+    select coalesce(
+        jsonb_agg(
+            jsonb_build_object(
+                'day', to_char(days.d, 'YYYY-MM-DD'),
+                'dow', extract(isodow from days.d)::int,
+                'views', coalesce(agg.views, 0),
+                'lingered', coalesce(agg.lingered, 0)
+            )
+            order by days.d
+        ),
+        '[]'::jsonb
+    )
+      into v_daily
+      from days
+      left join agg on agg.d = days.d;
+
+    -- География зрителей за 7 дней (сколько из своего города + самый частый город зрителей)
+    if v_views_7d > 0 then
+        select count(*) filter (where coalesce(p.city_key, public._city_key(p.city)) = v_my_city)::int
+          into v_same_city_views_7d
+          from public.profile_views pv
+          join public.profiles p on p.tg_id = pv.viewer_id
+         where pv.target_id = me
+           and pv.view_day >= v_today - 6;
+
+        select p.city
+          into v_top_viewer_city
+          from public.profile_views pv
+          join public.profiles p on p.tg_id = pv.viewer_id
+         where pv.target_id = me
+           and pv.view_day >= v_today - 6
+           and nullif(btrim(coalesce(p.city, '')), '') is not null
+         group by p.city
+         order by count(*) desc
+         limit 1;
+    end if;
+
+    -- Входящие волны и взаимные мэтчи за текущие и прошлые 7 дней (без заблокированных)
     select
         count(*) filter (where w.created_at >= now() - interval '7 days')::int,
         count(*) filter (where w.created_at >= now() - interval '14 days'
-                           and w.created_at < now() - interval '7 days')::int
-      into v_likes_7d, v_likes_prev_7d
+                           and w.created_at < now() - interval '7 days')::int,
+        count(*) filter (where w.status = 'matched'
+                           and coalesce(w.resolved_at, w.created_at) >= now() - interval '7 days')::int
+      into v_likes_7d, v_likes_prev_7d, v_matches_7d
       from public.waves w
      where w.to_id = me
        and w.created_at >= now() - interval '14 days'
@@ -309,14 +367,19 @@ begin
     end if;
 
     return jsonb_build_object(
+        'views_today', v_views_today,
         'views_7d', v_views_7d,
         'views_prev_7d', v_views_prev_7d,
         'lingered_7d', v_lingered_7d,
         'photo_opens_7d', v_photo_opens_7d,
         'likes_7d', v_likes_7d,
         'likes_prev_7d', v_likes_prev_7d,
+        'matches_7d', v_matches_7d,
+        'same_city_views_7d', v_same_city_views_7d,
+        'top_viewer_city', v_top_viewer_city,
         'top_intent', v_top_intent,
-        'city_percentile', v_pct
+        'city_percentile', v_pct,
+        'daily_views', v_daily
     );
 end;
 $function$;
