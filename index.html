@@ -100,7 +100,7 @@
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=85">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=76">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=98">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=99">
     <link rel="preload" as="script" data-wave-script href="js/feed.js?v=121">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=106">
 
@@ -143,7 +143,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=132"
+        href="css/auth.css?v=133"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -696,57 +696,49 @@
                     <div class="set-group prof-pulse-card" id="profPulseCard">
                         <div class="prof-pulse-chart-wrap" id="profPulseChartWrap">
                             <div class="prof-pulse-chart-meta">
-                                <span class="prof-pulse-chart-caption" id="pulseChartCaption">Активность за неделю</span>
+                                <span class="prof-pulse-chart-caption" id="pulseChartCaption">Активность за 7 дней</span>
                                 <span class="prof-pulse-chart-peak" id="pulseChartPeak"></span>
                             </div>
-                            <div class="prof-pulse-bars" id="pulseBars" role="list" aria-label="Просмотры по дням"></div>
+                            <div class="prof-pulse-wave-stage" id="pulseWaveStage">
+                                <svg class="prof-pulse-svg" id="pulseWaveSvg" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"></svg>
+                                <div class="prof-pulse-points" id="pulseBars" role="list" aria-label="Просмотры по дням"></div>
+                            </div>
+                            <div class="prof-pulse-dows" id="pulseDows" aria-hidden="true"></div>
                         </div>
                         <div class="prof-pulse-grid">
                             <div class="prof-pulse-tile">
                                 <div class="prof-pulse-tile-top">
-                                    <span class="prof-pulse-ico is-views" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    </span>
+                                    <span class="prof-pulse-lbl">Просмотров</span>
                                     <span class="prof-pulse-delta" id="pulseViewsDelta" hidden></span>
                                 </div>
                                 <div class="prof-pulse-val" id="pulseViewsVal">0</div>
-                                <div class="prof-pulse-lbl">Просмотров</div>
                                 <div class="prof-pulse-sub" id="pulseViewsSub">за 7 дней</div>
                             </div>
                             <div class="prof-pulse-tile">
                                 <div class="prof-pulse-tile-top">
-                                    <span class="prof-pulse-ico is-linger" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                                    </span>
+                                    <span class="prof-pulse-lbl">Задержались</span>
                                     <span class="prof-pulse-pill-mini" id="pulseLingerRate" hidden></span>
                                 </div>
                                 <div class="prof-pulse-val" id="pulseLingerVal">0</div>
-                                <div class="prof-pulse-lbl">Задержались</div>
                                 <div class="prof-pulse-sub">рассматривали анкету</div>
                             </div>
                             <div class="prof-pulse-tile">
                                 <div class="prof-pulse-tile-top">
-                                    <span class="prof-pulse-ico is-photo" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-                                    </span>
+                                    <span class="prof-pulse-lbl">Открыли фото</span>
                                 </div>
                                 <div class="prof-pulse-val" id="pulsePhotoVal">0</div>
-                                <div class="prof-pulse-lbl">Открыли фото</div>
                                 <div class="prof-pulse-sub">на весь экран</div>
                             </div>
                             <div class="prof-pulse-tile">
                                 <div class="prof-pulse-tile-top">
-                                    <span class="prof-pulse-ico is-likes" aria-hidden="true">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                                    </span>
+                                    <span class="prof-pulse-lbl">Волн</span>
                                     <span class="prof-pulse-pill-mini" id="pulseMatchesBadge" hidden></span>
                                 </div>
                                 <div class="prof-pulse-val" id="pulseLikesVal">0</div>
-                                <div class="prof-pulse-lbl">Волн</div>
                                 <div class="prof-pulse-sub" id="pulseLikesSub">входящих симпатий</div>
                             </div>
                         </div>
-                        <div class="prof-pulse-chips" id="profPulseChips" hidden></div>
+                        <div class="prof-pulse-facts" id="profPulseChips" hidden></div>
                         <div class="prof-pulse-insight" id="profPulseInsight" hidden></div>
                     </div>
                 </div>

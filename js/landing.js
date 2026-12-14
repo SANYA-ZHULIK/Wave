@@ -1123,55 +1123,115 @@ function renderProfilePulse(d) {
         }
     }
 
-    // 7-дневный интерактивный график просмотров
+    // 7-дневный волновой SVG-график просмотров
     const chartWrap = $('profPulseChartWrap');
+    const waveSvg = $('pulseWaveSvg');
     const barsEl = $('pulseBars');
+    const dowsEl = $('pulseDows');
     const captionEl = $('pulseChartCaption');
     const peakEl = $('pulseChartPeak');
-    if (chartWrap && barsEl) {
+    if (chartWrap && waveSvg && barsEl && dowsEl) {
         if (daily.length === 7) {
             chartWrap.hidden = false;
-            const maxVal = Math.max(1, ...daily.map((x) => Number(x.views) || 0));
-            const peakVal = Math.max(0, ...daily.map((x) => Number(x.views) || 0));
+            const vals = daily.map((x) => Number(x.views) || 0);
+            const peakVal = Math.max(0, ...vals);
+            const maxVal = Math.max(1, peakVal);
+            let peakIdx = -1;
+            if (peakVal > 0) {
+                for (let i = vals.length - 1; i >= 0; i--) {
+                    if (vals[i] === peakVal) { peakIdx = i; break; }
+                }
+            }
+            const W = 320, H = 96, yTop = 22, yBase = 86;
+            const pts = vals.map((v, i) => ({
+                x: ((i + 0.5) / 7) * W,
+                y: peakVal > 0 ? (yBase - (v / maxVal) * (yBase - yTop)) : yBase
+            }));
+            let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p0 = pts[i], p1 = pts[i + 1];
+                const dx = (p1.x - p0.x) * 0.44;
+                lineD += ` C ${(p0.x + dx).toFixed(1)} ${p0.y.toFixed(1)}, ${(p1.x - dx).toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+            }
+            const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${yBase} L ${pts[0].x.toFixed(1)} ${yBase} Z`;
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const cStart = isLight ? 'var(--l-brand)' : 'var(--sec-bright)';
+            const cEnd = isLight ? 'var(--l-accent-mid)' : 'var(--accent)';
+            waveSvg.innerHTML =
+                `<defs>` +
+                `<linearGradient id="pulseWaveStroke" x1="0%" y1="0%" x2="100%" y2="0%">` +
+                `<stop offset="0%" style="stop-color:${cStart}" />` +
+                `<stop offset="100%" style="stop-color:${cEnd}" />` +
+                `</linearGradient>` +
+                `<linearGradient id="pulseWaveArea" x1="0%" y1="0%" x2="0%" y2="100%">` +
+                `<stop offset="0%" style="stop-color:${cEnd}" stop-opacity="${isLight ? '0.24' : '0.32'}" />` +
+                `<stop offset="65%" style="stop-color:${cStart}" stop-opacity="${isLight ? '0.07' : '0.1'}" />` +
+                `<stop offset="100%" style="stop-color:${cStart}" stop-opacity="0" />` +
+                `</linearGradient>` +
+                `</defs>` +
+                `<line class="prof-pulse-gridline" x1="0" y1="22" x2="${W}" y2="22" />` +
+                `<line class="prof-pulse-gridline" x1="0" y1="54" x2="${W}" y2="54" />` +
+                `<line class="prof-pulse-baseline" x1="0" y1="${yBase}" x2="${W}" y2="${yBase}" />` +
+                `<path d="${areaD}" fill="url(#pulseWaveArea)" />` +
+                `<path class="prof-pulse-line-glow" d="${lineD}" />` +
+                `<path class="prof-pulse-line" d="${lineD}" stroke="url(#pulseWaveStroke)" />`;
+
             const resetMeta = () => {
                 if (captionEl) captionEl.textContent = 'Активность за 7 дней';
                 if (peakEl) peakEl.textContent = peakVal > 0 ? `пик ${peakVal}/д` : 'пока тихо';
             };
             resetMeta();
             barsEl.innerHTML = '';
+            dowsEl.innerHTML = '';
+
+            const dowEls = [];
             daily.forEach((item, idx) => {
-                const v = Number(item.views) || 0;
+                const v = vals[idx];
                 const lg = Number(item.lingered) || 0;
                 const dow = PULSE_DOW[Number(item.dow)] || '';
                 const isToday = idx === daily.length - 1;
+                const isPeak = idx === peakIdx && !isToday;
+                const bottomPct = ((H - pts[idx].y) / H) * 100;
+
                 const col = document.createElement('button');
                 col.type = 'button';
-                col.className = 'prof-pulse-bar-col' + (isToday ? ' is-today' : '') + (v === 0 ? ' is-empty' : '');
+                col.className = 'prof-pulse-pt-col'
+                    + (isToday ? ' is-today' : '')
+                    + (isPeak ? ' is-peak' : '')
+                    + (v === 0 ? ' is-empty' : '');
                 col.setAttribute('role', 'listitem');
                 col.setAttribute('aria-label', `${isToday ? 'Сегодня' : dow}: ${pluralViews(v)}`);
 
-                const track = document.createElement('span');
-                track.className = 'prof-pulse-bar-track';
-                const fill = document.createElement('span');
-                fill.className = 'prof-pulse-bar-fill';
-                const hPct = v > 0 ? Math.max(16, Math.round((v / maxVal) * 100)) : 8;
-                fill.style.height = `${hPct}%`;
-                track.appendChild(fill);
+                const guide = document.createElement('span');
+                guide.className = 'prof-pulse-pt-guide';
+                const dot = document.createElement('span');
+                dot.className = 'prof-pulse-pt-dot';
+                dot.style.bottom = `${bottomPct.toFixed(2)}%`;
 
-                const lbl = document.createElement('span');
-                lbl.className = 'prof-pulse-bar-dow';
-                lbl.textContent = isToday ? 'Сег' : dow;
+                const valLbl = document.createElement('span');
+                valLbl.className = 'prof-pulse-pt-val';
+                valLbl.textContent = v > 0 ? String(v) : '';
+                valLbl.style.bottom = `calc(${bottomPct.toFixed(2)}% + 10px)`;
 
-                col.append(track, lbl);
+                col.append(guide, dot, valLbl);
+
+                const dowEl = document.createElement('span');
+                dowEl.className = 'prof-pulse-dow' + (isToday ? ' is-today' : '');
+                dowEl.textContent = isToday ? 'Сег' : dow;
+                dowEls.push(dowEl);
+                dowsEl.appendChild(dowEl);
+
                 col.addEventListener('click', () => {
                     TG.pick();
                     const wasSel = col.classList.contains('is-selected');
-                    barsEl.querySelectorAll('.prof-pulse-bar-col.is-selected').forEach((b) => b.classList.remove('is-selected'));
+                    barsEl.querySelectorAll('.prof-pulse-pt-col.is-selected').forEach((b) => b.classList.remove('is-selected'));
+                    dowEls.forEach((el) => el.classList.remove('is-selected'));
                     if (wasSel) {
                         resetMeta();
                         return;
                     }
                     col.classList.add('is-selected');
+                    dowEl.classList.add('is-selected');
                     const dayName = isToday ? 'Сегодня' : (idx === daily.length - 2 ? 'Вчера' : dow);
                     if (captionEl) captionEl.textContent = `${dayName}: ${pluralViews(v)}`;
                     if (peakEl) peakEl.textContent = lg > 0 ? `задержались: ${lg}` : '';
@@ -1224,27 +1284,30 @@ function renderProfilePulse(d) {
         }
     }
 
-    // Нижние чипы-инсайты (интерес + география)
+    // Полноширинные строки инсайтов («Цепляет» и «Из вашего города / Чаще смотрят»)
     const chipsBox = $('profPulseChips');
     if (chipsBox) {
         chipsBox.innerHTML = '';
-        const makeChip = (prefix, boldText) => {
-            const chip = document.createElement('span');
-            chip.className = 'prof-pulse-chip';
-            chip.append(
-                document.createTextNode(prefix),
-                Object.assign(document.createElement('b'), { textContent: boldText })
-            );
-            return chip;
+        const makeFact = (label, value) => {
+            const row = document.createElement('div');
+            row.className = 'prof-pulse-fact';
+            const k = document.createElement('span');
+            k.className = 'prof-pulse-fact-k';
+            k.textContent = label;
+            const v = document.createElement('span');
+            v.className = 'prof-pulse-fact-v';
+            v.textContent = value;
+            row.append(k, v);
+            return row;
         };
         if (topIntentKey && INTENTS[topIntentKey]) {
-            chipsBox.appendChild(makeChip('Цепляет: ', INTENTS[topIntentKey]));
+            chipsBox.appendChild(makeFact('Чаще всего цепляет', INTENTS[topIntentKey]));
         }
         if (views >= 2 && sameCityViews > 0 && profile.city) {
             const cityShare = Math.min(100, Math.round((sameCityViews / views) * 100));
-            chipsBox.appendChild(makeChip('Из вашего города: ', `${cityShare}%`));
+            chipsBox.appendChild(makeFact('Из вашего города', `${cityShare}%`));
         } else if (topViewerCity) {
-            chipsBox.appendChild(makeChip('Чаще смотрят: ', topViewerCity));
+            chipsBox.appendChild(makeFact('Чаще смотрят из', topViewerCity));
         }
         chipsBox.hidden = chipsBox.childElementCount === 0;
     }
