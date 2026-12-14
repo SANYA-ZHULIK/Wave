@@ -266,8 +266,13 @@ html.is-ios.is-standalone .crop-modal {
 
 .auth-screen { justify-content: flex-start; overflow-y: auto; }
 .auth-screen > :first-child { margin-top: auto; }
+.auth-screen > .ny-garland-screen + .auth-progress { margin-top: auto; }
 .auth-screen > .auth-progress[hidden] + .auth-header { margin-top: auto; }
+.auth-screen > .ny-garland-screen + .auth-progress[hidden] + .auth-header { margin-top: auto; }
 .auth-screen > :last-child  { margin-bottom: auto; }
+.auth-screen > .auth-progress,
+.auth-screen > .auth-header,
+.auth-screen > .auth-form { position: relative; z-index: 2; }
 html.has-web-back .auth-screen { padding: calc(64px + var(--safe-top)) 30px calc(40px + var(--safe-bottom)); }
 
 .chip-group.wrap { flex-wrap: wrap; justify-content: center; }
@@ -338,7 +343,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     opacity: 1; visibility: visible; pointer-events: all;
 }
 
-.feed-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; gap: 8px; width: 100%; }
+.feed-head { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; gap: 8px; width: 100%; }
 .is-fullscreen .feed-head { padding: 8px 16px 6px; }
 #screen-feed .feed-head,
 #screen-feed .feed-chips-bar { max-width: 464px; width: 100%; margin: 0 auto; }
@@ -1885,8 +1890,6 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 #screen-about .feed-head,
 #screen-rules .feed-head,
 #screen-settings .feed-head {
-    position: relative;
-    z-index: 2;
     max-width: 540px;
     margin: 0 auto;
 }

@@ -382,29 +382,23 @@ const WaveSeasonal = (() => {
         return el;
     }
 
-    let garlandSvgEl = null;
+    let garlandSvgs = [];
     let garlandTilesBuilt = 0;
 
-    function renderGarlandTiles(force = false) {
-        if (!garlandSvgEl) return;
-        const vw = Math.max(GARLAND_TILE_W, window.innerWidth || document.documentElement.clientWidth || GARLAND_TILE_W);
-        const tiles = Math.max(1, Math.ceil(vw / GARLAND_TILE_W));
-        if (!force && tiles === garlandTilesBuilt) return;
-        garlandTilesBuilt = tiles;
-
+    function buildGarlandTemplate(tiles) {
+        const svg = svgEl('svg', { fill: 'none' });
         const totalW = tiles * GARLAND_TILE_W;
-        garlandSvgEl.setAttribute('viewBox', `0 0 ${totalW} ${GARLAND_VIEW_H}`);
-        garlandSvgEl.setAttribute('width', String(totalW));
-        garlandSvgEl.setAttribute('height', String(GARLAND_VIEW_H));
-        garlandSvgEl.setAttribute('preserveAspectRatio', 'xMinYMin meet');
-        garlandSvgEl.textContent = '';
+        svg.setAttribute('viewBox', `0 0 ${totalW} ${GARLAND_VIEW_H}`);
+        svg.setAttribute('width', String(totalW));
+        svg.setAttribute('height', String(GARLAND_VIEW_H));
+        svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
 
         let pathD = '';
         for (let i = 0; i < tiles; i++) {
             const ox = i * GARLAND_TILE_W;
             pathD += (i ? ' ' : '') + GARLAND_WIRE_SEG(ox);
         }
-        garlandSvgEl.appendChild(svgEl('path', {
+        svg.appendChild(svgEl('path', {
             class: 'ny-garland-wire',
             d: pathD
         }));
@@ -424,10 +418,32 @@ const WaveSeasonal = (() => {
                 g.appendChild(svgEl('circle', { class: `ny-bulb ${lamp.b}`, cx: (ox + lamp.cx).toFixed(1), cy: lamp.cy, r: lamp.rb }));
             });
         }
-        garlandSvgEl.appendChild(groups.d1);
-        garlandSvgEl.appendChild(groups.d2);
-        garlandSvgEl.appendChild(groups.d3);
-        garlandSvgEl.appendChild(groups.d4);
+        svg.appendChild(groups.d1);
+        svg.appendChild(groups.d2);
+        svg.appendChild(groups.d3);
+        svg.appendChild(groups.d4);
+        return svg;
+    }
+
+    function renderGarlandTiles(force = false) {
+        if (!garlandSvgs.length) return;
+        const vw = Math.max(GARLAND_TILE_W, window.innerWidth || document.documentElement.clientWidth || GARLAND_TILE_W);
+        const tiles = Math.max(1, Math.ceil(vw / GARLAND_TILE_W));
+        if (!force && tiles === garlandTilesBuilt) return;
+        garlandTilesBuilt = tiles;
+
+        const tpl = buildGarlandTemplate(tiles);
+        garlandSvgs.forEach((svg) => {
+            const src = tpl.cloneNode(true);
+            svg.setAttribute('viewBox', src.getAttribute('viewBox'));
+            svg.setAttribute('width', src.getAttribute('width'));
+            svg.setAttribute('height', src.getAttribute('height'));
+            svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+            svg.textContent = '';
+            while (src.firstChild) {
+                svg.appendChild(src.firstChild);
+            }
+        });
     }
 
     function mountOverlay() {
@@ -439,20 +455,30 @@ const WaveSeasonal = (() => {
         snow.id = 'nySnow';
         snow.setAttribute('aria-hidden', 'true');
 
-        const garland = document.createElement('div');
-        garland.className = 'ny-garland ny-only';
-        garland.setAttribute('aria-hidden', 'true');
+        const createGarlandNode = (extraClass) => {
+            const g = document.createElement('div');
+            g.className = 'ny-garland ny-only' + (extraClass ? ' ' + extraClass : '');
+            g.setAttribute('aria-hidden', 'true');
+            const svg = svgEl('svg', { fill: 'none' });
+            g.appendChild(svg);
+            garlandSvgs.push(svg);
+            return g;
+        };
 
-        garlandSvgEl = svgEl('svg', { fill: 'none' });
+        const bodyGarland = createGarlandNode('');
+        document.body.insertBefore(bodyGarland, document.body.firstChild);
+        document.body.insertBefore(snow, bodyGarland);
+
+        document.querySelectorAll('.feed-screen, .auth-screen').forEach((screen) => {
+            screen.insertBefore(createGarlandNode('ny-garland-screen'), screen.firstChild);
+        });
+
         renderGarlandTiles(true);
-        garland.appendChild(garlandSvgEl);
 
         window.addEventListener('resize', () => {
             if (newYearActive) renderGarlandTiles(false);
         }, { passive: true });
 
-        document.body.insertBefore(garland, document.body.firstChild);
-        document.body.insertBefore(snow, garland);
         return true;
     }
 
