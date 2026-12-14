@@ -1052,6 +1052,7 @@ function renderDone() {
     if ($('profValCity')) $('profValCity').textContent = profile.city || 'Не выбран';
 
     renderProfileUsernameWarn();
+    if (pulseState.data) renderProfilePulse(pulseState.data);
     if (typeof Nav !== 'undefined') Nav.renderDrawer();
 }
 
@@ -1374,15 +1375,13 @@ async function loadProfilePulse(force = false) {
         return;
     }
     const now = Date.now();
-    if (!force && pulseState.data && now - pulseState.fetchedAt < 60000) {
+    if (pulseState.data) {
         renderProfilePulse(pulseState.data);
-        return;
+        if (!force && now - pulseState.fetchedAt < 5000) return;
     }
     if (pulseState.loading) return;
     pulseState.loading = true;
-    if (pulseState.data) {
-        renderProfilePulse(pulseState.data);
-    } else if (card) {
+    if (!pulseState.data && card) {
         card.classList.add('is-loading');
     }
     try {
@@ -1405,6 +1404,17 @@ async function loadProfilePulse(force = false) {
         if (card) card.classList.remove('is-loading');
     }
 }
+
+document.addEventListener('wave:notification', () => {
+    pulseState.fetchedAt = 0;
+    if (step === DONE) loadProfilePulse(true);
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && step === DONE && Date.now() - pulseState.fetchedAt >= 10000) {
+        loadProfilePulse(true);
+    }
+});
 
 function syncFormFromProfile() {
     $('nameInput').value = profile.name;
