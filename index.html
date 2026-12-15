@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=141"
+        href="css/auth.css?v=142"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -1669,18 +1669,32 @@
     <section class="feed-screen" id="screen-premium">
         <div class="profile-bg" aria-hidden="true">
             <svg class="profile-bg-top" viewBox="0 0 400 260" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="premWaveMain" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#B88224" stop-opacity="0" />
+                        <stop offset="28%" stop-color="#EAC56A" stop-opacity="0.72" />
+                        <stop offset="68%" stop-color="#FFF0BE" stop-opacity="0.82" />
+                        <stop offset="100%" stop-color="#C68E32" stop-opacity="0" />
+                    </linearGradient>
+                    <linearGradient id="premWaveSub" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#C68E32" stop-opacity="0" />
+                        <stop offset="35%" stop-color="#EAC56A" stop-opacity="0.34" />
+                        <stop offset="72%" stop-color="#F7DF9C" stop-opacity="0.38" />
+                        <stop offset="100%" stop-color="#B88224" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
                 <path d="M-10 156 C 75 112, 148 188, 224 146 C 296 106, 348 122, 410 148"
-                      stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
+                      stroke="url(#premWaveSub)" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M-10 136 C 72 90, 148 172, 224 128 C 296 88, 348 104, 410 132"
-                      stroke="url(#profWaveMain)" stroke-width="2.5" stroke-linecap="round" filter="url(#profWaveGlow)" />
+                      stroke="url(#premWaveMain)" stroke-width="2.4" stroke-linecap="round" />
             </svg>
             <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 90 C 90 134, 185 50, 280 94 C 340 122, 378 80, 410 88"
-                      stroke="url(#profWaveSub)" stroke-width="1.4" stroke-linecap="round" />
+                      stroke="url(#premWaveSub)" stroke-width="1.4" stroke-linecap="round" />
             </svg>
             <svg class="profile-bg-bottom" viewBox="0 0 400 100" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M-10 60 C 95 30, 195 84, 295 52 C 350 34, 382 44, 410 52"
-                      stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
+                      stroke="url(#premWaveSub)" stroke-width="1.5" stroke-linecap="round" />
             </svg>
         </div>
         <header class="feed-head">
