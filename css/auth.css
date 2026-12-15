@@ -352,23 +352,25 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 .feed-pill {
     position: relative;
     height: 40px;
-    padding: 0 8px;
+    padding: 0 14px;
     border-radius: 12px;
-    border: none;
-    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: #fff;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     font-family: inherit;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.15s ease, opacity 0.18s ease;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
 }
 .feed-pill:active {
-    transform: scale(0.94);
-    opacity: 0.72;
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.11);
 }
 .badge {
     position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
@@ -1251,7 +1253,7 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 .is-android .feed-pill,
 .is-android .slots {
-    background: transparent;
+    background: rgba(var(--bg-elev-rgb), 0.9);
 }
 .is-android .card,
 .is-android .notif-banner,
@@ -1780,18 +1782,21 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0 6px;
+    gap: 10px;
+    padding: 0 13px;
     border-radius: 12px;
     color: #fff;
     font-family: inherit;
-    background: transparent;
-    border: none;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     cursor: pointer;
-    transition: transform 0.15s ease, opacity 0.18s ease;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.22s ease;
 }
 .slots:active {
-    transform: scale(0.94);
-    opacity: 0.76;
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.1);
 }
 .slots-bars {
     display: inline-flex;
@@ -1821,8 +1826,8 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     font-weight: 800;
 }
 .slots.is-full {
-    border-color: transparent;
-    background: transparent;
+    border-color: rgba(255, 107, 107, 0.4);
+    background: rgba(255, 107, 107, 0.08);
 }
 .slots.is-full .slot-bar.full {
     background: #FF6B6B;
@@ -1842,11 +1847,11 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
    v14: боковое меню, профиль, уведомления
 ========================================= */
 .menu-btn {
-    position: relative; width: 40px; height: 40px; border-radius: 12px; border: none; cursor: pointer;
-    background: transparent; color: #fff; font-size: 21px; display: flex; align-items: center; justify-content: center;
-    transition: transform 0.15s ease, opacity 0.18s ease;
+    position: relative; width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer;
+    background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s ease, background 0.18s ease;
 }
-.menu-btn:active { transform: scale(0.92); opacity: 0.72; }
+.menu-btn:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.12); }
 .menu-btn .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #ff6b6b; border: 2px solid var(--bg); }
 .head-spacer { width: 40px; }
 .badge.static { position: static; margin-left: auto; }
@@ -4210,14 +4215,14 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 [data-theme="light"] .menu-btn {
-    background: transparent;
-    border: none;
+    background: var(--l-card);
+    border: 1px solid rgba(var(--l-sec-rgb), 0.14);
     color: var(--l-ink);
-    box-shadow: none;
+    box-shadow: 0 2px 8px rgba(var(--l-ink-rgb), 0.05);
 }
 
 [data-theme="light"] .menu-btn .dot {
-    border-color: var(--l-bg);
+    border-color: var(--l-card);
     background: #E5484D;
 }
 
@@ -4227,15 +4232,14 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 [data-theme="light"] .feed-pill {
-    border: none;
-    background: transparent;
+    border-color: rgba(var(--l-sec-rgb), 0.14);
+    background: var(--l-card);
     color: var(--l-ink);
-    box-shadow: none;
+    box-shadow: 0 2px 8px rgba(var(--l-ink-rgb), 0.05);
 }
 
 [data-theme="light"] .feed-pill:active {
-    background: transparent;
-    opacity: 0.65;
+    background: var(--l-surface);
 }
 
 [data-theme="light"] .chips-sep {
@@ -4268,14 +4272,13 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 [data-theme="light"] .slots {
     color: var(--l-ink);
-    background: transparent;
-    border: none;
-    box-shadow: none;
+    background: var(--l-card);
+    border-color: rgba(var(--l-sec-rgb), 0.14);
+    box-shadow: 0 2px 8px rgba(var(--l-ink-rgb), 0.05);
 }
 
 [data-theme="light"] .slots:active {
-    background: transparent;
-    opacity: 0.68;
+    background: var(--l-surface);
 }
 
 [data-theme="light"] .slot-bar {
@@ -4296,8 +4299,8 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 
 [data-theme="light"] .slots.is-full {
-    border-color: transparent;
-    background: transparent;
+    border-color: rgba(220, 38, 38, 0.34);
+    background: rgba(220, 38, 38, 0.07);
 }
 
 [data-theme="light"] .slots.is-full .slot-bar.full {
@@ -7840,13 +7843,11 @@ html.is-miniapp .web-sub-back {
     }
 
     .web-back-btn:hover,
-    .web-sub-back:hover {
-        background: rgba(255, 255, 255, 0.11);
-        border-color: rgba(255, 255, 255, 0.2);
-    }
+    .web-sub-back:hover,
     .feed-pill:hover,
     .menu-btn:hover {
-        opacity: 0.8;
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.2);
     }
 
     .chip:not(.selected):hover {
@@ -7922,13 +7923,11 @@ html.is-miniapp .web-sub-back {
     }
 
     [data-theme="light"] .web-back-btn:hover,
-    [data-theme="light"] .web-sub-back:hover {
-        background: var(--l-surface);
-        border-color: rgba(var(--l-ink-rgb), 0.2);
-    }
+    [data-theme="light"] .web-sub-back:hover,
     [data-theme="light"] .feed-pill:hover,
     [data-theme="light"] .menu-btn:hover {
-        opacity: 0.72;
+        background: var(--l-surface);
+        border-color: rgba(var(--l-ink-rgb), 0.2);
     }
 
     [data-theme="light"] .feed-chips-nav:hover {
@@ -8747,13 +8746,8 @@ html.is-miniapp .web-sub-back {
     letter-spacing: 0.01em;
 }
 #screen-premium .menu-btn,
-[data-theme="light"] #screen-premium .menu-btn {
-    color: #F4DA96;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-}
 #screen-premium .web-sub-back,
+[data-theme="light"] #screen-premium .menu-btn,
 [data-theme="light"] #screen-premium .web-sub-back {
     color: #F4DA96;
     background: rgba(255, 255, 255, 0.06);
@@ -9196,6 +9190,11 @@ html.is-miniapp .web-sub-back {
 :root[data-palette="gold"]:not([data-theme="light"]) .card,
 :root[data-palette="gold"]:not([data-theme="light"]) .sheet-box {
     border-color: rgba(234, 197, 106, 0.18);
+}
+:root[data-palette="gold"]:not([data-theme="light"]) .slots,
+:root[data-palette="gold"]:not([data-theme="light"]) .feed-pill,
+:root[data-palette="gold"]:not([data-theme="light"]) .menu-btn {
+    border-color: rgba(234, 197, 106, 0.22);
 }
 :root[data-palette="gold"] .btn-primary,
 :root[data-palette="gold"] .w-btn.ok,
