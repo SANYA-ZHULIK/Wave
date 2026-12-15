@@ -454,13 +454,16 @@ const Nav = (() => {
 
         const prem = hasPremium();
         const incogToggle = $('setIncognitoToggle');
+        const incogPremBtn = $('setIncognitoPremBtn');
         const incogOn = prem && !!profile.is_incognito;
         if (incogToggle) {
+            incogToggle.hidden = !prem;
             incogToggle.classList.toggle('on', incogOn);
             incogToggle.setAttribute('aria-checked', incogOn ? 'true' : 'false');
         }
+        if (incogPremBtn) incogPremBtn.hidden = prem;
         const incogTag = $('setIncognitoPremTag');
-        if (incogTag) incogTag.hidden = prem;
+        if (incogTag) incogTag.hidden = false;
         const incogNote = $('setIncognitoNote');
         if (incogNote) {
             incogNote.textContent = incogOn
@@ -469,7 +472,7 @@ const Nav = (() => {
         }
 
         const resetTag = $('setResetPassesPremTag');
-        if (resetTag) resetTag.hidden = prem;
+        if (resetTag) resetTag.hidden = false;
         const resetBtn = $('setResetPassesBtn');
         if (resetBtn) {
             resetBtn.textContent = prem ? 'Вернуть' : 'Premium';
@@ -515,8 +518,8 @@ const Nav = (() => {
         { id: 'emerald', label: 'Изумруд', pair: 'Изумруд · Шампань', darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
         { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
         { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
-        { id: 'gold',    label: 'Золото',  pair: 'Обсидиан · Золото', darkBg: '#120E0A', lightBg: '#EFEAE0', accent: '#E8C168', sec: '#E5A94C', premium: true },
-        { id: 'aurora',  label: 'Аврора',  pair: 'Север · Неон',      darkBg: '#07131C', lightBg: '#E0EEF0', accent: '#6EE7C8', sec: '#C084FC', premium: true }
+        { id: 'gold',    label: 'Оникс',   pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
+        { id: 'aurora',  label: 'Аврора',  pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true }
     ];
     const PALETTE_CHECK_SVG = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 

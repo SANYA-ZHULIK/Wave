@@ -9106,3 +9106,189 @@ html.is-miniapp .web-sub-back {
 [data-theme="light"] .prem-cta-footnote {
     color: var(--l-subtle);
 }
+
+/* =========================================
+   ЭКСКЛЮЗИВНЫЕ PREMIUM-ПАЛИТРЫ (Оникс и Аврора)
+========================================= */
+.set-palette-divider {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 2px 2px 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #E8C168;
+}
+.set-palette-divider svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+.set-palette-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(232, 193, 104, 0.32), transparent);
+}
+[data-theme="light"] .set-palette-divider {
+    color: #8C6214;
+}
+[data-theme="light"] .set-palette-divider::after {
+    background: linear-gradient(90deg, rgba(184, 134, 38, 0.34), transparent);
+}
+
+/* Особые превью-карточки эксклюзивных палитр в Настройках */
+.set-palette-opt.is-pal-gold {
+    background:
+        radial-gradient(120% 100% at 100% 0%, rgba(234, 197, 106, 0.22) 0%, rgba(234, 197, 106, 0) 65%),
+        linear-gradient(145deg, #0D0B08 0%, #050507 100%);
+    border-color: rgba(234, 197, 106, 0.34);
+}
+.set-palette-opt.is-pal-gold.selected {
+    border-color: rgba(247, 223, 156, 0.78);
+    box-shadow: 0 6px 20px rgba(234, 197, 106, 0.22);
+}
+.set-palette-opt.is-pal-aurora {
+    background:
+        radial-gradient(90% 90% at 0% 0%, rgba(94, 234, 212, 0.22) 0%, transparent 65%),
+        radial-gradient(90% 90% at 100% 100%, rgba(232, 121, 249, 0.22) 0%, transparent 65%),
+        #070D1D;
+    border-color: rgba(129, 140, 248, 0.38);
+}
+.set-palette-opt.is-pal-aurora.selected {
+    border-color: rgba(94, 234, 212, 0.78);
+    box-shadow: 0 6px 20px rgba(94, 234, 212, 0.2);
+}
+
+.set-palette-swatch.is-luxe-gold {
+    background: linear-gradient(135deg, #171209 0%, #050507 100%);
+    border-color: rgba(234, 197, 106, 0.55);
+}
+.set-palette-swatch.is-luxe-gold::before {
+    background: linear-gradient(135deg, #B57F22, #7A5011);
+}
+.set-palette-swatch.is-luxe-gold::after {
+    background: linear-gradient(135deg, #FFF2C2, #E6B954 55%, #B88326);
+}
+.set-palette-swatch.is-luxe-aurora {
+    background: linear-gradient(135deg, #09202B 0%, #1C0D2E 100%);
+    border-color: rgba(94, 234, 212, 0.52);
+}
+.set-palette-swatch.is-luxe-aurora::before {
+    background: linear-gradient(135deg, #5EEAD4, #38BDF8);
+}
+.set-palette-swatch.is-luxe-aurora::after {
+    background: linear-gradient(135deg, #A855F7, #F472B6);
+}
+
+[data-theme="light"] .set-palette-opt.is-pal-gold {
+    background:
+        radial-gradient(120% 100% at 100% 0%, rgba(218, 172, 74, 0.24) 0%, transparent 65%),
+        #F7F2E8;
+    border-color: rgba(184, 134, 38, 0.36);
+}
+[data-theme="light"] .set-palette-opt.is-pal-aurora {
+    background:
+        radial-gradient(90% 90% at 0% 0%, rgba(45, 212, 191, 0.2) 0%, transparent 65%),
+        radial-gradient(90% 90% at 100% 100%, rgba(168, 85, 247, 0.18) 0%, transparent 65%),
+        #EDF5FA;
+    border-color: rgba(124, 58, 237, 0.28);
+}
+
+/* 1. Активная тема «Оникс» (gold): OLED-чёрный + золотое сияние + жидкое золото */
+:root[data-palette="gold"]:not([data-theme="light"]) .feed-screen,
+:root[data-palette="gold"]:not([data-theme="light"]) .auth-screen {
+    background:
+        radial-gradient(95% 42% at 50% 0%, rgba(234, 197, 106, 0.13) 0%, rgba(198, 142, 50, 0.04) 45%, transparent 72%),
+        #050507;
+}
+:root[data-palette="gold"]:not([data-theme="light"]) .drawer {
+    background:
+        radial-gradient(120% 50% at 0% 0%, rgba(234, 197, 106, 0.12) 0%, transparent 62%),
+        #090807;
+    border-right: 1px solid rgba(234, 197, 106, 0.18);
+}
+:root[data-palette="gold"]:not([data-theme="light"]) .set-group,
+:root[data-palette="gold"]:not([data-theme="light"]) .prof-pulse-card,
+:root[data-palette="gold"]:not([data-theme="light"]) .card,
+:root[data-palette="gold"]:not([data-theme="light"]) .sheet-box {
+    border-color: rgba(234, 197, 106, 0.18);
+}
+:root[data-palette="gold"]:not([data-theme="light"]) .slots,
+:root[data-palette="gold"]:not([data-theme="light"]) .feed-pill,
+:root[data-palette="gold"]:not([data-theme="light"]) .menu-btn {
+    border-color: rgba(234, 197, 106, 0.22);
+}
+:root[data-palette="gold"] .btn-primary,
+:root[data-palette="gold"] .w-btn.ok,
+:root[data-palette="gold"] .notif-empty-cta,
+:root[data-palette="gold"] .w-toggle.on,
+:root[data-palette="gold"] .slot-bar.full,
+:root[data-palette="gold"] .waves-slot-pip.is-used {
+    background: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 50%, #BE8A29 100%);
+    color: #160F04;
+    border-color: rgba(252, 232, 168, 0.45);
+}
+:root[data-palette="gold"]:not([data-theme="light"]) .feed-act-wave {
+    background: linear-gradient(135deg, rgba(252, 232, 168, 0.24) 0%, rgba(198, 142, 50, 0.18) 100%);
+    border-color: rgba(234, 197, 106, 0.72);
+    box-shadow: 0 8px 24px rgba(234, 197, 106, 0.24);
+}
+:root[data-palette="gold"][data-theme="light"] .feed-screen,
+:root[data-palette="gold"][data-theme="light"] .auth-screen {
+    background:
+        radial-gradient(95% 42% at 50% 0%, rgba(218, 172, 74, 0.2) 0%, transparent 68%),
+        var(--l-bg);
+}
+
+/* 2. Активная тема «Аврора» (aurora): двойное полярное сияние + голографические акценты */
+:root[data-palette="aurora"]:not([data-theme="light"]) .feed-screen,
+:root[data-palette="aurora"]:not([data-theme="light"]) .auth-screen {
+    background:
+        radial-gradient(75% 44% at 12% 0%, rgba(94, 234, 212, 0.16) 0%, transparent 65%),
+        radial-gradient(75% 44% at 90% 8%, rgba(232, 121, 249, 0.15) 0%, transparent 65%),
+        radial-gradient(60% 35% at 50% 100%, rgba(129, 140, 248, 0.1) 0%, transparent 70%),
+        #050915;
+}
+:root[data-palette="aurora"]:not([data-theme="light"]) .drawer {
+    background:
+        radial-gradient(110% 45% at 0% 0%, rgba(94, 234, 212, 0.13) 0%, transparent 60%),
+        radial-gradient(100% 45% at 100% 100%, rgba(232, 121, 249, 0.12) 0%, transparent 60%),
+        #070D1D;
+    border-right: 1px solid rgba(129, 140, 248, 0.22);
+}
+:root[data-palette="aurora"]:not([data-theme="light"]) .set-group,
+:root[data-palette="aurora"]:not([data-theme="light"]) .prof-pulse-card,
+:root[data-palette="aurora"]:not([data-theme="light"]) .card,
+:root[data-palette="aurora"]:not([data-theme="light"]) .sheet-box {
+    border-color: rgba(129, 140, 248, 0.2);
+}
+:root[data-palette="aurora"] .btn-primary,
+:root[data-palette="aurora"] .w-btn.ok,
+:root[data-palette="aurora"] .notif-empty-cta,
+:root[data-palette="aurora"] .w-toggle.on,
+:root[data-palette="aurora"] .slot-bar.full,
+:root[data-palette="aurora"] .waves-slot-pip.is-used {
+    background: linear-gradient(135deg, #5EEAD4 0%, #818CF8 54%, #E879F9 100%);
+    color: #06131E;
+    border-color: rgba(153, 246, 228, 0.42);
+}
+:root[data-palette="aurora"]:not([data-theme="light"]) .feed-act-wave {
+    background: linear-gradient(135deg, rgba(94, 234, 212, 0.22) 0%, rgba(168, 85, 247, 0.22) 100%);
+    border-color: rgba(94, 234, 212, 0.66);
+    box-shadow: 0 8px 24px rgba(129, 140, 248, 0.28);
+}
+:root[data-palette="aurora"]:not([data-theme="light"]) .menu-item.active {
+    background: linear-gradient(135deg, rgba(94, 234, 212, 0.16), rgba(232, 121, 249, 0.14));
+}
+:root[data-palette="aurora"][data-theme="light"] .feed-screen,
+:root[data-palette="aurora"][data-theme="light"] .auth-screen {
+    background:
+        radial-gradient(75% 42% at 10% 0%, rgba(45, 212, 191, 0.18) 0%, transparent 65%),
+        radial-gradient(75% 42% at 92% 6%, rgba(168, 85, 247, 0.14) 0%, transparent 65%),
+        var(--l-bg);
+}
