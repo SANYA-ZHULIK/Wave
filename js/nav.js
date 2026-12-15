@@ -20,7 +20,6 @@ const Nav = (() => {
     ];
     const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, premium: PREMIUM, about: ABOUT, rules: RULES, settings: SETTINGS };
     const hasPremium = () => typeof isPremium === 'function' && isPremium();
-    const MENU_STAR_SVG = `<svg class="menu-prem-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2l1.65 4.15L14 7l-4.35 1.65L8 12.8l-1.65-4.15L2 7l4.35-1.65L8 1.2z"/></svg>`;
     const BELL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--sec-soft)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
     const EMPTY_NOTIF_BELL_SVG = `
     <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -123,10 +122,7 @@ const Nav = (() => {
             if (m.sep) return nav.appendChild(el('div', 'drawer-sep'));
             const b = el('button', 'menu-item' + (m.premium ? ' is-premium-item' : '')); b.type = 'button'; b.dataset.go = m.go;
             if (m.premium) {
-                const wrap = el('span', 'menu-prem-label');
-                wrap.innerHTML = MENU_STAR_SVG;
-                wrap.appendChild(el('span', 'menu-label', m.label));
-                b.appendChild(wrap);
+                b.appendChild(el('span', 'menu-label', m.label));
                 const pill = el('span', 'menu-prem-pill', 'Активен');
                 pill.id = 'drawerPremPill';
                 pill.hidden = !hasPremium();
@@ -1073,28 +1069,37 @@ const Nav = (() => {
         const pill = $('premStatusPill');
         const title = $('premHeroTitle');
         const sub = $('premHeroSub');
+        const perksTitle = $('premPerksTitle');
+        const perksList = $('premPerksList');
         const activeActions = $('premActiveActions');
         const ctaCard = $('premCtaCard');
         const plans = $('premPlans');
         const actionBtn = $('premActionBtn');
 
         if (hero) hero.classList.toggle('is-active', prem);
+        if (perksList) perksList.classList.toggle('is-unlocked', prem);
         if (activeActions) activeActions.hidden = !prem;
         if (ctaCard) ctaCard.hidden = prem;
+        if (pill) pill.hidden = !prem;
 
         if (prem) {
             const untilMs = new Date(profile.premium_until).getTime();
             const daysLeft = Math.max(1, Math.ceil((untilMs - Date.now()) / 86400000));
             const dateStr = formatPremUntil(profile.premium_until);
-            if (pill) pill.textContent = 'Premium активен';
-            if (title) title.textContent = 'У вас активен Wave Premium';
+            if (title) title.textContent = 'Wave Premium';
             if (sub) sub.textContent = dateStr
-                ? `Действует до ${dateStr} · осталось ${daysLeft} дн.`
-                : 'Все преимущества подписки уже открыты в вашем аккаунте';
+                ? `До ${dateStr} · осталось ${daysLeft} дн.`
+                : 'Все преимущества подписки открыты';
+            if (perksTitle) perksTitle.textContent = 'Ваши возможности';
+
+            const curPal = getCurrentPalette();
+            const activePal = getPalettes().find((p) => p.id === curPal);
+            if ($('premQuickPalVal')) $('premQuickPalVal').textContent = activePal ? activePal.label : 'Волна';
+            if ($('premQuickIncogVal')) $('premQuickIncogVal').textContent = profile.is_incognito ? 'Вкл' : 'Выкл';
         } else {
-            if (pill) pill.textContent = 'Wave Premium';
-            if (title) title.textContent = 'Больше возможностей на волнах';
-            if (sub) sub.textContent = 'Расширенные слоты, приоритет в ленте, режим невидимки, возврат анкет и эксклюзивное оформление';
+            if (title) title.textContent = 'Wave Premium';
+            if (sub) sub.textContent = 'Больше слотов, приватности и внимания в ленте';
+            if (perksTitle) perksTitle.textContent = 'Что открывает подписка';
         }
 
         if (plans) {
@@ -1107,6 +1112,17 @@ const Nav = (() => {
         if (actionBtn) {
             actionBtn.textContent = PREM_PLAN_LABELS[selectedPremPlan] || 'Подключить Wave Premium';
         }
+    }
+
+    function jumpToSetting(targetId) {
+        TG.tap();
+        renderSettings();
+        show(SETTINGS);
+        markActive();
+        setTimeout(() => {
+            const node = $(targetId);
+            if (node && node.scrollIntoView) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 60);
     }
 
     function openPremium() {
@@ -1479,25 +1495,15 @@ const Nav = (() => {
         if ($('setResetPassesBtn')) $('setResetPassesBtn').addEventListener('click', onResetPasses);
         if ($('premPlans')) $('premPlans').addEventListener('click', onPremPlanClick);
         if ($('premActionBtn')) $('premActionBtn').addEventListener('click', onPremAction);
-        if ($('premGoPalettesBtn')) $('premGoPalettesBtn').addEventListener('click', () => {
-            TG.tap();
-            renderSettings();
-            show(SETTINGS);
-            markActive();
-            setTimeout(() => {
-                const g = $('setPaletteGrid');
-                if (g && g.scrollIntoView) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 60);
-        });
-        if ($('premGoIncognitoBtn')) $('premGoIncognitoBtn').addEventListener('click', () => {
-            TG.tap();
-            renderSettings();
-            show(SETTINGS);
-            markActive();
-            setTimeout(() => {
-                const r = $('setIncognitoRow');
-                if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 60);
+        if ($('premGoPalettesBtn')) $('premGoPalettesBtn').addEventListener('click', () => jumpToSetting('setPaletteGrid'));
+        if ($('premGoIncognitoBtn')) $('premGoIncognitoBtn').addEventListener('click', () => jumpToSetting('setIncognitoRow'));
+        if ($('premPerksList')) $('premPerksList').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-prem-jump]');
+            if (!btn || !hasPremium()) return;
+            const kind = btn.dataset.premJump;
+            if (kind === 'incognito') jumpToSetting('setIncognitoRow');
+            else if (kind === 'passes') jumpToSetting('setResetPassesRow');
+            else if (kind === 'palettes') jumpToSetting('setPaletteGrid');
         });
         buildPaletteGrid($('setPaletteGrid'));
         buildPaletteGrid($('sheetPaletteGrid'));
