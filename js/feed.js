@@ -1248,14 +1248,27 @@ const Feed = (() => {
 
     /* ---------- слоты ---------- */
     // Лайки без ограничений. Слот занимает только ВОЛНА — взаимный мэтч (у обоих людей).
+    const hasPremium = () => typeof isPremium === 'function' && isPremium();
+
+    function makeNameEl(tag, cls, text, isPrem, compactBadge = false) {
+        const node = el(tag, cls + (isPrem ? ' has-prem' : ''));
+        node.appendChild(document.createTextNode(text));
+        if (isPrem && typeof createPremiumBadge === 'function') {
+            node.appendChild(createPremiumBadge(compactBadge));
+        }
+        return node;
+    }
+
     function renderStatus() {
         const s = st.status, box = $('slots');
         box.innerHTML = '';
+        const max = s.max || 3;
+        box.classList.toggle('is-five', max >= 5);
         const bars = el('span', 'slots-bars');
-        for (let i = 0; i < s.max; i++) bars.appendChild(el('span', 'slot-bar' + (i < s.used ? ' full' : '')));
+        for (let i = 0; i < max; i++) bars.appendChild(el('span', 'slot-bar' + (i < s.used ? ' full' : '')));
         const cnt = el('span', 'slots-count');
         const usedNum = el('b', '', String(s.used));
-        cnt.append(usedNum, document.createTextNode('/' + s.max));
+        cnt.append(usedNum, document.createTextNode('/' + max));
         box.append(bars, cnt);
         box.classList.toggle('is-full', s.used >= s.max);
         const newWaves = st.newWaves || 0;
@@ -1310,6 +1323,7 @@ const Feed = (() => {
         lastStatusAt = Date.now();
         try {
             st.status = await Supa.rpc('wave_status');
+            if (typeof syncPremiumFromStatus === 'function') syncPremiumFromStatus(st.status);
             const used = st.status.used || 0;
             let loadedMatches = null;
             if (used === 0) {
@@ -1341,7 +1355,8 @@ const Feed = (() => {
     }
     function explainSlots() {
         TG.tap();
-        toast(`Слот занимает взаимная волна (${st.status.used} из ${st.status.max}). Лайкать можно сколько угодно, а освободить слот — в разделе «Волны».`, {
+        const extra = hasPremium() ? '' : ' С Wave Premium доступно до 5 слотов.';
+        toast(`Слот занимает взаимная волна (${st.status.used} из ${st.status.max}). Лайкать можно сколько угодно, а освободить слот — в разделе «Волны».${extra}`, {
             type: 'info',
             icon: 'wave',
             ms: 5600,
@@ -1587,7 +1602,7 @@ const Feed = (() => {
                     if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
                     else show(4);
                 });
-                if (lastPassed) {
+                if (lastPassed && hasPremium()) {
                     addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
                 }
                 addSecBtn(INVITE_ICON_SVG, 'Пригласить друзей', () => {
@@ -1609,7 +1624,7 @@ const Feed = (() => {
                 primaryBtn.addEventListener('click', () => { TG.tap(); resetFeedFilters(); });
                 addSecBtn(FILTER_ICON_SVG, 'Фильтры', () => openFilterSheet());
                 addSecBtn(RESET_ICON_SVG, 'Обновить', () => { TG.tap(); resetDeck(); });
-                if (lastPassed) {
+                if (lastPassed && hasPremium()) {
                     addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
                 }
             } else if (ageMode === 'peer') {
@@ -1626,7 +1641,7 @@ const Feed = (() => {
                 });
                 addSecBtn(RESET_ICON_SVG, 'Обновить', () => { TG.tap(); resetDeck(); });
                 addSecBtn(FILTER_ICON_SVG, 'Фильтры', () => openFilterSheet());
-                if (lastPassed) {
+                if (lastPassed && hasPremium()) {
                     addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
                 }
             } else {
@@ -1642,7 +1657,7 @@ const Feed = (() => {
                     if (typeof changeCityFromFeed === 'function') changeCityFromFeed();
                     else show(4);
                 });
-                if (lastPassed) {
+                if (lastPassed && hasPremium()) {
                     addSecBtn(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`, 'Вернуть анкету', () => undoLastPass());
                 }
                 addSecBtn(INVITE_ICON_SVG, 'Пригласить друзей', () => {
@@ -2333,12 +2348,26 @@ const Feed = (() => {
         const passBtn = $('feedActPass');
         const undoBtn = $('feedActUndo');
         const waveBtn = $('feedActWave');
+        const prem = hasPremium();
         const visible = !!(st.cur && !st.loading);
         if (scr) scr.classList.toggle('has-actions', visible);
         if (box) box.hidden = !visible;
         if (passBtn) passBtn.disabled = !st.cur || st.busy;
-        if (undoBtn) undoBtn.disabled = !lastPassed || st.busy || st.loading;
+        if (undoBtn) {
+            undoBtn.hidden = !prem;
+            undoBtn.disabled = !prem || !lastPassed || st.busy || st.loading;
+        }
         if (waveBtn) waveBtn.disabled = !st.cur || st.busy;
+    }
+
+    function syncPremiumUI() {
+        if (!hasPremium()) lastPassed = null;
+        if (st.status) {
+            st.status.max = hasPremium() ? 5 : 3;
+            renderStatus();
+            if (step === WAVES) renderWaves(true);
+        }
+        syncFeedActions();
     }
 
     function buildUnderCard(r, animateIn) {
@@ -2355,7 +2384,7 @@ const Feed = (() => {
         const headRow = el('div', 'deck-head-row');
         const headMain = el('div', 'deck-head-main');
         headMain.append(
-            el('div', 'deck-name', `${r.name}, ${r.age}`),
+            makeNameEl('div', 'deck-name', `${r.name}, ${r.age}`, !!r.is_premium, true),
             el('div', 'deck-city', (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км от вас' : ''))
         );
         headRow.appendChild(headMain);
@@ -2541,7 +2570,7 @@ const Feed = (() => {
         const headRow = el('div', 'deck-head-row');
         const headMain = el('div', 'deck-head-main');
         headMain.append(
-            el('div', 'deck-name', `${r.name}, ${r.age}`),
+            makeNameEl('div', 'deck-name', `${r.name}, ${r.age}`, !!r.is_premium, true),
             el('div', 'deck-city', (r.city || '') + (r.distance_km ? ' · ~' + r.distance_km + ' км от вас' : ''))
         );
         const prompts = promptsFor(r);
@@ -2753,7 +2782,7 @@ const Feed = (() => {
         TG.pick();
         const passedCard = st.cur;
         const targetId = passedCard.id;
-        lastPassed = passedCard;
+        lastPassed = hasPremium() ? passedCard : null;
         actedIds.add(String(targetId));
         const passReq = Supa.rpc('pass_profile', { p_target: targetId }).catch((e) => console.error('Pass error:', e));
         pendingPassReq = passReq;
@@ -2766,7 +2795,7 @@ const Feed = (() => {
         next();
     }
     function undoLastPass() {
-        if (!lastPassed || st.busy || st.loading) return;
+        if (!hasPremium() || !lastPassed || st.busy || st.loading) return;
         st.busy = true;
         TG.pick();
         const restored = lastPassed;
@@ -3823,7 +3852,7 @@ const Feed = (() => {
         const headRow = el('div', 'deck-head-row');
         const headMain = el('div', 'deck-head-main');
         headMain.append(
-            el('div', 'deck-name', `${r.name || 'Пользователь'}${r.age ? ', ' + r.age : ''}`),
+            makeNameEl('div', 'deck-name', `${r.name || 'Пользователь'}${r.age ? ', ' + r.age : ''}`, !!r.is_premium, true),
             el('div', 'deck-city', r.city || '')
         );
         headRow.appendChild(headMain);
@@ -3921,7 +3950,7 @@ const Feed = (() => {
         const info = el('div', 'card-info');
         const head = el('div', 'card-head');
         const title = el('div', 'card-title');
-        title.append(el('b', 'card-name', `${r.name}, ${r.age}`));
+        title.append(makeNameEl('b', 'card-name', `${r.name}, ${r.age}`, !!r.is_premium, true));
 
         const more = el('button', 'card-more-btn');
         more.type = 'button';
@@ -4207,6 +4236,7 @@ const Feed = (() => {
             const preloadList = [...mat, ...inc];
             if (preloadList.length) await preloadPhotos(preloadList, 0, true);
             st.status = status;
+            if (typeof syncPremiumFromStatus === 'function') syncPremiumFromStatus(st.status);
             st.wavesData = { matches: mat, incoming: inc };
             wavesLoadedOnce = true;
             if (explicitTab === 'active' || explicitTab === 'likes') {
@@ -4713,7 +4743,7 @@ const Feed = (() => {
         const headRow = el('div', 'deck-head-row');
         const headMain = el('div', 'deck-head-main');
         headMain.append(
-            el('div', 'deck-name', `${p.name || 'Без имени'}${p.age ? ', ' + p.age : ''}`),
+            makeNameEl('div', 'deck-name', `${p.name || 'Без имени'}${p.age ? ', ' + p.age : ''}`, !!p.is_premium, true),
             el('div', 'deck-city', p.city || '')
         );
 
@@ -4818,7 +4848,7 @@ const Feed = (() => {
     }
 
     init();
-    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, flushProfileViews: PulseTracker.flush };
+    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, syncPremiumUI, flushProfileViews: PulseTracker.flush };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

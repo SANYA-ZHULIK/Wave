@@ -11,13 +11,16 @@ const Nav = (() => {
         { go: 'waves',    label: 'Волны', badge: 'waves' },
         { go: 'notifs',   label: 'Уведомления', badge: 'notifs' },
         { go: 'profile',  label: 'Мой профиль' },
+        { go: 'premium',  label: 'Premium', premium: true },
         { go: 'settings', label: 'Настройки' },
         { sep: true },
         { go: 'invite',   label: 'Пригласить друзей' },
         { go: 'about',    label: 'О нас' },
         { go: 'rules',    label: 'Правила пользования' }
     ];
-    const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, about: ABOUT, rules: RULES, settings: SETTINGS };
+    const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, premium: PREMIUM, about: ABOUT, rules: RULES, settings: SETTINGS };
+    const hasPremium = () => typeof isPremium === 'function' && isPremium();
+    const MENU_STAR_SVG = `<svg class="menu-prem-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2l1.65 4.15L14 7l-4.35 1.65L8 12.8l-1.65-4.15L2 7l4.35-1.65L8 1.2z"/></svg>`;
     const BELL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--sec-soft)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
     const EMPTY_NOTIF_BELL_SVG = `
     <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -118,8 +121,19 @@ const Nav = (() => {
         const nav = $('drawerNav'); nav.innerHTML = '';
         MENU.forEach((m) => {
             if (m.sep) return nav.appendChild(el('div', 'drawer-sep'));
-            const b = el('button', 'menu-item'); b.type = 'button'; b.dataset.go = m.go;
-            b.appendChild(el('span', 'menu-label', m.label));
+            const b = el('button', 'menu-item' + (m.premium ? ' is-premium-item' : '')); b.type = 'button'; b.dataset.go = m.go;
+            if (m.premium) {
+                const wrap = el('span', 'menu-prem-label');
+                wrap.innerHTML = MENU_STAR_SVG;
+                wrap.appendChild(el('span', 'menu-label', m.label));
+                b.appendChild(wrap);
+                const pill = el('span', 'menu-prem-pill', 'Активен');
+                pill.id = 'drawerPremPill';
+                pill.hidden = !hasPremium();
+                b.appendChild(pill);
+            } else {
+                b.appendChild(el('span', 'menu-label', m.label));
+            }
             if (m.badge) { const bd = el('span', 'badge static', '0'); bd.hidden = true; bd.dataset.badge = m.badge; b.appendChild(bd); }
             nav.appendChild(b);
         });
@@ -129,10 +143,19 @@ const Nav = (() => {
             b.classList.toggle('active', SCREEN_OF[b.dataset.go] === step));
     }
     function renderDrawer() {
-        $('drawerName').textContent = profile.name || 'Wave';
+        const nameEl = $('drawerName');
+        if (nameEl) {
+            nameEl.innerHTML = '';
+            nameEl.appendChild(document.createTextNode(profile.name || 'Wave'));
+            if (hasPremium() && typeof createPremiumBadge === 'function') {
+                nameEl.appendChild(createPremiumBadge(true));
+            }
+        }
         $('drawerCity').textContent = [profile.city, profile.age].filter(Boolean).join(' · ');
         const a = $('drawerAva'); a.innerHTML = ''; a.textContent = (profile.name || '🌊').slice(0, 1).toUpperCase();
         if (profile.photo_url) { const im = new Image(); im.alt = ''; im.src = profile.photo_url; a.textContent = ''; a.appendChild(im); }
+        const pill = $('drawerPremPill');
+        if (pill) pill.hidden = !hasPremium();
     }
     function updateBadges(s) {
         const incoming = s.incoming || 0;
@@ -219,7 +242,7 @@ const Nav = (() => {
             return !!document.querySelector('.sheet:not([hidden]), .photo-viewer:not([hidden]), .match-overlay:not([hidden])');
         }
         function canEdgeOpen() {
-            return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS) && !hasBlockingModal();
+            return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS || step === PREMIUM) && !hasBlockingModal();
         }
 
         function bindActive() {
@@ -349,6 +372,7 @@ const Nav = (() => {
         else if (key === 'waves') Feed.openWaves();
         else if (key === 'notifs') openNotifs();
         else if (key === 'profile') { renderDone(); show(DONE); }
+        else if (key === 'premium') openPremium();
         else if (key === 'edit') editProfile();
         else if (key === 'settings') { TG.tap(); renderSettings(); show(SETTINGS); $('settingsBody').scrollTop = 0; }
         else if (key === 'invite') openInviteSheet();
@@ -432,6 +456,30 @@ const Nav = (() => {
                 : 'Ваша анкета видна другим пользователям в ленте подбора.';
         }
 
+        const prem = hasPremium();
+        const incogToggle = $('setIncognitoToggle');
+        const incogOn = prem && !!profile.is_incognito;
+        if (incogToggle) {
+            incogToggle.classList.toggle('on', incogOn);
+            incogToggle.setAttribute('aria-checked', incogOn ? 'true' : 'false');
+        }
+        const incogTag = $('setIncognitoPremTag');
+        if (incogTag) incogTag.hidden = prem;
+        const incogNote = $('setIncognitoNote');
+        if (incogNote) {
+            incogNote.textContent = incogOn
+                ? 'Невидимка включена — вас видят только те, кому вы сами отправили волну.'
+                : 'Анкету видят только те, кому вы отправили волну, а просмотры скрыты.';
+        }
+
+        const resetTag = $('setResetPassesPremTag');
+        if (resetTag) resetTag.hidden = prem;
+        const resetBtn = $('setResetPassesBtn');
+        if (resetBtn) {
+            resetBtn.textContent = prem ? 'Вернуть' : 'Premium';
+            resetBtn.classList.toggle('is-prem-lock', !prem);
+        }
+
         const bioToggle = $('setBioToggle');
         if (bioToggle) {
             const onlyBio = !!prefs.onlyWithBio;
@@ -470,7 +518,9 @@ const Nav = (() => {
         { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',   darkBg: '#18081C', lightBg: '#EEE0EA', accent: '#FFB36B', sec: '#E879F9' },
         { id: 'emerald', label: 'Изумруд', pair: 'Изумруд · Шампань', darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
         { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
-        { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' }
+        { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
+        { id: 'gold',    label: 'Золото',  pair: 'Обсидиан · Золото', darkBg: '#120E0A', lightBg: '#EFEAE0', accent: '#E8C168', sec: '#E5A94C', premium: true },
+        { id: 'aurora',  label: 'Аврора',  pair: 'Север · Неон',      darkBg: '#07131C', lightBg: '#E0EEF0', accent: '#6EE7C8', sec: '#C084FC', premium: true }
     ];
     const PALETTE_CHECK_SVG = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -552,12 +602,17 @@ const Nav = (() => {
         const summary = $('setPaletteSummary');
         if (summary && activePal) summary.textContent = activePal.label;
 
+        const prem = hasPremium();
         ['setPaletteGrid', 'sheetPaletteGrid'].forEach((id) => {
             const g = $(id);
             if (!g) return;
             g.querySelectorAll('.set-palette-opt').forEach((b) => {
-                const isSel = b.dataset.palette === curPal;
+                const palId = b.dataset.palette;
+                const palObj = palettes.find((p) => p.id === palId);
+                const locked = !!(palObj && palObj.premium && !prem);
+                const isSel = palId === curPal;
                 b.classList.toggle('selected', isSel);
+                b.classList.toggle('is-locked', locked);
                 b.setAttribute('aria-checked', isSel ? 'true' : 'false');
             });
         });
@@ -568,6 +623,20 @@ const Nav = (() => {
         if (!btn) return;
         const id = btn.dataset.palette;
         if (!id) return;
+        const pal = getPalettes().find((p) => p.id === id);
+        if (pal && pal.premium && !hasPremium()) {
+            TG.pick();
+            if ($('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
+            if (isComplete()) {
+                openPremium();
+                if (typeof Feed !== 'undefined' && Feed.toast) {
+                    Feed.toast(`Палитра «${pal.label}» доступна в Wave Premium`, { type: 'info', ms: 3200 });
+                }
+            } else if (typeof Feed !== 'undefined' && Feed.toast) {
+                Feed.toast(`Палитра «${pal.label}» доступна в Wave Premium`, { type: 'info', ms: 3200 });
+            }
+            return;
+        }
         TG.pick();
         applyPaletteFallback(id);
         syncThemeUI();
@@ -983,7 +1052,151 @@ const Nav = (() => {
         }
     }
 
+    let selectedPremPlan = 'month_3';
+    const PREM_PLAN_LABELS = {
+        month_1: 'Подключить на 1 месяц',
+        month_3: 'Подключить на 3 месяца',
+        month_12: 'Подключить на 12 месяцев'
+    };
+
+    function formatPremUntil(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+        return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function renderPremium() {
+        const prem = hasPremium();
+        const hero = $('premHero');
+        const pill = $('premStatusPill');
+        const title = $('premHeroTitle');
+        const sub = $('premHeroSub');
+        const activeActions = $('premActiveActions');
+        const ctaCard = $('premCtaCard');
+        const plans = $('premPlans');
+        const actionBtn = $('premActionBtn');
+
+        if (hero) hero.classList.toggle('is-active', prem);
+        if (activeActions) activeActions.hidden = !prem;
+        if (ctaCard) ctaCard.hidden = prem;
+
+        if (prem) {
+            const untilMs = new Date(profile.premium_until).getTime();
+            const daysLeft = Math.max(1, Math.ceil((untilMs - Date.now()) / 86400000));
+            const dateStr = formatPremUntil(profile.premium_until);
+            if (pill) pill.textContent = 'Premium активен';
+            if (title) title.textContent = 'У вас активен Wave Premium';
+            if (sub) sub.textContent = dateStr
+                ? `Действует до ${dateStr} · осталось ${daysLeft} дн.`
+                : 'Все преимущества подписки уже открыты в вашем аккаунте';
+        } else {
+            if (pill) pill.textContent = 'Wave Premium';
+            if (title) title.textContent = 'Больше возможностей на волнах';
+            if (sub) sub.textContent = 'Расширенные слоты, приоритет в ленте, режим невидимки, возврат анкет и эксклюзивное оформление';
+        }
+
+        if (plans) {
+            plans.querySelectorAll('.prem-plan').forEach((btn) => {
+                const isSel = btn.dataset.plan === selectedPremPlan;
+                btn.classList.toggle('selected', isSel);
+                btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+            });
+        }
+        if (actionBtn) {
+            actionBtn.textContent = PREM_PLAN_LABELS[selectedPremPlan] || 'Подключить Wave Premium';
+        }
+    }
+
+    function openPremium() {
+        TG.tap();
+        renderPremium();
+        show(PREMIUM);
+        if ($('premiumBody')) $('premiumBody').scrollTop = 0;
+        markActive();
+    }
+
+    function syncPremiumUI() {
+        renderDrawer();
+        syncThemeUI();
+        if (step === SETTINGS) renderSettings();
+        if (step === PREMIUM) renderPremium();
+    }
+
+    function onPremPlanClick(e) {
+        const btn = e.target.closest('.prem-plan');
+        if (!btn || !btn.dataset.plan) return;
+        TG.pick();
+        selectedPremPlan = btn.dataset.plan;
+        renderPremium();
+    }
+
+    function onPremAction() {
+        TG.tap();
+        if (typeof Feed !== 'undefined' && Feed.toast) {
+            Feed.toast('Оплата Wave Premium откроется в ближайшем обновлении — вся система уже готова.', { type: 'info', ms: 4200 });
+        }
+    }
+
+    let incognitoBusy = false;
+    async function onSetIncognito() {
+        if (incognitoBusy) return;
+        if (!hasPremium()) {
+            TG.pick();
+            openPremium();
+            if (typeof Feed !== 'undefined' && Feed.toast) {
+                Feed.toast('Режим невидимки доступен в Wave Premium', { type: 'info', ms: 3200 });
+            }
+            return;
+        }
+        TG.pick();
+        const prev = !!profile.is_incognito;
+        const next = !prev;
+        profile.is_incognito = next;
+        saveProfile();
+        renderSettings();
+        if (dbOn() && typeof Supa.setIncognito === 'function') {
+            incognitoBusy = true;
+            try {
+                const res = await Supa.setIncognito(next);
+                if (!res || !res.ok) {
+                    profile.is_incognito = prev;
+                    saveProfile();
+                    renderSettings();
+                    if (res && res.error === 'premium_required') {
+                        openPremium();
+                    } else if (typeof Feed !== 'undefined' && Feed.toast) {
+                        Feed.toast('Не удалось обновить режим невидимки', { type: 'error' });
+                    }
+                } else {
+                    profile.is_incognito = !!res.is_incognito;
+                    saveProfile();
+                    renderSettings();
+                }
+            } catch (e) {
+                console.error('Incognito error:', e);
+                profile.is_incognito = prev;
+                saveProfile();
+                renderSettings();
+                if (typeof Feed !== 'undefined' && Feed.toast) {
+                    Feed.toast('Не удалось обновить режим невидимки', { type: 'error' });
+                }
+            } finally {
+                incognitoBusy = false;
+            }
+        }
+    }
+
     async function onResetPasses() {
+        if (!hasPremium()) {
+            TG.pick();
+            openPremium();
+            if (typeof Feed !== 'undefined' && Feed.toast) {
+                Feed.toast('Возврат всех пропущенных анкет доступен в Wave Premium', { type: 'info', ms: 3400 });
+            }
+            return;
+        }
         TG.tap();
         const btn = $('setResetPassesBtn');
         if (btn) btn.disabled = true;
@@ -998,7 +1211,13 @@ const Nav = (() => {
             }
         } catch (e) {
             console.error('Reset passes error:', e);
-            if (typeof Feed !== 'undefined') Feed.toast('Не удалось сбросить пропущенные анкеты', { type: 'error' });
+            const msg = String((e && e.message) || '');
+            if (msg.includes('premium_required')) {
+                openPremium();
+                if (typeof Feed !== 'undefined') Feed.toast('Функция доступна только в Wave Premium', { type: 'info' });
+            } else if (typeof Feed !== 'undefined') {
+                Feed.toast('Не удалось сбросить пропущенные анкеты', { type: 'error' });
+            }
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -1255,8 +1474,31 @@ const Nav = (() => {
         if ($('setGeoRow')) $('setGeoRow').addEventListener('click', onSetGeo);
         if ($('setAgeChips')) $('setAgeChips').addEventListener('click', onSetAge);
         if ($('setVisRow')) $('setVisRow').addEventListener('click', onSetVis);
+        if ($('setIncognitoRow')) $('setIncognitoRow').addEventListener('click', onSetIncognito);
         if ($('setBioRow')) $('setBioRow').addEventListener('click', onSetBio);
         if ($('setResetPassesBtn')) $('setResetPassesBtn').addEventListener('click', onResetPasses);
+        if ($('premPlans')) $('premPlans').addEventListener('click', onPremPlanClick);
+        if ($('premActionBtn')) $('premActionBtn').addEventListener('click', onPremAction);
+        if ($('premGoPalettesBtn')) $('premGoPalettesBtn').addEventListener('click', () => {
+            TG.tap();
+            renderSettings();
+            show(SETTINGS);
+            markActive();
+            setTimeout(() => {
+                const g = $('setPaletteGrid');
+                if (g && g.scrollIntoView) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
+        });
+        if ($('premGoIncognitoBtn')) $('premGoIncognitoBtn').addEventListener('click', () => {
+            TG.tap();
+            renderSettings();
+            show(SETTINGS);
+            markActive();
+            setTimeout(() => {
+                const r = $('setIncognitoRow');
+                if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
+        });
         buildPaletteGrid($('setPaletteGrid'));
         buildPaletteGrid($('sheetPaletteGrid'));
         syncThemeUI();
@@ -1381,5 +1623,5 @@ const Nav = (() => {
         }
     }
     init();
-    return { renderDrawer, markActive, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet };
+    return { renderDrawer, markActive, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet, openPremium, renderPremium, syncPremiumUI };
 })();

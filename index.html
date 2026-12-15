@@ -51,7 +51,9 @@
                     sunset:  { dark: '#18081C', light: '#EEE0EA' },
                     emerald: { dark: '#061712', light: '#DCEBE4' },
                     amber:   { dark: '#081126', light: '#DFE6F4' },
-                    mono:    { dark: '#0D1015', light: '#E2E5EB' }
+                    mono:    { dark: '#0D1015', light: '#E2E5EB' },
+                    gold:    { dark: '#120E0A', light: '#EFEAE0' },
+                    aurora:  { dark: '#07131C', light: '#E0EEF0' }
                 };
                 var isLight = localStorage.getItem('wave_theme') === 'light';
                 var pal = localStorage.getItem('wave_palette') || 'wave';
@@ -98,11 +100,11 @@
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
-    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=85">
-    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=76">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=104">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=121">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=106">
+    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=86">
+    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=77">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=105">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=122">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=107">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -128,7 +130,7 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=95"
+        href="css/base.css?v=96"
     >
 
     <link
@@ -143,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=136"
+        href="css/auth.css?v=137"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -670,7 +672,16 @@
                 </button>
                 <input type="file" id="profilePhotoFile" accept="image/*" hidden>
             </div>
-            <div class="auth-header"><h2 id="doneTitle"></h2><p id="doneMeta"></p></div>
+            <div class="auth-header">
+                <div class="done-title-row">
+                    <h2 id="doneTitle"></h2>
+                    <span class="prem-badge" id="donePremiumBadge" hidden aria-label="Wave Premium">
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2l1.65 4.15L14 7l-4.35 1.65L8 12.8l-1.65-4.15L2 7l4.35-1.65L8 1.2z"/></svg>
+                        <span>Premium</span>
+                    </span>
+                </div>
+                <p id="doneMeta"></p>
+            </div>
 
             <div class="prof-warn" id="profileUsernameWarn" hidden role="status">
                 <div class="prof-warn-copy">
@@ -1420,6 +1431,19 @@
                         </button>
                     </div>
 
+                    <div class="set-item set-toggle-row" id="setIncognitoRow">
+                        <div class="set-item-text">
+                            <div class="set-title set-title-with-tag">
+                                <span>Режим невидимки</span>
+                                <span class="set-prem-tag" id="setIncognitoPremTag">Premium</span>
+                            </div>
+                            <p class="set-sub" id="setIncognitoNote">Анкету видят только те, кому вы отправили волну</p>
+                        </div>
+                        <button type="button" class="w-toggle" id="setIncognitoToggle" role="switch" aria-checked="false" aria-label="Режим невидимки">
+                            <span class="w-toggle-thumb"></span>
+                        </button>
+                    </div>
+
                     <div class="set-item set-toggle-row" id="setBioRow">
                         <div class="set-item-text">
                             <div class="set-title">Только с описанием «О себе»</div>
@@ -1430,9 +1454,12 @@
                         </button>
                     </div>
 
-                    <div class="set-item">
+                    <div class="set-item" id="setResetPassesRow">
                         <div class="set-item-text">
-                            <div class="set-title">Пропущенные анкеты</div>
+                            <div class="set-title set-title-with-tag">
+                                <span>Пропущенные анкеты</span>
+                                <span class="set-prem-tag" id="setResetPassesPremTag">Premium</span>
+                            </div>
                             <p class="set-sub">Скрываются на 2 дня — можно вернуть их в ленту сейчас</p>
                         </div>
                         <button type="button" class="set-btn" id="setResetPassesBtn">Вернуть</button>
@@ -1520,6 +1547,28 @@
                                 <span class="set-palette-meta">
                                     <span class="set-palette-name">Графит</span>
                                     <span class="set-palette-pair">Графит · Циан</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt is-prem-pal" data-palette="gold" data-premium="1" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#120E0A;--sw-l-bg:#EFEAE0;--sw-accent:#E8C168;--sw-sec:#E5A94C"></span>
+                                    <span class="set-palette-prem-mark" aria-hidden="true">PRO</span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Золото</span>
+                                    <span class="set-palette-pair">Обсидиан · Золото</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt is-prem-pal" data-palette="aurora" data-premium="1" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#07131C;--sw-l-bg:#E0EEF0;--sw-accent:#6EE7C8;--sw-sec:#C084FC"></span>
+                                    <span class="set-palette-prem-mark" aria-hidden="true">PRO</span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Аврора</span>
+                                    <span class="set-palette-pair">Север · Неон</span>
                                 </span>
                             </button>
                         </div>
@@ -1614,6 +1663,118 @@
                         <button type="button" class="set-danger-btn" id="setDeleteAccountBtn">Удалить анкету навсегда</button>
                     </div>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== WAVE PREMIUM ===== -->
+    <section class="feed-screen" id="screen-premium">
+        <div class="profile-bg" aria-hidden="true">
+            <svg class="profile-bg-top" viewBox="0 0 400 260" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M-10 156 C 75 112, 148 188, 224 146 C 296 106, 348 122, 410 148"
+                      stroke="url(#profWaveSub)" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M-10 136 C 72 90, 148 172, 224 128 C 296 88, 348 104, 410 132"
+                      stroke="url(#profWaveMain)" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            <svg class="profile-bg-bot" viewBox="0 0 400 220" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M-10 92 C 88 134, 178 62, 268 102 C 328 128, 368 88, 410 100"
+                      stroke="url(#profWaveSub)" stroke-width="1.4" stroke-linecap="round" />
+                <path d="M-10 112 C 92 154, 182 82, 272 122 C 330 148, 370 108, 410 118"
+                      stroke="url(#profWaveMain)" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+        </div>
+        <header class="feed-head">
+            <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
+            <h2>Premium</h2>
+            <span class="head-spacer"></span>
+        </header>
+        <div class="info-body settings-body premium-body" id="premiumBody">
+            <div class="prem-hero" id="premHero">
+                <div class="prem-hero-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.45 6.25L21 10.7l-6.55 2.45L12 19.4l-2.45-6.25L3 10.7l6.55-2.45L12 2z"/></svg>
+                </div>
+                <span class="prem-status-pill" id="premStatusPill">Wave Premium</span>
+                <h3 class="prem-hero-title" id="premHeroTitle">Больше возможностей на волнах</h3>
+                <p class="prem-hero-sub" id="premHeroSub">Расширенные слоты, приоритет в ленте, режим невидимки, возврат анкет и эксклюзивное оформление</p>
+                <div class="prem-active-actions" id="premActiveActions" hidden>
+                    <button type="button" class="prem-quick-btn" id="premGoPalettesBtn">Эксклюзивные палитры</button>
+                    <button type="button" class="prem-quick-btn" id="premGoIncognitoBtn">Режим невидимки</button>
+                </div>
+            </div>
+
+            <div class="set-section">
+                <div class="set-section-title">Что входит в Premium</div>
+                <div class="prem-perks">
+                    <div class="prem-perk">
+                        <span class="prem-perk-ico" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.4-3 5.2-3 7.6 0s5.2 3 7.6 0 3.2-2 4.8-1"/><path d="M2 16.5c2.4-3 5.2-3 7.6 0s5.2 3 7.6 0 3.2-2 4.8-1" opacity=".55"/></svg>
+                        </span>
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-title">5 активных слотов вместо 3</div>
+                            <p class="prem-perk-desc">Ведите больше взаимных волн одновременно, не закрывая текущие диалоги</p>
+                        </div>
+                    </div>
+
+                    <div class="prem-perk">
+                        <span class="prem-perk-ico" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                        </span>
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-title">Приоритет показа в ленте</div>
+                            <p class="prem-perk-desc">Ваша анкета поднимается выше в выдаче вашего города и собирает больше просмотров</p>
+                        </div>
+                    </div>
+
+                    <div class="prem-perk">
+                        <span class="prem-perk-ico" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        </span>
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-title">Режим невидимки</div>
+                            <p class="prem-perk-desc">Анкету видят только те, кому вы сами отправили волну, а ваши просмотры скрыты</p>
+                        </div>
+                    </div>
+
+                    <div class="prem-perk">
+                        <span class="prem-perk-ico" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                        </span>
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-title">Возврат анкет и сброс пропусков</div>
+                            <p class="prem-perk-desc">Кнопка отката случайного пропуска в ленте и возврат всех пропущенных анкет за 1 нажатие</p>
+                        </div>
+                    </div>
+
+                    <div class="prem-perk">
+                        <span class="prem-perk-ico" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 5.4L19.5 9.5l-5.4 2.1L12 17l-2.1-5.4L4.5 9.5l5.4-2.1L12 2z"/></svg>
+                        </span>
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-title">Эксклюзивные палитры и бейдж</div>
+                            <p class="prem-perk-desc">Фирменные темы оформления «Золото» и «Аврора» и аккуратный знак Premium в анкете</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prem-cta-card" id="premCtaCard">
+                <div class="prem-plans" id="premPlans" role="radiogroup" aria-label="Срок подписки">
+                    <button type="button" class="prem-plan" data-plan="month_1" role="radio" aria-checked="false">
+                        <span class="prem-plan-term">1 мес</span>
+                        <span class="prem-plan-note">Базовый</span>
+                    </button>
+                    <button type="button" class="prem-plan selected" data-plan="month_3" role="radio" aria-checked="true">
+                        <span class="prem-plan-badge">Выгодно</span>
+                        <span class="prem-plan-term">3 мес</span>
+                        <span class="prem-plan-note">Популярный</span>
+                    </button>
+                    <button type="button" class="prem-plan" data-plan="month_12" role="radio" aria-checked="false">
+                        <span class="prem-plan-term">12 мес</span>
+                        <span class="prem-plan-note">Максимум</span>
+                    </button>
+                </div>
+                <button type="button" class="prem-cta-btn" id="premActionBtn">Подключить Wave Premium</button>
+                <p class="prem-cta-footnote" id="premCtaFootnote">Оплата скоро откроется — подписка будет активироваться мгновенно и работать в Telegram и браузере</p>
             </div>
         </div>
     </section>
@@ -1808,6 +1969,28 @@
                     <span class="set-palette-meta">
                         <span class="set-palette-name">Графит</span>
                         <span class="set-palette-pair">Графит · Циан</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt is-prem-pal" data-palette="gold" data-premium="1" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#120E0A;--sw-l-bg:#EFEAE0;--sw-accent:#E8C168;--sw-sec:#E5A94C"></span>
+                        <span class="set-palette-prem-mark" aria-hidden="true">PRO</span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Золото</span>
+                        <span class="set-palette-pair">Обсидиан · Золото</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt is-prem-pal" data-palette="aurora" data-premium="1" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch" aria-hidden="true" style="--sw-bg:#07131C;--sw-l-bg:#E0EEF0;--sw-accent:#6EE7C8;--sw-sec:#C084FC"></span>
+                        <span class="set-palette-prem-mark" aria-hidden="true">PRO</span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Аврора</span>
+                        <span class="set-palette-pair">Север · Неон</span>
                     </span>
                 </button>
             </div>

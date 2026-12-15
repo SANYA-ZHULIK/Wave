@@ -16,8 +16,8 @@ try {
 const STORAGE_KEY = 'wave_profile';
 const STEPS = ['landing', 'screen-name', 'screen-age', 'screen-gender', 'screen-city',
                'screen-intents', 'screen-photo', 'screen-bio', 'screen-done', 'screen-feed',
-               'screen-waves', 'screen-notifs', 'screen-about', 'screen-rules', 'screen-settings'];
-const FORM_STEPS = 7, DONE = 8, FEED = 9, WAVES = 10, NOTIFS = 11, ABOUT = 12, RULES = 13, SETTINGS = 14, MAX_INTENTS = 5;
+               'screen-waves', 'screen-notifs', 'screen-about', 'screen-rules', 'screen-settings', 'screen-premium'];
+const FORM_STEPS = 7, DONE = 8, FEED = 9, WAVES = 10, NOTIFS = 11, ABOUT = 12, RULES = 13, SETTINGS = 14, PREMIUM = 15, MAX_INTENTS = 5;
 
 const INTENTS = {
     relationship: 'Отношения', friendship: 'Дружба', chat: 'Общение',
@@ -25,9 +25,68 @@ const INTENTS = {
     travel: 'Путешествия', events: 'Мероприятия', hobby: 'Хобби'
 };
 
-const profile = { name: '', age: 22, gender: '', looking: '', city: '', intents: [], photo_url: '', photo_path: '', bio: '', tg_username: '' };
+const profile = { name: '', age: 22, gender: '', looking: '', city: '', intents: [], photo_url: '', photo_path: '', bio: '', tg_username: '', premium_until: null, is_incognito: false };
 let step = 0;
 let cityReturnStep = null; // Куда вернуть после быстрой смены города (FEED или SETTINGS)
+
+const PREMIUM_STAR_SVG = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.2l1.65 4.15L14 7l-4.35 1.65L8 12.8l-1.65-4.15L2 7l4.35-1.65L8 1.2z"/></svg>`;
+
+function isPremium() {
+    if (!profile.premium_until) return false;
+    const t = new Date(profile.premium_until).getTime();
+    return Number.isFinite(t) && t > Date.now();
+}
+
+function isPremiumPalette(paletteId) {
+    const list = (typeof TG !== 'undefined' && typeof TG.palettes === 'function') ? TG.palettes() : [];
+    const found = list.find((p) => p.id === paletteId);
+    return !!(found && found.premium);
+}
+
+function createPremiumBadge(compact = false) {
+    const b = document.createElement('span');
+    b.className = 'prem-badge' + (compact ? ' is-compact' : '');
+    b.setAttribute('aria-label', 'Wave Premium');
+    b.title = 'Wave Premium';
+    b.innerHTML = PREMIUM_STAR_SVG;
+    if (!compact) {
+        const lbl = document.createElement('span');
+        lbl.textContent = 'Premium';
+        b.appendChild(lbl);
+    }
+    return b;
+}
+
+function enforcePaletteAccess() {
+    if (typeof TG === 'undefined' || typeof TG.palette !== 'function' || typeof TG.setPalette !== 'function') return;
+    if (!isPremium() && isPremiumPalette(TG.palette())) {
+        TG.setPalette('wave');
+    }
+}
+
+function syncPremiumUI() {
+    const active = isPremium();
+    try { document.documentElement.classList.toggle('is-premium', active); } catch (e) {}
+    enforcePaletteAccess();
+    const badge = $('donePremiumBadge');
+    if (badge) badge.hidden = !active;
+    if (typeof Nav !== 'undefined' && typeof Nav.syncPremiumUI === 'function') Nav.syncPremiumUI();
+    if (typeof Feed !== 'undefined' && typeof Feed.syncPremiumUI === 'function') Feed.syncPremiumUI();
+}
+
+function syncPremiumFromStatus(status) {
+    if (!status || typeof status !== 'object' || !('is_premium' in status)) return;
+    const nextUntil = status.is_premium && status.premium_until ? status.premium_until : null;
+    const nextIncog = !!(status.is_premium && status.is_incognito);
+    const changed = profile.premium_until !== nextUntil || !!profile.is_incognito !== nextIncog;
+    profile.premium_until = nextUntil;
+    profile.is_incognito = nextIncog;
+    if (changed) {
+        saveProfile();
+        lastDoneSig = '';
+        syncPremiumUI();
+    }
+}
 
 const $ = (id) => document.getElementById(id);
 const dbOn = () => typeof Supa !== 'undefined' && Supa.enabled();
@@ -135,7 +194,7 @@ function backTarget(n) {
     if (n === 4 && cityReturnStep) return cityReturnStep;
     if (n === 1) return isComplete() ? DONE : 0;
     if (n > 1 && n < DONE) return n - 1;
-    if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS) return isComplete() ? FEED : 0;
+    if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS || n === PREMIUM) return isComplete() ? FEED : 0;
     return null;
 }
 function syncWebBackBtn(hasBack = (typeof TG !== 'undefined' && TG.hasBack ? TG.hasBack() : false)) {
@@ -222,6 +281,7 @@ function show(n) {
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === 4) ensureCitiesLoaded();
     if (n === DONE) { renderDone(); loadProfilePulse(); }
+    if (n === PREMIUM && typeof Nav !== 'undefined' && typeof Nav.renderPremium === 'function') Nav.renderPremium();
     if (n === FEED && typeof Feed !== 'undefined') Feed.open();
 }
 
@@ -1003,12 +1063,14 @@ function renderDone() {
     const sig = [
         profile.name, profile.age, profile.city, profile.gender, profile.looking,
         profile.photo_path, profile.photo_url, (profile.bio || '').trim(),
-        (profile.intents || []).join(','), uname
+        (profile.intents || []).join(','), uname, isPremium() ? '1' : '0'
     ].join('|');
     if (sig === lastDoneSig) return;
     lastDoneSig = sig;
 
     $('doneTitle').textContent = profile.name;
+    const donePrem = $('donePremiumBadge');
+    if (donePrem) donePrem.hidden = !isPremium();
     $('doneMeta').textContent = [profile.city, profile.age].filter(Boolean).join(' · ');
     const has = !!profile.photo_url;
     $('doneAvatar').hidden = !has;
@@ -1725,7 +1787,7 @@ function openProfilePreview() {
     if (!modal || !card) return;
     TG.tap();
     if (typeof Feed !== 'undefined' && Feed.renderPreviewCard) {
-        Feed.renderPreviewCard(card, profile);
+        Feed.renderPreviewCard(card, { ...profile, is_premium: isPremium() });
     }
     modal.hidden = false;
     TG.back(closeProfilePreview);
@@ -1739,7 +1801,9 @@ function applyProfile(p) {
         city: p.city || '', intents: Array.isArray(p.intents) ? p.intents : [],
         photo_path: p.photo_path || '',
         photo_url: (p.photo_url || '').startsWith('data:') ? p.photo_url : keepUrl, bio: p.bio || '',
-        tg_username: p.tg_username || ''
+        tg_username: p.tg_username || '',
+        premium_until: p.premium_until || null,
+        is_incognito: !!(p.is_incognito && p.premium_until && new Date(p.premium_until).getTime() > Date.now())
     });
     $('nameInput').value = profile.name;
     setWheel(profile.age);
@@ -1748,6 +1812,7 @@ function applyProfile(p) {
     $('cityInput').value = profile.city;
     $('bioInput').value = profile.bio;
     onBioInput(); paintIntents(); paintPhoto();
+    syncPremiumUI();
 
     // 💡 ЕСЛИ ЕСТЬ ПУТЬ К ФОТО, НО НЕТ ССЫЛКИ — СРАЗУ ЗАПРАШИВАЕМ ИЗ SUPABASE
     if (profile.photo_path && !profile.photo_url && dbOn()) {

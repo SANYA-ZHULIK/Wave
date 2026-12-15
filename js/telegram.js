@@ -23,7 +23,9 @@ const PALETTES = [
     { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',   darkBg: '#18081C', lightBg: '#EEE0EA', accent: '#FFB36B', sec: '#E879F9' },
     { id: 'emerald', label: 'Изумруд', pair: 'Изумруд · Шампань', darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
     { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
-    { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' }
+    { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
+    { id: 'gold',    label: 'Золото',  pair: 'Обсидиан · Золото', darkBg: '#120E0A', lightBg: '#EFEAE0', accent: '#E8C168', sec: '#E5A94C', premium: true },
+    { id: 'aurora',  label: 'Аврора',  pair: 'Север · Неон',      darkBg: '#07131C', lightBg: '#E0EEF0', accent: '#6EE7C8', sec: '#C084FC', premium: true }
 ];
 const PALETTE_MAP = PALETTES.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
 

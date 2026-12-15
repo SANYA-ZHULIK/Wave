@@ -45,7 +45,7 @@
 
 | Таблица | Назначение | Колонки, ограничения и особенности | RLS и политики |
 |---|---|---|---|
-| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `geog` (`extensions.geography(Point, 4326)`), `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`, `fillfactor = 80`. Триггеры `profiles_city_guard`, `profiles_z_geog_sync` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Удаление — через RPC `delete_my_account()` |
+| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `geog` (`extensions.geography(Point, 4326)`), `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `premium_until` (`timestamptz`), `is_incognito` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`, `fillfactor = 80`. Триггеры `profiles_city_guard`, `profiles_premium_guard`, `profiles_z_geog_sync` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Изменение `premium_until` клиентом заблокировано триггером `profiles_premium_guard`. Удаление — через RPC `delete_my_account()` |
 | **`cities`** | Справочник городов | `key` (`text` PK), `name`, `lat`, `lon`, `region`, `population`, `geonameid` | RLS **включён**. Политика `cities are public`: `SELECT` для `anon, authenticated` (`true`) |
 | **`waves`** | Лайки и активные волны | `id` (`bigint` PK), `from_id`, `to_id` (`CHECK (from_id <> to_id)`, `UNIQUE (from_id, to_id)`, FK → `profiles ON DELETE CASCADE`), `message` (≤ 200), `status` (`pending` / `matched` / `declined` / `ended`), `created_at`, `resolved_at`. При мэтче обе направленные строки имеют статус `matched`; лимит слотов (`3`) защищён `pg_advisory_xact_lock` | RLS **включён**, публичных политик нет — все операции идут через `SECURITY DEFINER` RPC |
 | **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись, откат и сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `unpass_profile`, `reset_my_passes`) |
@@ -55,6 +55,7 @@
 | **`reports`** | Жалобы на анкеты | `id` (`bigint` serial PK), `from_user`, `target_user` (оба FK → `profiles ON DELETE CASCADE`), `reason`, `details`, `created_at`. Триггер `trg_reports_notify_admin` | RLS **включён**, прямая вставка закрыта (миграция `001_security_and_cleanup.sql`); отправка идёт только через `SECURITY DEFINER` RPC `report_user()` с дедупликацией (24ч) и лимитом (5/ч) |
 | **`browser_auth_challenges`** | Одноразовые коды входа для браузера | `code` (`text` PK), `status` (`pending` / `confirmed` / `consumed` / `cancelled`), `tg_id`, `tg_username`, `tg_first_name`, `created_at`, `expires_at`, `confirmed_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (`ALL` только у `service_role`) |
 | **`browser_sessions`** | Долгие браузерные сессии (30 дней) | `id` (`uuid` PK), `token_hash` (`unique`), `tg_id`, `tg_username`, `tg_first_name`, `created_at`, `last_used_at`, `expires_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (`ALL` только у `service_role`) |
+| **`premium_orders`** | История выдач и будущих оплат Premium | `id` (`bigint` PK), `tg_id` (FK → `profiles ON DELETE CASCADE`), `plan`, `days`, `source`, `provider_charge_id` (`UNIQUE`), `amount`, `currency`, `status`, `starts_at`, `ends_at`, `created_at` | RLS **включён**, доступ `anon`/`authenticated` отозван (запись только через `grant_premium()` из `service_role` / SQL) |
 | **`private_config`** | Служебный key-value конфиг | `key` (`text` PK), `value` (`text`) | RLS **включён**, публичных политик нет |
 | **`_push_backup`** | Резервная/служебная таблица определений | `created_at` (`timestamptz`), `definition` (`text`) | RLS **включён**, публичных политик нет |
 
@@ -74,15 +75,16 @@
 
 ### Клиентские RPC-функции (`SECURITY DEFINER`)
 - **`discover(p_intent, p_same_city, p_limit, p_offset, p_age_min, p_age_max, p_only_with_bio)`**
-  - Возвращает таблицу: `id`, `name`, `age`, `gender`, `city`, `intents`, `shared`, `bio`, `photo_path`, `score`, `distance_km`, `zone`, `last_seen_at` (`limit <= 50`).
-  - Проверяет взаимный `gender`/`looking`, фильтры, исключает `is_hidden`, двусторонние `blocks`, активные `passes` (за последние 2 дня) и любые `waves`.
-  - Отбирает анкеты **каскадом по зонам** (`0` = свой город через `idx_profiles_city_discover`, `1` ≤ 60 км, `2` ≤ 150 км, `3` ≤ 300 км через PostGIS `ST_DWithin` + GiST-индекс `idx_profiles_geog_gist`, `4` > 300 км) с ранним выходом, как только набрано `p_limit` анкет; считает расстояние (`distance_km`, округление до 5 км; `0` для своего города) и ранжирует по `zone ASC, score DESC, last_seen_at DESC` (`score = shared * 10 + activity_bonus - age_diff * 0.5`).
+  - Возвращает таблицу: `id`, `name`, `age`, `gender`, `city`, `intents`, `shared`, `bio`, `photo_path`, `score`, `distance_km`, `zone`, `last_seen_at`, `is_premium` (`limit <= 50`).
+  - Проверяет взаимный `gender`/`looking`, фильтры, исключает `is_hidden`, активных невидимок (`is_incognito AND premium_until > now()`), двусторонние `blocks`, активные `passes` (за последние 2 дня) и любые `waves`.
+  - Отбирает анкеты **каскадом по зонам** (`0` = свой город через `idx_profiles_city_discover`, `1` ≤ 60 км, `2` ≤ 150 км, `3` ≤ 300 км через PostGIS `ST_DWithin` + GiST-индекс `idx_profiles_geog_gist`, `4` > 300 км) с ранним выходом, как только набрано `p_limit` анкет; считает расстояние (`distance_km`, округление до 5 км; `0` для своего города) и ранжирует по `zone ASC, score DESC, last_seen_at DESC` (`score = shared * 10 + activity_bonus + premium_bonus(+12) - age_diff * 0.5`).
   - *Важно:* `tg_username` в `discover` **не отдаётся**.
 - **`touch_last_seen()`** — обновляет `last_seen_at = now()`, если прошло ≥ 4 минут (клиент также дросселирует вызов до 1 раза в 5 мин + при сохранении профиля).
 - **`pass_profile(p_target)`** — upsert в `passes` с обновлением `created_at = now()`.
-- **`unpass_profile(p_target)`** — серверный откат пропуска (Undo) текущего пользователя из `passes` (добавляется миграцией `supabase/sql/001_security_and_cleanup.sql`).
-- **`reset_my_passes()`** — удаляет все записи текущего пользователя из `passes`.
-- **`wave_status()`** — возвращает `{ used, max, incoming, unread }` (взаимные активные слоты из `3`, число входящих `pending`-лайков без заблокированных и число непрочитанных уведомлений).
+- **`unpass_profile(p_target)`** — серверный откат пропуска (Undo) из `passes` (**только для активного Premium**).
+- **`reset_my_passes()`** — удаляет все записи текущего пользователя из `passes` (**только для активного Premium**, иначе `premium_required`).
+- **`set_incognito(p_on)`** — включает/выключает режим невидимки (`is_incognito`, только для активного Premium).
+- **`wave_status()`** — возвращает `{ used, max, is_premium, premium_until, is_incognito, incoming, unread }` (взаимные активные слоты: `5` для Premium / `3` для остальных).
 - **`send_wave(p_to, p_message)`** — обрезает сообщение до 200 символов, блокирует пару через `pg_advisory_xact_lock`, возвращает `{ result: 'sent' | 'matched' | 'liked_no_slot' | 'liked_target_full' | 'exists' | 'blocked' | 'invalid' }`.
 - **`respond_wave(p_wave_id, p_accept)`** — принять или отклонить входящий лайк; возвращает `{ result: 'matched' | 'declined' | 'no_slots' | 'target_full' | 'gone' | 'blocked' }`.
 - **`end_wave(p_other)`** — переводит активную пару в `ended`, уведомляет собеседника (`kind = 'ended'`), возвращает `{ result: 'ended' | 'gone' }`.
@@ -99,8 +101,8 @@
 - **`delete_my_account()`** — удаляет `browser_sessions`, `browser_auth_challenges`, `notifications`, `profile_views`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
 
 ### Внутренние и dev-функции
-- `_me()`, `_city_key(t)`, `_active_count(p_user)`, `_notify(p_user, p_kind, p_data)`, `wave_max_slots()` (`3`), `wave_pass_ttl()` (`2 days`), `rls_auto_enable()`.
-- Dev-утилиты: `dev_fake_waves(p_me, p_n)`, `dev_fake_accept(p_me)`, `dev_reset(p_me)`.
+- `_me()`, `_city_key(t)`, `_active_count(p_user)`, `_is_premium(p_user)`, `_notify(p_user, p_kind, p_data)`, `wave_max_slots([p_user])` (`3` / `5` для Premium), `wave_pass_ttl()` (`2 days`), `grant_premium(...)` (идемпотентная серверная выдача подписки), `rls_auto_enable()`.
+- Dev-утилиты: `dev_fake_waves(p_me, p_n)`, `dev_fake_accept(p_me)`, `dev_reset(p_me)`, `dev_set_premium(p_me, p_days)`.
 - `cleanup_old_notifications()` — старая триггерная функция (сам триггер снят, очистка переведена на `pg_cron`).
 
 ### Прямые REST-запросы к таблицам (через RLS)
@@ -189,3 +191,4 @@
    - `supabase/sql/004_discover_postgis_scale.sql` — PostGIS в схеме `extensions`, колонка `profiles.geog` + триггер `profiles_z_geog_sync`, индексы `idx_profiles_city_discover` / `idx_profiles_geog_gist` / `idx_waves_to_from` и каскадный `discover()` по зонам 0 → 1 → 2 → 3 → 4 с раздельными Anti-Join.
    - `supabase/sql/005_instant_like_pushes.sql` — мгновенная отправка пушей о каждом лайке в `_push_notification()` и снятие cron-задачи `wave-like-digest`.
    - `supabase/sql/006_profile_pulse.sql` — таблица `profile_views` (TTL 14д в `wave_cleanup()`), пакетный RPC `track_profile_views(jsonb)` и аналитика `my_profile_pulse()` для блока «Пульс анкеты» в «Моём профиле».
+   - `supabase/sql/007_premium.sql` — база под **Wave Premium**: `profiles.premium_until` + `profiles.is_incognito` + триггер `profiles_premium_guard`, таблица `premium_orders`, серверная `grant_premium()` + `dev_set_premium()`, 5 слотов вместо 3, приоритет `+12` в `discover()`, режим невидимки, поле `is_premium` и серверное закрытие `unpass_profile()` / `reset_my_passes()` для бесплатных аккаунтов.

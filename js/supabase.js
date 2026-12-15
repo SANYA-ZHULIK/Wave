@@ -243,9 +243,17 @@ const Supa = (() => {
         },
         async loadProfile() {
             const s = await auth();
-            const res = await rest(`profiles?tg_id=eq.${s.tg_id}&select=name,age,gender,looking,city,intents,bio,photo_path,is_hidden,tg_username`);
-            const rows = (await parseJsonSafe(res)) || [];
-            return rows[0] || null;
+            try {
+                const res = await rest(`profiles?tg_id=eq.${s.tg_id}&select=name,age,gender,looking,city,intents,bio,photo_path,is_hidden,tg_username,premium_until,is_incognito`);
+                const rows = (await parseJsonSafe(res)) || [];
+                return rows[0] || null;
+            } catch (err) {
+                const msg = (err && err.message) ? String(err.message) : '';
+                if (!/^db\s+400\b/i.test(msg)) throw err;
+                const res = await rest(`profiles?tg_id=eq.${s.tg_id}&select=name,age,gender,looking,city,intents,bio,photo_path,is_hidden,tg_username`);
+                const rows = (await parseJsonSafe(res)) || [];
+                return rows[0] || null;
+            }
         },
         // Загружает JPEG-аватарку в приватный bucket avatars/{tg_id}/{id}.jpg, возвращает путь
         async uploadAvatar(blob) {
@@ -443,27 +451,19 @@ const Supa = (() => {
             this.touchLastSeen(true).catch(() => {});
         },
         async resetPasses() {
-            try {
-                await this.rpc('reset_my_passes');
-            } catch (e) {
-                const s = await auth();
-                await rest(`passes?user_id=eq.${s.tg_id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {});
-            }
+            await this.rpc('reset_my_passes');
         },
         async unpassProfile(targetId) {
-            if (targetId === undefined || targetId === null) return;
+            if (targetId === undefined || targetId === null) return false;
             try {
-                await this.rpc('unpass_profile', { p_target: targetId });
+                const res = await this.rpc('unpass_profile', { p_target: targetId });
+                return !!res;
             } catch (e) {
-                const msg = (e && e.message) ? String(e.message) : '';
-                if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
-                    const s = await auth();
-                    await rest(`passes?user_id=eq.${s.tg_id}&target_id=eq.${encodeURIComponent(targetId)}`, {
-                        method: 'DELETE',
-                        headers: { Prefer: 'return=minimal' }
-                    }).catch(() => {});
-                }
+                return false;
             }
+        },
+        async setIncognito(isIncognito) {
+            return await this.rpc('set_incognito', { p_on: !!isIncognito });
         },
         async setHidden(isHidden) {
             const s = await auth();
