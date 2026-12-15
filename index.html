@@ -103,7 +103,7 @@
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=87">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=77">
     <link rel="preload" as="script" data-wave-script href="js/landing.js?v=105">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=122">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=123">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=111">
 
 
@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=142"
+        href="css/auth.css?v=143"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -953,6 +953,16 @@
                             <p class="set-sub">Скрывать из ленты анкеты без текста</p>
                         </div>
                         <button type="button" class="w-toggle" id="filterBioToggle" role="switch" aria-checked="false" aria-label="Только с описанием">
+                            <span class="w-toggle-thumb"></span>
+                        </button>
+                    </div>
+
+                    <div class="filter-toggle-row" id="filterIncognitoRow" hidden>
+                        <div class="set-item-text">
+                            <div class="set-title">Режим невидимки</div>
+                            <p class="set-sub">Анкету видят только те, кому вы отправили волну</p>
+                        </div>
+                        <button type="button" class="w-toggle" id="filterIncognitoToggle" role="switch" aria-checked="false" aria-label="Режим невидимки">
                             <span class="w-toggle-thumb"></span>
                         </button>
                     </div>

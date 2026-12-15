@@ -1263,14 +1263,12 @@ const Feed = (() => {
         const s = st.status, box = $('slots');
         box.innerHTML = '';
         const max = s.max || 3;
-        box.classList.toggle('is-five', max >= 5);
+        box.classList.remove('is-five');
         const bars = el('span', 'slots-bars');
         for (let i = 0; i < max; i++) bars.appendChild(el('span', 'slot-bar' + (i < s.used ? ' full' : '')));
-        const cnt = el('span', 'slots-count');
-        const usedNum = el('b', '', String(s.used));
-        cnt.append(usedNum, document.createTextNode('/' + max));
-        box.append(bars, cnt);
-        box.classList.toggle('is-full', s.used >= s.max);
+        box.append(bars);
+        box.setAttribute('aria-label', `Слоты волн: ${s.used || 0} из ${max}`);
+        box.classList.toggle('is-full', s.used >= max);
         const newWaves = st.newWaves || 0;
         const wb = $('wavesBadge');
         if (wb) {
@@ -3497,6 +3495,15 @@ const Feed = (() => {
             bioToggle.classList.toggle('on', on);
             bioToggle.setAttribute('aria-checked', on ? 'true' : 'false');
         }
+        const incogRow = $('filterIncognitoRow');
+        const incogToggle = $('filterIncognitoToggle');
+        const prem = hasPremium();
+        if (incogRow) incogRow.hidden = !prem;
+        if (incogToggle) {
+            const incogOn = prem && !!filterDraft.incognito;
+            incogToggle.classList.toggle('on', incogOn);
+            incogToggle.setAttribute('aria-checked', incogOn ? 'true' : 'false');
+        }
         const resetBtn = $('filterResetBtn');
         if (resetBtn) {
             const canReset = !!(filterDraft.sameCity || filterDraft.onlyWithBio || filterDraft.ageMode !== 'peer' || filterDraft.intent !== null);
@@ -3514,7 +3521,8 @@ const Feed = (() => {
             sameCity: !!st.sameCity,
             ageMode: prefs.ageMode || 'peer',
             onlyWithBio: !!prefs.onlyWithBio,
-            intent: st.intent || null
+            intent: st.intent || null,
+            incognito: !!(hasPremium() && profile.is_incognito)
         };
         const body = $('filterSheetBody');
         if (body) body.scrollTop = 0;
@@ -3540,7 +3548,33 @@ const Feed = (() => {
         const lookingChanged = draft.looking !== (profile.looking || 'any');
         const intentChanged = draft.intent !== st.intent;
         const prefsChanged = draft.sameCity !== st.sameCity || draft.ageMode !== prefs.ageMode || draft.onlyWithBio !== !!prefs.onlyWithBio;
+        const incognitoChanged = hasPremium() && !!draft.incognito !== !!profile.is_incognito;
         const applyBtn = $('filterApplyBtn');
+
+        if (incognitoChanged) {
+            const prevIncog = !!profile.is_incognito;
+            profile.is_incognito = !!draft.incognito;
+            if (typeof saveProfile === 'function') saveProfile();
+            if (dbOn() && typeof Supa.setIncognito === 'function') {
+                try {
+                    const res = await Supa.setIncognito(!!draft.incognito);
+                    if (!res || !res.ok) {
+                        profile.is_incognito = prevIncog;
+                        if (typeof saveProfile === 'function') saveProfile();
+                        toast('Не удалось обновить режим невидимки', { type: 'error' });
+                    } else {
+                        profile.is_incognito = !!res.is_incognito;
+                        if (typeof saveProfile === 'function') saveProfile();
+                    }
+                } catch (err) {
+                    console.error('Incognito filter error:', err);
+                    profile.is_incognito = prevIncog;
+                    if (typeof saveProfile === 'function') saveProfile();
+                    toast('Не удалось обновить режим невидимки', { type: 'error' });
+                }
+            }
+            if (typeof Nav !== 'undefined' && typeof Nav.syncPremiumUI === 'function') Nav.syncPremiumUI();
+        }
 
         if (lookingChanged) {
             profile.looking = draft.looking;
@@ -4519,6 +4553,12 @@ const Feed = (() => {
             if (!filterDraft) return;
             TG.pick();
             filterDraft.onlyWithBio = !filterDraft.onlyWithBio;
+            renderFilterSheet();
+        });
+        if ($('filterIncognitoRow')) $('filterIncognitoRow').addEventListener('click', () => {
+            if (!filterDraft || !hasPremium()) return;
+            TG.pick();
+            filterDraft.incognito = !filterDraft.incognito;
             renderFilterSheet();
         });
         if ($('filterCityChangeBtn')) $('filterCityChangeBtn').addEventListener('click', () => {
