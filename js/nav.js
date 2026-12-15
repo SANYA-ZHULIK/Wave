@@ -466,8 +466,6 @@ const Nav = (() => {
             incogToggle.setAttribute('aria-checked', incogOn ? 'true' : 'false');
         }
         if (incogPremBtn) incogPremBtn.hidden = prem;
-        const incogTag = $('setIncognitoPremTag');
-        if (incogTag) incogTag.hidden = false;
         const incogNote = $('setIncognitoNote');
         if (incogNote) {
             incogNote.textContent = incogOn
@@ -475,8 +473,6 @@ const Nav = (() => {
                 : 'Анкету видят только те, кому вы отправили волну, а просмотры скрыты.';
         }
 
-        const resetTag = $('setResetPassesPremTag');
-        if (resetTag) resetTag.hidden = false;
         const resetBtn = $('setResetPassesBtn');
         if (resetBtn) {
             resetBtn.textContent = prem ? 'Вернуть' : 'Premium';
@@ -1057,9 +1053,9 @@ const Nav = (() => {
 
     let selectedPremPlan = 'month_3';
     const PREM_PLAN_LABELS = {
-        month_1: 'Подключить на 1 месяц',
-        month_3: 'Подключить на 3 месяца',
-        month_12: 'Подключить на 12 месяцев'
+        month_1: 'Подключить · 150 ★',
+        month_3: 'Подключить · 360 ★',
+        month_12: 'Подключить · 1 080 ★'
     };
 
     function formatPremUntil(iso) {
@@ -1105,7 +1101,7 @@ const Nav = (() => {
             if ($('premQuickIncogVal')) $('premQuickIncogVal').textContent = profile.is_incognito ? 'Вкл' : 'Выкл';
         } else {
             if (title) title.textContent = 'Wave Premium';
-            if (sub) sub.textContent = 'Больше слотов, приватности и внимания в ленте';
+            if (sub) sub.textContent = 'Максимум внимания, приватности и контроля на волнах';
             if (perksTitle) perksTitle.textContent = 'Что открывает подписка';
         }
 

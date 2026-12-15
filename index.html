@@ -104,7 +104,7 @@
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=77">
     <link rel="preload" as="script" data-wave-script href="js/landing.js?v=105">
     <link rel="preload" as="script" data-wave-script href="js/feed.js?v=122">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=110">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=111">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=140"
+        href="css/auth.css?v=141"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -1432,10 +1432,7 @@
 
                     <div class="set-item set-toggle-row" id="setIncognitoRow">
                         <div class="set-item-text">
-                            <div class="set-title set-title-with-tag">
-                                <span>Режим невидимки</span>
-                                <span class="set-prem-tag" id="setIncognitoPremTag">Premium</span>
-                            </div>
+                            <div class="set-title">Режим невидимки</div>
                             <p class="set-sub" id="setIncognitoNote">Анкету видят только те, кому вы отправили волну</p>
                         </div>
                         <button type="button" class="set-btn is-prem-lock" id="setIncognitoPremBtn">Premium</button>
@@ -1456,10 +1453,7 @@
 
                     <div class="set-item" id="setResetPassesRow">
                         <div class="set-item-text">
-                            <div class="set-title set-title-with-tag">
-                                <span>Пропущенные анкеты</span>
-                                <span class="set-prem-tag" id="setResetPassesPremTag">Premium</span>
-                            </div>
+                            <div class="set-title">Пропущенные анкеты</div>
                             <p class="set-sub">Скрываются на 2 дня — можно вернуть их в ленту сейчас</p>
                         </div>
                         <button type="button" class="set-btn" id="setResetPassesBtn">Вернуть</button>
@@ -1699,25 +1693,10 @@
         </header>
         <div class="waves-body set-body premium-body" id="premiumBody">
             <div class="prem-hero" id="premHero">
-                <div class="prem-hero-glow" aria-hidden="true"></div>
-                <div class="prem-hero-crest" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none">
-                        <defs>
-                            <linearGradient id="heroCrownGrad" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stop-color="#FFF4C8"/>
-                                <stop offset="48%" stop-color="#EAC56A"/>
-                                <stop offset="100%" stop-color="#B88224"/>
-                            </linearGradient>
-                        </defs>
-                        <path d="M3.2 8.6L6.9 12.3L12 5.4L17.1 12.3L20.8 8.6L19.1 17.3C18.95 18.18 18.18 18.8 17.3 18.8H6.7C5.82 18.8 5.05 18.18 4.9 17.3L3.2 8.6Z" fill="url(#heroCrownGrad)"/>
-                        <circle cx="12" cy="4.1" r="1.45" fill="#FFF4C8"/>
-                        <circle cx="2.9" cy="7.3" r="1.25" fill="#F6DC94"/>
-                        <circle cx="21.1" cy="7.3" r="1.25" fill="#EAC56A"/>
-                        <rect x="6" y="19.9" width="12" height="1.7" rx="0.85" fill="url(#heroCrownGrad)" opacity="0.92"/>
-                    </svg>
+                <div class="prem-hero-title-row">
+                    <h3 class="prem-hero-title" id="premHeroTitle">Wave Premium</h3>
+                    <span class="prem-status-pill" id="premStatusPill" hidden>Активен</span>
                 </div>
-                <span class="prem-status-pill" id="premStatusPill" hidden>Активен</span>
-                <h3 class="prem-hero-title" id="premHeroTitle">Wave Premium</h3>
                 <p class="prem-hero-sub" id="premHeroSub">Максимум внимания, приватности и контроля на волнах</p>
                 <div class="prem-active-actions" id="premActiveActions" hidden>
                     <button type="button" class="prem-quick-btn" id="premGoPalettesBtn">
@@ -1738,12 +1717,9 @@
             </div>
 
             <div class="prem-section">
-                <div class="prem-section-title" id="premPerksTitle">Преимущества подписки</div>
+                <div class="prem-section-title" id="premPerksTitle">Что открывает подписка</div>
                 <div class="prem-perks" id="premPerksList">
                     <div class="prem-perk">
-                        <span class="prem-perk-ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.4-3 5.2-3 7.6 0s5.2 3 7.6 0 3.2-2 4.8-1"/><path d="M2 16.5c2.4-3 5.2-3 7.6 0s5.2 3 7.6 0 3.2-2 4.8-1" opacity=".55"/></svg>
-                        </span>
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">5 активных слотов</span>
@@ -1755,9 +1731,6 @@
                     </div>
 
                     <div class="prem-perk">
-                        <span class="prem-perk-ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-                        </span>
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Приоритет в ленте</span>
@@ -1769,9 +1742,6 @@
                     </div>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="incognito">
-                        <span class="prem-perk-ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                        </span>
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Режим невидимки</span>
@@ -1782,9 +1752,6 @@
                     </button>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="passes">
-                        <span class="prem-perk-ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-                        </span>
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Возврат анкет и пропусков</span>
@@ -1795,14 +1762,11 @@
                     </button>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="palettes">
-                        <span class="prem-perk-ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 5.4L19.5 9.5l-5.4 2.1L12 17l-2.1-5.4L4.5 9.5l5.4-2.1L12 2z"/></svg>
-                        </span>
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Эксклюзивное оформление</span>
                             </div>
-                            <p class="prem-perk-desc">Люкс-темы «Оникс» и «Аврора» и золотая звезда возле имени</p>
+                            <p class="prem-perk-desc">Темы «Оникс» и «Аврора» и золотая звезда возле имени</p>
                         </div>
                         <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </button>
@@ -1810,24 +1774,28 @@
             </div>
 
             <div class="prem-cta-card" id="premCtaCard">
-                <div class="prem-cta-label">Выберите срок</div>
+                <div class="prem-cta-label">Тарифы в Telegram Stars</div>
                 <div class="prem-plans" id="premPlans" role="radiogroup" aria-label="Срок подписки">
                     <button type="button" class="prem-plan" data-plan="month_1" role="radio" aria-checked="false">
                         <span class="prem-plan-term">1 мес</span>
-                        <span class="prem-plan-note">Старт</span>
+                        <span class="prem-plan-price">150 <svg class="tg-star-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.88 6.08 6.67.84-4.89 4.58 1.25 6.6L12 17.28 6.09 20.5l1.25-6.6-4.89-4.58 6.67-.84L12 2.4z"/></svg></span>
+                        <span class="prem-plan-note">150 / мес</span>
                     </button>
                     <button type="button" class="prem-plan selected" data-plan="month_3" role="radio" aria-checked="true">
-                        <span class="prem-plan-badge">Выгодно</span>
+                        <span class="prem-plan-badge">-20%</span>
                         <span class="prem-plan-term">3 мес</span>
-                        <span class="prem-plan-note">Популярный</span>
+                        <span class="prem-plan-price">360 <svg class="tg-star-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.88 6.08 6.67.84-4.89 4.58 1.25 6.6L12 17.28 6.09 20.5l1.25-6.6-4.89-4.58 6.67-.84L12 2.4z"/></svg></span>
+                        <span class="prem-plan-note">120 / мес</span>
                     </button>
                     <button type="button" class="prem-plan" data-plan="month_12" role="radio" aria-checked="false">
+                        <span class="prem-plan-badge">-40%</span>
                         <span class="prem-plan-term">12 мес</span>
-                        <span class="prem-plan-note">Максимум</span>
+                        <span class="prem-plan-price">1 080 <svg class="tg-star-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.88 6.08 6.67.84-4.89 4.58 1.25 6.6L12 17.28 6.09 20.5l1.25-6.6-4.89-4.58 6.67-.84L12 2.4z"/></svg></span>
+                        <span class="prem-plan-note">90 / мес</span>
                     </button>
                 </div>
-                <button type="button" class="prem-cta-btn" id="premActionBtn">Подключить на 3 месяца</button>
-                <p class="prem-cta-footnote" id="premCtaFootnote">Оплата скоро откроется — подписка будет действовать одновременно в Telegram и браузере</p>
+                <button type="button" class="prem-cta-btn" id="premActionBtn">Подключить · 360 ★</button>
+                <p class="prem-cta-footnote" id="premCtaFootnote">Оплата в Telegram Stars скоро откроется — подписка будет работать в Telegram и браузере</p>
             </div>
         </div>
     </section>

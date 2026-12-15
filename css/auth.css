@@ -8726,7 +8726,7 @@ html.is-miniapp .web-sub-back {
 }
 
 /* =========================================
-   ЭКРАН #screen-premium — всегда в люкс-оформлении «Оникс» (OLED + Жидкое золото)
+   ЭКРАН #screen-premium — спокойный тёмный фон с золотым акцентом
 ========================================= */
 #screen-premium,
 [data-theme="light"] #screen-premium {
@@ -8735,29 +8735,29 @@ html.is-miniapp .web-sub-back {
     --accent-bright: #F7DF9C;
     --accent-hi: #FFF4D2;
     --sec: #C68E32;
-    --sec-bright: #F0BE5C;
-    --bg: #050507;
-    --bg-elev-rgb: 18, 15, 11;
+    --sec-bright: #E8B85B;
+    --bg: #0B0A0E;
+    --bg-elev-rgb: 22, 20, 26;
     color: #FFFFFF;
     background:
-        radial-gradient(100% 44% at 50% 0%, rgba(234, 197, 106, 0.16) 0%, rgba(198, 142, 50, 0.05) 45%, transparent 72%),
-        #050507;
+        radial-gradient(90% 36% at 50% 0%, rgba(234, 197, 106, 0.09) 0%, transparent 72%),
+        #0B0A0E;
 }
 #screen-premium .profile-bg {
-    opacity: 0.72;
+    opacity: 0.24;
 }
 #screen-premium .feed-head h2,
 [data-theme="light"] #screen-premium .feed-head h2 {
-    color: #F7DF9C;
+    color: #F4DA96;
     letter-spacing: 0.01em;
 }
 #screen-premium .menu-btn,
 #screen-premium .web-sub-back,
 [data-theme="light"] #screen-premium .menu-btn,
 [data-theme="light"] #screen-premium .web-sub-back {
-    color: #F7DF9C;
-    background: rgba(234, 197, 106, 0.08);
-    border-color: rgba(234, 197, 106, 0.24);
+    color: #F4DA96;
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
     box-shadow: none;
 }
 
@@ -8767,108 +8767,65 @@ html.is-miniapp .web-sub-back {
     -webkit-overflow-scrolling: touch;
 }
 
-/* Hero-витрина */
+/* Минималистичный заголовочный блок (без рамки и лишней графики) */
 .prem-hero {
-    position: relative;
-    overflow: hidden;
     flex-shrink: 0;
-    border-radius: 24px;
-    padding: 24px 18px 20px;
+    padding: 8px 4px 2px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 8px;
-    background:
-        radial-gradient(110% 80% at 50% 0%, rgba(234, 197, 106, 0.22) 0%, rgba(198, 142, 50, 0.06) 52%, transparent 78%),
-        linear-gradient(180deg, rgba(24, 19, 12, 0.94) 0%, rgba(11, 9, 7, 0.96) 100%);
-    border: 1px solid rgba(234, 197, 106, 0.28);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 244, 200, 0.22),
-        0 14px 36px rgba(0, 0, 0, 0.55);
+    align-items: flex-start;
+    text-align: left;
+    gap: 6px;
 }
-.prem-hero.is-active {
-    border-color: rgba(234, 197, 106, 0.48);
-    background:
-        radial-gradient(115% 85% at 50% 0%, rgba(234, 197, 106, 0.3) 0%, rgba(198, 142, 50, 0.09) 55%, transparent 80%),
-        linear-gradient(180deg, rgba(26, 20, 12, 0.96) 0%, rgba(11, 9, 7, 0.98) 100%);
-}
-.prem-hero-glow {
-    position: absolute;
-    top: -48px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 180px;
-    height: 96px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(234, 197, 106, 0.35) 0%, transparent 72%);
-    pointer-events: none;
-}
-.prem-hero-crest {
-    position: relative;
-    width: 58px;
-    height: 58px;
-    border-radius: 19px;
+.prem-hero-title-row {
     display: flex;
     align-items: center;
-    justify-content: center;
-    margin-bottom: 2px;
-    background: linear-gradient(155deg, rgba(252, 232, 168, 0.18) 0%, rgba(184, 130, 36, 0.1) 100%);
-    border: 1px solid rgba(234, 197, 106, 0.42);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 244, 200, 0.32),
-        0 8px 26px rgba(234, 197, 106, 0.24);
-}
-.prem-hero-crest svg {
-    width: 30px;
-    height: 30px;
-    filter: drop-shadow(0 2px 10px rgba(234, 197, 106, 0.5));
+    flex-wrap: wrap;
+    gap: 9px;
 }
 .prem-status-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 10px;
+    padding: 3px 9px;
     border-radius: 999px;
     font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
+    font-weight: 700;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
     color: #181004;
-    background: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 55%, #C8922E 100%);
-    box-shadow: 0 3px 12px rgba(234, 197, 106, 0.3);
+    background: linear-gradient(135deg, #F6DC94, #DFAD49);
 }
 .prem-hero-title {
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 800;
-    line-height: 1.18;
-    letter-spacing: -0.01em;
-    background: linear-gradient(135deg, #FFF7DC 0%, #F4D484 52%, #C99230 100%);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    background: linear-gradient(135deg, #FFF7DC 0%, #F0CE7A 58%, #CFA042 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 .prem-hero-sub {
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.45;
-    color: rgba(255, 246, 224, 0.68);
-    max-width: 300px;
+    color: rgba(255, 255, 255, 0.62);
 }
 .prem-active-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     width: 100%;
-    margin-top: 8px;
+    margin-top: 10px;
 }
 .prem-quick-btn {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 4px;
+    gap: 3px;
     padding: 11px 13px;
-    border-radius: 15px;
-    border: 1px solid rgba(234, 197, 106, 0.24);
-    background: linear-gradient(180deg, rgba(234, 197, 106, 0.09) 0%, rgba(255, 255, 255, 0.025) 100%);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
     color: #FFFFFF;
     font-family: inherit;
     text-align: left;
@@ -8877,8 +8834,8 @@ html.is-miniapp .web-sub-back {
 }
 .prem-quick-btn:active {
     transform: scale(0.97);
-    border-color: rgba(234, 197, 106, 0.45);
-    background: rgba(234, 197, 106, 0.16);
+    border-color: rgba(234, 197, 106, 0.36);
+    background: rgba(234, 197, 106, 0.09);
 }
 .prem-quick-top {
     display: flex;
@@ -8889,52 +8846,49 @@ html.is-miniapp .web-sub-back {
 .prem-quick-k {
     font-size: 11px;
     font-weight: 500;
-    color: rgba(255, 246, 224, 0.54);
+    color: rgba(255, 255, 255, 0.52);
 }
 .prem-quick-chev {
     width: 13px;
     height: 13px;
-    color: rgba(234, 197, 106, 0.6);
+    color: rgba(234, 197, 106, 0.56);
     flex-shrink: 0;
 }
 .prem-quick-v {
     font-size: 14px;
     font-weight: 700;
-    color: #F7DF9C;
+    color: #F4DA96;
 }
 
-/* Список преимуществ */
+/* Список преимуществ (чистая типографика без иконок) */
 .prem-section {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     flex-shrink: 0;
 }
 .prem-section-title {
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(234, 197, 106, 0.72);
+    color: rgba(234, 197, 106, 0.68);
     padding: 0 4px;
 }
 .prem-perks {
     display: flex;
     flex-direction: column;
-    border-radius: 20px;
+    border-radius: 18px;
     overflow: hidden;
-    background: linear-gradient(180deg, rgba(22, 18, 12, 0.88) 0%, rgba(12, 10, 8, 0.92) 100%);
-    border: 1px solid rgba(234, 197, 106, 0.2);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 244, 200, 0.12),
-        0 10px 28px rgba(0, 0, 0, 0.36);
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .prem-perk {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 13px;
-    padding: 13px 15px;
+    gap: 12px;
+    padding: 13px 16px;
     background: none;
     border: none;
     color: inherit;
@@ -8949,27 +8903,10 @@ html.is-miniapp .web-sub-back {
     transition: background 0.14s ease;
 }
 .prem-perks.is-unlocked .prem-perk.is-link:active {
-    background: rgba(234, 197, 106, 0.08);
+    background: rgba(255, 255, 255, 0.045);
 }
 .prem-perk + .prem-perk {
-    border-top: 1px solid rgba(234, 197, 106, 0.1);
-}
-.prem-perk-ico {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #F7DF9C;
-    background: linear-gradient(155deg, rgba(234, 197, 106, 0.18) 0%, rgba(184, 130, 36, 0.08) 100%);
-    border: 1px solid rgba(234, 197, 106, 0.26);
-    box-shadow: inset 0 1px 0 rgba(255, 244, 200, 0.18);
-}
-.prem-perk-ico svg {
-    width: 18px;
-    height: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.065);
 }
 .prem-perk-body {
     flex: 1;
@@ -8978,32 +8915,32 @@ html.is-miniapp .web-sub-back {
 .prem-perk-head {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     margin-bottom: 3px;
 }
 .prem-perk-title {
-    font-size: 14px;
+    font-size: 14.5px;
     font-weight: 700;
-    color: #FFFBF0;
+    color: #FFFFFF;
     line-height: 1.25;
 }
 .prem-perk-chip {
     display: inline-flex;
     align-items: center;
-    padding: 1.5px 6px;
+    padding: 1.5px 7px;
     border-radius: 999px;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: #F7DF9C;
-    background: rgba(234, 197, 106, 0.14);
-    border: 1px solid rgba(234, 197, 106, 0.3);
+    color: #F4DA96;
+    background: rgba(234, 197, 106, 0.12);
+    border: 1px solid rgba(234, 197, 106, 0.26);
     line-height: 1.2;
 }
 .prem-perk-desc {
-    font-size: 12px;
+    font-size: 12.5px;
     line-height: 1.42;
-    color: rgba(255, 246, 224, 0.56);
+    color: rgba(255, 255, 255, 0.56);
 }
 .prem-perk-check {
     display: none;
@@ -9013,9 +8950,8 @@ html.is-miniapp .web-sub-back {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    color: #F7DF9C;
-    background: rgba(234, 197, 106, 0.16);
-    border: 1px solid rgba(234, 197, 106, 0.28);
+    color: #F4DA96;
+    background: rgba(234, 197, 106, 0.14);
 }
 .prem-perk-check svg {
     width: 12px;
@@ -9025,26 +8961,23 @@ html.is-miniapp .web-sub-back {
     display: inline-flex;
 }
 
-/* Блок тарифов и подключения */
+/* Блок тарифов в Telegram Stars */
 .prem-cta-card {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 16px;
-    border-radius: 22px;
-    background: linear-gradient(180deg, rgba(22, 18, 12, 0.92) 0%, rgba(12, 10, 8, 0.95) 100%);
-    border: 1px solid rgba(234, 197, 106, 0.26);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 244, 200, 0.16),
-        0 12px 32px rgba(0, 0, 0, 0.45);
+    gap: 13px;
+    padding: 15px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.085);
 }
 .prem-cta-label {
     font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(234, 197, 106, 0.72);
+    color: rgba(234, 197, 106, 0.68);
     padding-left: 2px;
 }
 .prem-plans {
@@ -9058,72 +8991,88 @@ html.is-miniapp .web-sub-back {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 15px 8px 12px;
-    border-radius: 15px;
-    border: 1px solid rgba(234, 197, 106, 0.16);
-    background: rgba(255, 255, 255, 0.03);
-    color: #FFFBF0;
+    gap: 4px;
+    padding: 14px 6px 11px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.025);
+    color: #FFFFFF;
     font-family: inherit;
     cursor: pointer;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
 }
 .prem-plan:active {
     transform: scale(0.97);
 }
 .prem-plan.selected {
-    border-color: rgba(247, 223, 156, 0.76);
-    background: linear-gradient(180deg, rgba(234, 197, 106, 0.2) 0%, rgba(198, 142, 50, 0.08) 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 244, 200, 0.28),
-        0 6px 20px rgba(234, 197, 106, 0.18);
+    border-color: rgba(234, 197, 106, 0.72);
+    background: rgba(234, 197, 106, 0.12);
+    box-shadow: 0 4px 16px rgba(234, 197, 106, 0.14);
 }
 .prem-plan-badge {
     position: absolute;
     top: -8px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 2px 8px;
+    padding: 2px 7px;
     border-radius: 999px;
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.02em;
     color: #181004;
-    background: linear-gradient(135deg, #FCE8A8, #DFAD49);
+    background: linear-gradient(135deg, #F6DC94, #DFAD49);
     white-space: nowrap;
 }
 .prem-plan-term {
-    font-size: 15.5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+    line-height: 1.1;
+}
+.prem-plan-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 16px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 1.15;
+    color: #FFFFFF;
+}
+.tg-star-ico {
+    width: 13px;
+    height: 13px;
+    color: #EAC56A;
+    flex-shrink: 0;
 }
 .prem-plan-note {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
-    color: rgba(255, 246, 224, 0.52);
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.44);
 }
 .prem-plan.selected .prem-plan-term {
+    color: #F4DA96;
+}
+.prem-plan.selected .prem-plan-price {
     color: #FFF4D2;
 }
 .prem-plan.selected .prem-plan-note {
-    color: #F1D384;
+    color: rgba(244, 218, 150, 0.78);
 }
 .prem-cta-btn {
     width: 100%;
-    min-height: 50px;
-    padding: 13px 18px;
-    border-radius: 15px;
-    border: 1px solid rgba(255, 244, 200, 0.45);
-    background: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 50%, #BE8A29 100%);
-    color: #160F04;
+    min-height: 48px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #F8E2A0 0%, #E7BF62 55%, #CC9632 100%);
+    color: #181004;
     font-family: inherit;
     font-size: 15px;
     font-weight: 800;
-    letter-spacing: 0.01em;
     cursor: pointer;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.48),
-        0 10px 26px rgba(234, 197, 106, 0.28);
+    box-shadow: 0 8px 22px rgba(234, 197, 106, 0.22);
     transition: transform 0.14s ease, filter 0.16s ease;
 }
 .prem-cta-btn:active {
@@ -9134,7 +9083,7 @@ html.is-miniapp .web-sub-back {
     font-size: 11.5px;
     line-height: 1.45;
     text-align: center;
-    color: rgba(255, 246, 224, 0.48);
+    color: rgba(255, 255, 255, 0.46);
 }
 
 /* =========================================
