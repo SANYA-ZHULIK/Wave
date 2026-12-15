@@ -20,6 +20,7 @@ const Nav = (() => {
     ];
     const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, premium: PREMIUM, about: ABOUT, rules: RULES, settings: SETTINGS };
     const hasPremium = () => typeof isPremium === 'function' && isPremium();
+    const MENU_CROWN_SVG = `<svg class="menu-prem-crown" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="menuCrownGrad" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFF4C8"/><stop offset="48%" stop-color="#EAC56A"/><stop offset="100%" stop-color="#B88224"/></linearGradient></defs><path d="M3.2 8.6L6.9 12.3L12 5.4L17.1 12.3L20.8 8.6L19.1 17.3C18.95 18.18 18.18 18.8 17.3 18.8H6.7C5.82 18.8 5.05 18.18 4.9 17.3L3.2 8.6Z" fill="url(#menuCrownGrad)"/><circle cx="12" cy="4.1" r="1.45" fill="#FFF4C8"/><circle cx="2.9" cy="7.3" r="1.25" fill="#F6DC94"/><circle cx="21.1" cy="7.3" r="1.25" fill="#EAC56A"/><rect x="6" y="19.9" width="12" height="1.7" rx="0.85" fill="url(#menuCrownGrad)" opacity="0.92"/></svg>`;
     const BELL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--sec-soft)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
     const EMPTY_NOTIF_BELL_SVG = `
     <svg viewBox="0 0 300 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -122,7 +123,10 @@ const Nav = (() => {
             if (m.sep) return nav.appendChild(el('div', 'drawer-sep'));
             const b = el('button', 'menu-item' + (m.premium ? ' is-premium-item' : '')); b.type = 'button'; b.dataset.go = m.go;
             if (m.premium) {
-                b.appendChild(el('span', 'menu-label', m.label));
+                const wrap = el('span', 'menu-prem-title');
+                wrap.appendChild(el('span', 'menu-label', m.label));
+                wrap.insertAdjacentHTML('beforeend', MENU_CROWN_SVG);
+                b.appendChild(wrap);
                 const pill = el('span', 'menu-prem-pill', 'Активен');
                 pill.id = 'drawerPremPill';
                 pill.hidden = !hasPremium();

@@ -8626,66 +8626,86 @@ html.is-miniapp .web-sub-back {
     filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.45));
 }
 
-/* Пункт меню «Premium» */
+/* Пункт меню «Premium» с золотой короной справа от названия */
 .menu-item.is-premium-item {
     justify-content: space-between;
     color: #F4DA96;
+}
+.menu-prem-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+.menu-prem-crown {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 6px rgba(234, 197, 106, 0.45));
+    transform: translateY(-0.5px);
 }
 .menu-prem-pill {
     font-size: 10.5px;
     font-weight: 700;
     padding: 2px 8px;
     border-radius: 999px;
-    color: #211606;
-    background: linear-gradient(135deg, #F6DC94, #DFAD49);
+    color: #1A1205;
+    background: linear-gradient(135deg, #FCE8A8, #DFAD49);
     letter-spacing: 0.01em;
+    flex-shrink: 0;
 }
 .menu-item.is-premium-item.active {
-    background: rgba(232, 193, 104, 0.16);
-    color: #F8E3A6;
+    background: rgba(234, 197, 106, 0.16);
+    color: #FFF0BE;
+}
+[data-theme="light"] .menu-item.is-premium-item {
+    color: #8A5E10;
+}
+[data-theme="light"] .menu-prem-crown {
+    filter: drop-shadow(0 1px 3px rgba(184, 134, 38, 0.3));
+}
+[data-theme="light"] .menu-item.is-premium-item.active {
+    background: rgba(184, 134, 38, 0.16);
+    color: #6B4709;
 }
 
-/* Теги Premium в Настройках и палитрах */
+/* Единый образец всех плашек Premium (Настройки + Палитры) */
 .set-title-with-tag {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 7px;
 }
-.set-prem-tag {
+.set-prem-tag,
+.set-palette-prem-mark {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     padding: 2px 7px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #F4DA96;
-    background: rgba(232, 193, 104, 0.16);
-    border: 1px solid rgba(232, 193, 104, 0.3);
-    line-height: 1.25;
-}
-.set-btn.is-prem-lock {
-    color: #F4DA96;
-    border-color: rgba(232, 193, 104, 0.34);
-    background: rgba(232, 193, 104, 0.11);
+    line-height: 1.2;
+    color: #F7DF9C;
+    background: rgba(234, 197, 106, 0.14);
+    border: 1px solid rgba(234, 197, 106, 0.34);
+    white-space: nowrap;
 }
 .set-palette-prem-mark {
     margin-left: auto;
     margin-right: 4px;
-    padding: 2px 5px;
-    border-radius: 5px;
+    padding: 2px 6px;
     font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    color: #F4DA96;
-    background: rgba(232, 193, 104, 0.16);
-    border: 1px solid rgba(232, 193, 104, 0.32);
-    line-height: 1.1;
+}
+.set-btn.is-prem-lock {
+    color: #F7DF9C;
+    border-color: rgba(234, 197, 106, 0.36);
+    background: rgba(234, 197, 106, 0.12);
 }
 .set-palette-opt.is-locked {
-    opacity: 0.82;
+    opacity: 0.86;
 }
 .set-palette-opt.is-locked .set-palette-check {
     display: none;
@@ -8693,145 +8713,228 @@ html.is-miniapp .web-sub-back {
 .set-palette-opt.is-locked .set-palette-prem-mark {
     margin-right: 0;
 }
-.set-palette-opt:not(.is-locked) .set-palette-prem-mark {
-    opacity: 0.85;
+[data-theme="light"] .set-prem-tag,
+[data-theme="light"] .set-palette-prem-mark {
+    color: #7D540D;
+    background: rgba(184, 134, 38, 0.14);
+    border-color: rgba(184, 134, 38, 0.34);
+}
+[data-theme="light"] .set-btn.is-prem-lock {
+    color: #7D540D;
+    background: rgba(184, 134, 38, 0.12);
+    border-color: rgba(184, 134, 38, 0.36);
 }
 
-/* Экран #screen-premium */
+/* =========================================
+   ЭКРАН #screen-premium — всегда в люкс-оформлении «Оникс» (OLED + Жидкое золото)
+========================================= */
+#screen-premium,
+[data-theme="light"] #screen-premium {
+    --accent: #EAC56A;
+    --accent-rgb: 234, 197, 106;
+    --accent-bright: #F7DF9C;
+    --accent-hi: #FFF4D2;
+    --sec: #C68E32;
+    --sec-bright: #F0BE5C;
+    --bg: #050507;
+    --bg-elev-rgb: 18, 15, 11;
+    color: #FFFFFF;
+    background:
+        radial-gradient(100% 44% at 50% 0%, rgba(234, 197, 106, 0.16) 0%, rgba(198, 142, 50, 0.05) 45%, transparent 72%),
+        #050507;
+}
+#screen-premium .profile-bg {
+    opacity: 0.72;
+}
+#screen-premium .feed-head h2,
+[data-theme="light"] #screen-premium .feed-head h2 {
+    color: #F7DF9C;
+    letter-spacing: 0.01em;
+}
+#screen-premium .menu-btn,
+#screen-premium .web-sub-back,
+[data-theme="light"] #screen-premium .menu-btn,
+[data-theme="light"] #screen-premium .web-sub-back {
+    color: #F7DF9C;
+    background: rgba(234, 197, 106, 0.08);
+    border-color: rgba(234, 197, 106, 0.24);
+    box-shadow: none;
+}
+
 .premium-body {
     min-height: 0;
-    gap: 16px;
+    gap: 18px;
     -webkit-overflow-scrolling: touch;
 }
+
+/* Hero-витрина */
 .prem-hero {
     position: relative;
     overflow: hidden;
     flex-shrink: 0;
-    border-radius: 20px;
-    padding: 16px 16px 15px;
+    border-radius: 24px;
+    padding: 24px 18px 20px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
     background:
-        radial-gradient(110% 100% at 0% 0%, rgba(232, 193, 104, 0.18) 0%, rgba(var(--sec-rgb), 0.1) 58%, rgba(255, 255, 255, 0.02) 100%),
-        rgba(var(--bg-elev-rgb), 0.72);
-    border: 1px solid rgba(232, 193, 104, 0.26);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+        radial-gradient(110% 80% at 50% 0%, rgba(234, 197, 106, 0.22) 0%, rgba(198, 142, 50, 0.06) 52%, transparent 78%),
+        linear-gradient(180deg, rgba(24, 19, 12, 0.94) 0%, rgba(11, 9, 7, 0.96) 100%);
+    border: 1px solid rgba(234, 197, 106, 0.28);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 244, 200, 0.22),
+        0 14px 36px rgba(0, 0, 0, 0.55);
 }
 .prem-hero.is-active {
-    border-color: rgba(232, 193, 104, 0.46);
+    border-color: rgba(234, 197, 106, 0.48);
     background:
-        radial-gradient(110% 100% at 0% 0%, rgba(232, 193, 104, 0.26) 0%, rgba(var(--accent-rgb), 0.1) 62%, rgba(255, 255, 255, 0.03) 100%),
-        rgba(var(--bg-elev-rgb), 0.78);
+        radial-gradient(115% 85% at 50% 0%, rgba(234, 197, 106, 0.3) 0%, rgba(198, 142, 50, 0.09) 55%, transparent 80%),
+        linear-gradient(180deg, rgba(26, 20, 12, 0.96) 0%, rgba(11, 9, 7, 0.98) 100%);
 }
-.prem-hero-head {
-    display: flex;
-    align-items: center;
-    gap: 13px;
+.prem-hero-glow {
+    position: absolute;
+    top: -48px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 180px;
+    height: 96px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(234, 197, 106, 0.35) 0%, transparent 72%);
+    pointer-events: none;
 }
-.prem-hero-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    flex-shrink: 0;
+.prem-hero-crest {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 19px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #F4DA96;
-    background: rgba(232, 193, 104, 0.14);
-    border: 1px solid rgba(232, 193, 104, 0.34);
-    box-shadow: 0 4px 16px rgba(232, 193, 104, 0.18);
+    margin-bottom: 2px;
+    background: linear-gradient(155deg, rgba(252, 232, 168, 0.18) 0%, rgba(184, 130, 36, 0.1) 100%);
+    border: 1px solid rgba(234, 197, 106, 0.42);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 244, 200, 0.32),
+        0 8px 26px rgba(234, 197, 106, 0.24);
 }
-.prem-hero-icon svg {
-    width: 22px;
-    height: 22px;
-    filter: drop-shadow(0 0 6px rgba(232, 193, 104, 0.45));
-}
-.prem-hero-copy {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-.prem-hero-title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+.prem-hero-crest svg {
+    width: 30px;
+    height: 30px;
+    filter: drop-shadow(0 2px 10px rgba(234, 197, 106, 0.5));
 }
 .prem-status-pill {
     display: inline-flex;
     align-items: center;
-    padding: 2px 8px;
+    padding: 3px 10px;
     border-radius: 999px;
     font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: #211606;
-    background: linear-gradient(135deg, #F6DC94, #E2B34E);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #181004;
+    background: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 55%, #C8922E 100%);
+    box-shadow: 0 3px 12px rgba(234, 197, 106, 0.3);
 }
 .prem-hero-title {
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 800;
-    line-height: 1.2;
-    color: #fff;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #FFF7DC 0%, #F4D484 52%, #C99230 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 .prem-hero-sub {
-    font-size: 12.5px;
-    line-height: 1.42;
-    color: rgba(255, 255, 255, 0.68);
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 246, 224, 0.68);
+    max-width: 300px;
 }
 .prem-active-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
     width: 100%;
+    margin-top: 8px;
 }
 .prem-quick-btn {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    padding: 10px 12px;
-    border-radius: 13px;
-    border: 1px solid rgba(232, 193, 104, 0.24);
-    background: rgba(255, 255, 255, 0.045);
-    color: #fff;
+    align-items: stretch;
+    gap: 4px;
+    padding: 11px 13px;
+    border-radius: 15px;
+    border: 1px solid rgba(234, 197, 106, 0.24);
+    background: linear-gradient(180deg, rgba(234, 197, 106, 0.09) 0%, rgba(255, 255, 255, 0.025) 100%);
+    color: #FFFFFF;
     font-family: inherit;
     text-align: left;
     cursor: pointer;
-    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+    transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
 }
 .prem-quick-btn:active {
     transform: scale(0.97);
-    background: rgba(232, 193, 104, 0.14);
+    border-color: rgba(234, 197, 106, 0.45);
+    background: rgba(234, 197, 106, 0.16);
+}
+.prem-quick-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
 }
 .prem-quick-k {
     font-size: 11px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.56);
+    color: rgba(255, 246, 224, 0.54);
+}
+.prem-quick-chev {
+    width: 13px;
+    height: 13px;
+    color: rgba(234, 197, 106, 0.6);
+    flex-shrink: 0;
 }
 .prem-quick-v {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 700;
-    color: #F4DA96;
+    color: #F7DF9C;
 }
 
+/* Список преимуществ */
+.prem-section {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    flex-shrink: 0;
+}
+.prem-section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(234, 197, 106, 0.72);
+    padding: 0 4px;
+}
 .prem-perks {
     display: flex;
     flex-direction: column;
-    border-radius: 18px;
+    border-radius: 20px;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, rgba(22, 18, 12, 0.88) 0%, rgba(12, 10, 8, 0.92) 100%);
+    border: 1px solid rgba(234, 197, 106, 0.2);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 244, 200, 0.12),
+        0 10px 28px rgba(0, 0, 0, 0.36);
 }
 .prem-perk {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 13px;
+    padding: 13px 15px;
     background: none;
     border: none;
     color: inherit;
@@ -8846,22 +8949,23 @@ html.is-miniapp .web-sub-back {
     transition: background 0.14s ease;
 }
 .prem-perks.is-unlocked .prem-perk.is-link:active {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(234, 197, 106, 0.08);
 }
 .prem-perk + .prem-perk {
-    border-top: 1px solid rgba(255, 255, 255, 0.065);
+    border-top: 1px solid rgba(234, 197, 106, 0.1);
 }
 .prem-perk-ico {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #F4DA96;
-    background: rgba(232, 193, 104, 0.12);
-    border: 1px solid rgba(232, 193, 104, 0.2);
+    color: #F7DF9C;
+    background: linear-gradient(155deg, rgba(234, 197, 106, 0.18) 0%, rgba(184, 130, 36, 0.08) 100%);
+    border: 1px solid rgba(234, 197, 106, 0.26);
+    box-shadow: inset 0 1px 0 rgba(255, 244, 200, 0.18);
 }
 .prem-perk-ico svg {
     width: 18px;
@@ -8871,17 +8975,35 @@ html.is-miniapp .web-sub-back {
     flex: 1;
     min-width: 0;
 }
+.prem-perk-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 3px;
+}
 .prem-perk-title {
     font-size: 14px;
     font-weight: 700;
-    color: #fff;
-    line-height: 1.28;
-    margin-bottom: 2px;
+    color: #FFFBF0;
+    line-height: 1.25;
+}
+.prem-perk-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #F7DF9C;
+    background: rgba(234, 197, 106, 0.14);
+    border: 1px solid rgba(234, 197, 106, 0.3);
+    line-height: 1.2;
 }
 .prem-perk-desc {
     font-size: 12px;
-    line-height: 1.4;
-    color: rgba(255, 255, 255, 0.58);
+    line-height: 1.42;
+    color: rgba(255, 246, 224, 0.56);
 }
 .prem-perk-check {
     display: none;
@@ -8891,33 +9013,38 @@ html.is-miniapp .web-sub-back {
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    color: #F4DA96;
-    background: rgba(232, 193, 104, 0.14);
+    color: #F7DF9C;
+    background: rgba(234, 197, 106, 0.16);
+    border: 1px solid rgba(234, 197, 106, 0.28);
 }
 .prem-perk-check svg {
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
 }
 .prem-perks.is-unlocked .prem-perk-check {
     display: inline-flex;
 }
 
+/* Блок тарифов и подключения */
 .prem-cta-card {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 15px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(232, 193, 104, 0.22);
+    gap: 14px;
+    padding: 16px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(22, 18, 12, 0.92) 0%, rgba(12, 10, 8, 0.95) 100%);
+    border: 1px solid rgba(234, 197, 106, 0.26);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 244, 200, 0.16),
+        0 12px 32px rgba(0, 0, 0, 0.45);
 }
 .prem-cta-label {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.54);
+    color: rgba(234, 197, 106, 0.72);
     padding-left: 2px;
 }
 .prem-plans {
@@ -8932,179 +9059,82 @@ html.is-miniapp .web-sub-back {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 14px 8px 11px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.035);
-    color: #fff;
+    padding: 15px 8px 12px;
+    border-radius: 15px;
+    border: 1px solid rgba(234, 197, 106, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    color: #FFFBF0;
     font-family: inherit;
     cursor: pointer;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
 }
 .prem-plan:active {
     transform: scale(0.97);
 }
 .prem-plan.selected {
-    border-color: rgba(232, 193, 104, 0.72);
-    background: rgba(232, 193, 104, 0.14);
-    box-shadow: 0 4px 16px rgba(232, 193, 104, 0.16);
+    border-color: rgba(247, 223, 156, 0.76);
+    background: linear-gradient(180deg, rgba(234, 197, 106, 0.2) 0%, rgba(198, 142, 50, 0.08) 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 244, 200, 0.28),
+        0 6px 20px rgba(234, 197, 106, 0.18);
 }
 .prem-plan-badge {
     position: absolute;
     top: -8px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: 999px;
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.02em;
-    color: #211606;
-    background: linear-gradient(135deg, #F6DC94, #DFAD49);
+    color: #181004;
+    background: linear-gradient(135deg, #FCE8A8, #DFAD49);
     white-space: nowrap;
 }
 .prem-plan-term {
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 800;
     line-height: 1.15;
 }
 .prem-plan-note {
     font-size: 11px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.56);
+    color: rgba(255, 246, 224, 0.52);
 }
 .prem-plan.selected .prem-plan-term {
-    color: #FBF0CD;
+    color: #FFF4D2;
 }
 .prem-plan.selected .prem-plan-note {
-    color: #EED085;
+    color: #F1D384;
 }
 .prem-cta-btn {
     width: 100%;
-    min-height: 48px;
-    padding: 12px 18px;
-    border-radius: 14px;
-    border: none;
-    background: linear-gradient(135deg, #F6DC94 0%, #E8C168 55%, #D9A13B 100%);
-    color: #1F1506;
+    min-height: 50px;
+    padding: 13px 18px;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 244, 200, 0.45);
+    background: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 50%, #BE8A29 100%);
+    color: #160F04;
     font-family: inherit;
-    font-size: 14.5px;
+    font-size: 15px;
     font-weight: 800;
+    letter-spacing: 0.01em;
     cursor: pointer;
-    box-shadow: 0 8px 22px rgba(232, 193, 104, 0.28);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        0 10px 26px rgba(234, 197, 106, 0.28);
     transition: transform 0.14s ease, filter 0.16s ease;
 }
 .prem-cta-btn:active {
     transform: scale(0.98);
-    filter: brightness(0.96);
+    filter: brightness(0.95);
 }
 .prem-cta-footnote {
     font-size: 11.5px;
     line-height: 1.45;
     text-align: center;
-    color: rgba(255, 255, 255, 0.5);
-}
-
-/* Светлая тема для Wave Premium */
-[data-theme="light"] .menu-item.is-premium-item {
-    color: #8C6214;
-}
-[data-theme="light"] .menu-item.is-premium-item.active {
-    background: rgba(184, 134, 38, 0.16);
-    color: #6B4709;
-}
-[data-theme="light"] .set-prem-tag,
-[data-theme="light"] .set-palette-prem-mark {
-    color: #7D540D;
-    background: rgba(184, 134, 38, 0.14);
-    border-color: rgba(184, 134, 38, 0.34);
-}
-[data-theme="light"] .set-btn.is-prem-lock {
-    color: #7D540D;
-    background: rgba(184, 134, 38, 0.12);
-    border-color: rgba(184, 134, 38, 0.34);
-}
-[data-theme="light"] .prem-hero {
-    background:
-        radial-gradient(110% 100% at 0% 0%, rgba(214, 168, 72, 0.2) 0%, rgba(var(--l-card-rgb), 0.96) 65%),
-        var(--l-card);
-    border-color: rgba(184, 134, 38, 0.3);
-    box-shadow: 0 8px 24px rgba(var(--l-ink-rgb), 0.08);
-}
-[data-theme="light"] .prem-hero-icon {
-    color: #9A6619;
-    background: rgba(184, 134, 38, 0.14);
-    border-color: rgba(184, 134, 38, 0.32);
-    box-shadow: none;
-}
-[data-theme="light"] .prem-hero-icon svg {
-    filter: none;
-}
-[data-theme="light"] .prem-hero-title {
-    color: var(--l-ink);
-}
-[data-theme="light"] .prem-hero-sub {
-    color: var(--l-ink-3);
-}
-[data-theme="light"] .prem-quick-btn {
-    background: rgba(var(--l-ink-rgb), 0.04);
-    border-color: rgba(184, 134, 38, 0.28);
-}
-[data-theme="light"] .prem-quick-k {
-    color: var(--l-muted);
-}
-[data-theme="light"] .prem-quick-v {
-    color: #7D540D;
-}
-[data-theme="light"] .prem-perks,
-[data-theme="light"] .prem-cta-card {
-    background: var(--l-card);
-    border-color: rgba(var(--l-ink-rgb), 0.08);
-    box-shadow: 0 2px 10px rgba(var(--l-ink-rgb), 0.04);
-}
-[data-theme="light"] .prem-perk + .prem-perk {
-    border-top-color: rgba(var(--l-ink-rgb), 0.07);
-}
-[data-theme="light"] .prem-perks.is-unlocked .prem-perk.is-link:active {
-    background: rgba(var(--l-ink-rgb), 0.04);
-}
-[data-theme="light"] .prem-perk-ico {
-    color: #8C6214;
-    background: rgba(184, 134, 38, 0.12);
-    border-color: rgba(184, 134, 38, 0.26);
-}
-[data-theme="light"] .prem-perk-title {
-    color: var(--l-ink);
-}
-[data-theme="light"] .prem-perk-desc {
-    color: var(--l-muted);
-}
-[data-theme="light"] .prem-perk-check {
-    color: #8C6214;
-    background: rgba(184, 134, 38, 0.14);
-}
-[data-theme="light"] .prem-cta-label {
-    color: var(--l-subtle);
-}
-[data-theme="light"] .prem-plan {
-    background: var(--l-surface);
-    border-color: rgba(var(--l-ink-rgb), 0.08);
-    color: var(--l-ink);
-}
-[data-theme="light"] .prem-plan.selected {
-    background: rgba(214, 168, 72, 0.18);
-    border-color: rgba(184, 134, 38, 0.62);
-    box-shadow: 0 3px 12px rgba(184, 134, 38, 0.16);
-}
-[data-theme="light"] .prem-plan-note {
-    color: var(--l-muted);
-}
-[data-theme="light"] .prem-plan.selected .prem-plan-term,
-[data-theme="light"] .prem-plan.selected .prem-plan-note {
-    color: #6B4709;
-}
-[data-theme="light"] .prem-cta-footnote {
-    color: var(--l-subtle);
+    color: rgba(255, 246, 224, 0.48);
 }
 
 /* =========================================
