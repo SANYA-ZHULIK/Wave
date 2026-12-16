@@ -16,8 +16,8 @@ try {
 const STORAGE_KEY = 'wave_profile';
 const STEPS = ['landing', 'screen-name', 'screen-age', 'screen-gender', 'screen-city',
                'screen-intents', 'screen-photo', 'screen-bio', 'screen-done', 'screen-feed',
-               'screen-waves', 'screen-notifs', 'screen-about', 'screen-rules', 'screen-settings', 'screen-premium'];
-const FORM_STEPS = 7, DONE = 8, FEED = 9, WAVES = 10, NOTIFS = 11, ABOUT = 12, RULES = 13, SETTINGS = 14, PREMIUM = 15, MAX_INTENTS = 5;
+               'screen-waves', 'screen-notifs', 'screen-about', 'screen-rules', 'screen-settings', 'screen-premium', 'screen-streak'];
+const FORM_STEPS = 7, DONE = 8, FEED = 9, WAVES = 10, NOTIFS = 11, ABOUT = 12, RULES = 13, SETTINGS = 14, PREMIUM = 15, STREAK = 16, MAX_INTENTS = 5;
 
 const INTENTS = {
     relationship: 'Отношения', friendship: 'Дружба', chat: 'Общение',
@@ -73,12 +73,17 @@ function syncPremiumUI() {
     if (typeof Nav !== 'undefined' && typeof Nav.syncPremiumUI === 'function') Nav.syncPremiumUI();
     if (typeof Feed !== 'undefined' && typeof Feed.syncPremiumUI === 'function') Feed.syncPremiumUI();
     if (typeof streakState !== 'undefined' && streakState.data) {
-        renderProfileStreak(streakState.data);
+        renderStreakUI(streakState.data);
     }
 }
 
 function syncPremiumFromStatus(status) {
-    if (!status || typeof status !== 'object' || !('is_premium' in status)) return;
+    if (!status || typeof status !== 'object') return;
+    if ('streak_count' in status && !streakState.data) {
+        const sc = Math.max(0, Number(status.streak_count) || 0);
+        renderStreakIndicators(sc, sc > 0, false, false);
+    }
+    if (!('is_premium' in status)) return;
     const nextUntil = status.is_premium && status.premium_until ? status.premium_until : null;
     const nextIncog = !!(status.is_premium && status.is_incognito);
     const changed = profile.premium_until !== nextUntil || !!profile.is_incognito !== nextIncog;
@@ -197,7 +202,7 @@ function backTarget(n) {
     if (n === 4 && cityReturnStep) return cityReturnStep;
     if (n === 1) return isComplete() ? DONE : 0;
     if (n > 1 && n < DONE) return n - 1;
-    if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS || n === PREMIUM) return isComplete() ? FEED : 0;
+    if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS || n === PREMIUM || n === STREAK) return isComplete() ? FEED : 0;
     return null;
 }
 function syncWebBackBtn(hasBack = (typeof TG !== 'undefined' && TG.hasBack ? TG.hasBack() : false)) {
@@ -284,9 +289,10 @@ function show(n) {
     }
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === 4) ensureCitiesLoaded();
-    if (n === DONE) { renderDone(); loadProfileStreak(); loadProfilePulse(); }
+    if (n === DONE) { renderDone(); loadProfilePulse(); }
+    if (n === STREAK) { renderStreakUI(); loadProfileStreak(true); if ($('streakBody')) $('streakBody').scrollTop = 0; }
     if (n === PREMIUM && typeof Nav !== 'undefined' && typeof Nav.renderPremium === 'function') Nav.renderPremium();
-    if (n === FEED && typeof Feed !== 'undefined') Feed.open();
+    if (n === FEED && typeof Feed !== 'undefined') { Feed.open(); loadProfileStreak(); }
 }
 
 // Быстрый переход к смене города из ленты или настроек
@@ -1480,14 +1486,66 @@ async function loadProfilePulse(force = false) {
 }
 
 const streakState = { data: null, fetchedAt: 0, loading: false, disabled: false };
+const FLAME_TIER_CLASSES = ['is-cold', 'is-lit', 'is-hot', 'is-blazing', 'is-legend', 'is-risk', 'is-frozen'];
+
+function applyFlameTier(el, count, doneToday, freezePending) {
+    if (!el) return;
+    el.classList.remove(...FLAME_TIER_CLASSES);
+    if (freezePending) {
+        el.classList.add('is-frozen');
+        return;
+    }
+    if (count <= 0) {
+        el.classList.add('is-cold');
+        return;
+    }
+    if (count >= 30) el.classList.add('is-legend');
+    else if (count >= 14) el.classList.add('is-blazing');
+    else if (count >= 7) el.classList.add('is-hot');
+    else el.classList.add('is-lit');
+    if (!doneToday) el.classList.add('is-risk');
+}
+
+function renderStreakIndicators(count, doneToday, freezePending, pop = false) {
+    const c = Math.max(0, Number(count) || 0);
+    const btn = $('feedStreakBtn');
+    const num = $('feedStreakNum');
+    const dot = $('feedStreakDot');
+    if (btn) {
+        applyFlameTier(btn, c, doneToday, freezePending);
+        btn.setAttribute('aria-label', c > 0 ? `Серия «На волне»: ${c} ${pluralDays(c)}` : 'Серия «На волне»');
+        if (pop) {
+            btn.classList.remove('is-pop');
+            void btn.offsetWidth;
+            btn.classList.add('is-pop');
+        }
+    }
+    if (num) num.textContent = String(c);
+    if (dot) dot.hidden = !(freezePending || (c >= 1 && !doneToday));
+
+    const dPill = $('drawerStreakPill');
+    const dNum = $('drawerStreakNum');
+    if (dPill) {
+        applyFlameTier(dPill, c, doneToday, freezePending);
+        if (dNum) dNum.textContent = String(c);
+    }
+}
+
+function syncDrawerStreakPill() {
+    const d = streakState.data;
+    if (!d) {
+        renderStreakIndicators(0, false, false, false);
+        return;
+    }
+    renderStreakIndicators(d.streak_count, !!d.done_today, !!d.freeze_pending, false);
+}
 
 function resetProfileStreak() {
     streakState.data = null;
     streakState.fetchedAt = 0;
     streakState.loading = false;
     streakState.disabled = false;
-    const sec = $('profStreakSection');
-    if (sec) sec.hidden = true;
+    renderStreakIndicators(0, false, false, false);
 }
 
 function pluralDays(n) {
@@ -1509,111 +1567,150 @@ function formatRemainingShort(iso) {
     return `${days}д`;
 }
 
-function renderProfileStreak(d) {
-    const sec = $('profStreakSection');
-    const card = $('profStreakCard');
-    if (!sec || !card) return;
-    if (!d || streakState.disabled) {
-        sec.hidden = true;
-        return;
-    }
-    sec.hidden = false;
+function renderStreakUI(d = streakState.data, opts = {}) {
+    const data = d || {
+        streak_count: 0,
+        streak_best: 0,
+        done_today: false,
+        daily_actions: 0,
+        daily_goal: 3,
+        freezes_left: 0,
+        freeze_pending: false,
+        can_restore: false,
+        lost_streak_count: 0
+    };
 
-    const count = Math.max(0, Number(d.streak_count) || 0);
-    const best = Math.max(0, Number(d.streak_best) || 0);
-    const doneToday = !!d.done_today;
-    const dailyActions = Math.max(0, Number(d.daily_actions) || 0);
-    const dailyGoal = Math.max(1, Number(d.daily_goal) || 3);
-    const freezes = Math.max(0, Number(d.freezes_left) || 0);
-    const freezePending = !!d.freeze_pending;
-    const canRestore = !!d.can_restore;
-    const lostCount = Math.max(0, Number(d.lost_streak_count) || 0);
+    const count = Math.max(0, Number(data.streak_count) || 0);
+    const best = Math.max(0, Number(data.streak_best) || 0);
+    const doneToday = !!data.done_today;
+    const dailyActions = Math.max(0, Number(data.daily_actions) || 0);
+    const dailyGoal = Math.max(1, Number(data.daily_goal) || 3);
+    const freezes = Math.max(0, Number(data.freezes_left) || 0);
+    const freezePending = !!data.freeze_pending;
+    const canRestore = !!data.can_restore;
+    const lostCount = Math.max(0, Number(data.lost_streak_count) || 0);
 
-    card.classList.toggle('is-hot', count >= 3);
+    renderStreakIndicators(count, doneToday, freezePending, !!opts.pop);
 
-    const todayEl = $('profStreakToday');
-    if (todayEl) {
-        todayEl.classList.remove('is-done', 'is-warn');
-        if (doneToday) {
-            todayEl.textContent = 'Сегодня засчитано';
-            todayEl.classList.add('is-done');
-        } else if (freezePending) {
-            todayEl.textContent = 'Спасёт заморозка';
-            todayEl.classList.add('is-warn');
-        } else if (dailyActions > 0) {
-            todayEl.textContent = `${dailyActions} из ${dailyGoal} сегодня`;
-        } else if (count >= 2) {
-            todayEl.textContent = 'Нужно зайти сегодня';
-            todayEl.classList.add('is-warn');
-        } else {
-            todayEl.textContent = `0 из ${dailyGoal} сегодня`;
-        }
-    }
+    const screen = $('screen-streak');
+    if (!screen) return;
+    applyFlameTier(screen, count, doneToday, freezePending);
 
     if ($('streakCountVal')) $('streakCountVal').textContent = String(count);
-    if ($('streakUnitVal')) $('streakUnitVal').textContent = `${pluralDays(count)} подряд`;
+    if ($('streakUnitVal')) $('streakUnitVal').textContent = `${pluralDays(count)} на волне`;
+
+    const statusEl = $('streakHeroStatus');
+    if (statusEl) {
+        statusEl.classList.remove('is-done', 'is-warn', 'is-frozen');
+        if (doneToday) {
+            statusEl.textContent = 'Огонёк продлён сегодня';
+            statusEl.classList.add('is-done');
+        } else if (freezePending) {
+            statusEl.textContent = 'Заморозка готова спасти серию';
+            statusEl.classList.add('is-frozen');
+        } else if (count >= 1) {
+            statusEl.textContent = dailyActions > 0
+                ? `${dailyActions} из ${dailyGoal} действий · не дайте остыть`
+                : 'Нужно продлить до полуночи';
+            statusEl.classList.add('is-warn');
+        } else {
+            statusEl.textContent = `${dailyActions} из ${dailyGoal} действий сегодня`;
+        }
+    }
 
     const bestEl = $('streakBestVal');
     if (bestEl) {
         if (best > count && best >= 2) {
-            bestEl.textContent = `Рекорд: ${best} ${pluralDays(best)}`;
+            bestEl.textContent = `Лучшая серия: ${best} ${pluralDays(best)}`;
             bestEl.hidden = false;
         } else {
             bestEl.hidden = true;
         }
     }
 
-    const freezeBtn = $('streakFreezeBtn');
-    if (freezeBtn) {
-        const prem = isPremium();
-        if (freezes > 0) {
-            freezeBtn.textContent = `Заморозок: ${freezes}`;
-            freezeBtn.classList.remove('is-prem-cta');
-        } else if (!prem) {
-            freezeBtn.textContent = 'Заморозка · Premium';
-            freezeBtn.classList.add('is-prem-cta');
-        } else {
-            freezeBtn.textContent = 'Заморозок: 0';
-            freezeBtn.classList.remove('is-prem-cta');
-        }
-    }
+    const boostLeft = formatRemainingShort(data.boost_until);
+    const slotLeft = formatRemainingShort(data.extra_slot_until);
 
     const activeBox = $('streakActiveTags');
     if (activeBox) {
         activeBox.innerHTML = '';
         const pills = [];
-        if (d.priority_active || count >= 3) pills.push('Приоритет в ленте');
-        const boostLeft = formatRemainingShort(d.boost_until);
+        if (data.priority_active || count >= 3) pills.push('Приоритет в ленте');
         if (boostLeft) pills.push(`Мини-буст · ${boostLeft}`);
-        const slotLeft = formatRemainingShort(d.extra_slot_until);
         if (slotLeft) pills.push(`+1 слот · ${slotLeft}`);
         pills.forEach((txt) => {
             const sp = document.createElement('span');
-            sp.className = 'prof-streak-pill';
+            sp.className = 'streak-active-pill';
             sp.textContent = txt;
             activeBox.appendChild(sp);
         });
         activeBox.hidden = pills.length === 0;
     }
 
-    const stepsBox = $('streakSteps');
+    // Блок «Сегодня»
+    const todayCard = $('streakTodayCard');
+    const cappedToday = doneToday ? dailyGoal : Math.min(dailyActions, dailyGoal);
+    const todayPct = Math.round((cappedToday / dailyGoal) * 100);
+    if (todayCard) todayCard.classList.toggle('is-done', doneToday);
+    if ($('streakTodayTitle')) {
+        $('streakTodayTitle').textContent = doneToday
+            ? 'Сегодняшний день в зачёте'
+            : (freezePending ? 'Спасите серию заморозкой' : (count > 0 ? 'Поддержите огонёк сегодня' : 'Разожгите огонёк сегодня'));
+    }
+    if ($('streakTodayFrac')) $('streakTodayFrac').textContent = `${cappedToday} / ${dailyGoal}`;
+    if ($('streakTodayFill')) $('streakTodayFill').style.width = `${todayPct}%`;
+    if ($('streakTodaySub')) {
+        $('streakTodaySub').textContent = doneToday
+            ? 'Отлично! Возвращайтесь завтра, чтобы продолжить серию и открыть следующую награду.'
+            : (freezePending
+                ? 'Вчера был пропуск — сработает авто-заморозка. Посмотрите 3 анкеты или отправьте 1 волну сегодня.'
+                : 'Посмотрите 3 анкеты в ленте или отправьте 1 волну — день засчитается автоматически.');
+    }
+    if ($('streakGoFeedBtn')) $('streakGoFeedBtn').hidden = doneToday;
+
+    // Прогресс наград
     const milestones = [3, 7, 14, 30];
     const nextTarget = milestones.find((m) => count < m) || null;
+    const roadPct = nextTarget
+        ? Math.min(100, Math.round((count / nextTarget) * 100))
+        : Math.min(100, Math.round((((count % 30) || 30) / 30) * 100));
+
+    if ($('streakRoadFill')) $('streakRoadFill').style.width = `${roadPct}%`;
+    if ($('streakNextMeta')) {
+        $('streakNextMeta').textContent = nextTarget
+            ? `${count} / ${nextTarget} ${pluralDays(nextTarget)}`
+            : `${count} ${pluralDays(count)}`;
+    }
+
+    const stepsBox = $('streakSteps');
     if (stepsBox) {
-        stepsBox.querySelectorAll('.prof-streak-step').forEach((el) => {
+        stepsBox.querySelectorAll('.streak-ms').forEach((el) => {
             const target = Number(el.dataset.days) || 0;
-            el.classList.toggle('is-reached', count >= target);
-            el.classList.toggle('is-next', nextTarget === target);
+            const reached = count >= target;
+            const isNext = nextTarget === target;
+            el.classList.toggle('is-reached', reached);
+            el.classList.toggle('is-next', isNext);
+            const stateEl = el.querySelector('.streak-ms-state');
+            if (!stateEl) return;
+            if (target === 3) {
+                stateEl.textContent = reached ? 'Активно' : `${count} / 3`;
+            } else if (target === 7) {
+                stateEl.textContent = boostLeft ? `Активен · ${boostLeft}` : (reached ? 'Получено' : (isNext ? `${count} / 7` : '7 дней'));
+            } else if (target === 14) {
+                stateEl.textContent = slotLeft ? `Активен · ${slotLeft}` : (reached ? 'Получено' : (isNext ? `${count} / 14` : '14 дней'));
+            } else if (target === 30) {
+                stateEl.textContent = reached ? 'Получено' : (isNext ? `${count} / 30` : '30 дней');
+            }
         });
     }
 
     const hintEl = $('streakHint');
     if (hintEl) {
         if (count === 0) {
-            hintEl.textContent = 'Посмотрите 3 анкеты в ленте или отправьте волну — день засчитается автоматически';
+            hintEl.textContent = 'Начните серию сегодня — первые 3 дня откроют приоритет анкеты в ленте города';
         } else if (count < 3) {
             const left = 3 - count;
-            hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до лёгкого приоритета анкеты в ленте города`;
+            hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до приоритета анкеты в ленте города`;
         } else if (count < 7) {
             const left = 7 - count;
             hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до бесплатного мини-буста анкеты на 24 часа`;
@@ -1629,11 +1726,40 @@ function renderProfileStreak(d) {
         }
     }
 
+    // Заморозка
+    const prem = isPremium();
+    if ($('streakFreezeTitle')) {
+        $('streakFreezeTitle').textContent = freezes > 0
+            ? `Заморозка серии · ${freezes} шт.`
+            : 'Заморозка серии';
+    }
+    if ($('streakFreezeSub')) {
+        $('streakFreezeSub').textContent = freezes > 0
+            ? 'Сработает автоматически, если пропустите один день — серия не сгорит'
+            : (prem
+                ? 'Заморозки обновляются каждые 30 дней по подписке Premium (+1 за каждые 30 дней серии)'
+                : 'Автоматически спасает серию при пропуске. В Wave Premium — 2 заморозки каждый месяц');
+    }
+    const freezeBtn = $('streakFreezeBtn');
+    if (freezeBtn) {
+        if (freezes > 0) {
+            freezeBtn.textContent = `${freezes} шт.`;
+            freezeBtn.classList.remove('is-prem-cta');
+        } else if (!prem) {
+            freezeBtn.textContent = 'Premium';
+            freezeBtn.classList.add('is-prem-cta');
+        } else {
+            freezeBtn.textContent = '0 шт.';
+            freezeBtn.classList.remove('is-prem-cta');
+        }
+    }
+
+    // Баннер восстановления
     const restoreBox = $('streakRestoreBox');
     if (restoreBox) {
         restoreBox.hidden = !canRestore;
         if (canRestore) {
-            const leftStr = formatRemainingShort(d.restore_until);
+            const leftStr = formatRemainingShort(data.restore_until);
             if ($('streakRestoreTitle')) $('streakRestoreTitle').textContent = `Вернуть серию ${lostCount} ${pluralDays(lostCount)}`;
             if ($('streakRestoreSub')) {
                 $('streakRestoreSub').textContent = leftStr
@@ -1643,6 +1769,8 @@ function renderProfileStreak(d) {
         }
     }
 }
+
+const renderProfileStreak = renderStreakUI;
 
 function announceStreakToast(info) {
     if (!info || typeof Feed === 'undefined' || !Feed.toast) return;
@@ -1664,20 +1792,20 @@ function announceStreakToast(info) {
 function onStreakEvent(info) {
     if (!info || !info.credited) return;
     streakState.fetchedAt = 0;
-    if (streakState.data) {
-        streakState.data = {
-            ...streakState.data,
-            streak_count: info.streak_count,
-            streak_best: Math.max(Number(streakState.data.streak_best) || 0, Number(info.streak_count) || 0),
-            done_today: true,
-            daily_actions: 3,
-            freezes_left: info.freezes_left != null ? info.freezes_left : streakState.data.freezes_left,
-            boost_until: info.boost_until || streakState.data.boost_until,
-            extra_slot_until: info.extra_slot_until || streakState.data.extra_slot_until,
-            priority_active: (Number(info.streak_count) || 0) >= 3
-        };
-        if (step === DONE) renderProfileStreak(streakState.data);
-    }
+    streakState.data = {
+        ...(streakState.data || {}),
+        streak_count: info.streak_count,
+        streak_best: Math.max(Number(streakState.data && streakState.data.streak_best) || 0, Number(info.streak_count) || 0),
+        done_today: true,
+        daily_actions: 3,
+        daily_goal: 3,
+        freeze_pending: false,
+        freezes_left: info.freezes_left != null ? info.freezes_left : (streakState.data ? streakState.data.freezes_left : 0),
+        boost_until: info.boost_until || (streakState.data ? streakState.data.boost_until : null),
+        extra_slot_until: info.extra_slot_until || (streakState.data ? streakState.data.extra_slot_until : null),
+        priority_active: (Number(info.streak_count) || 0) >= 3
+    };
+    renderStreakUI(streakState.data, { pop: true });
     announceStreakToast(info);
     if (info.milestone === '14d' && typeof Feed !== 'undefined' && Feed.refreshStatus) {
         Feed.refreshStatus(false);
@@ -1685,15 +1813,13 @@ function onStreakEvent(info) {
 }
 
 async function loadProfileStreak(force = false, announceIfCredited = false) {
-    const sec = $('profStreakSection');
     if (!dbOn() || !isComplete() || streakState.disabled) {
-        if (sec) sec.hidden = true;
         return null;
     }
     const now = Date.now();
     const prevDone = !!(streakState.data && streakState.data.done_today);
     if (streakState.data && !announceIfCredited) {
-        if (step === DONE) renderProfileStreak(streakState.data);
+        renderStreakUI(streakState.data);
         if (!force && now - streakState.fetchedAt < 5000) return streakState.data;
     }
     if (streakState.loading) return streakState.data;
@@ -1703,8 +1829,9 @@ async function loadProfileStreak(force = false, announceIfCredited = false) {
         if (res && typeof res === 'object') {
             streakState.data = res;
             streakState.fetchedAt = Date.now();
-            if (step === DONE) renderProfileStreak(res);
-            if (announceIfCredited && !prevDone && res.done_today && (Number(res.streak_count) || 0) > 0) {
+            const justCredited = announceIfCredited && !prevDone && res.done_today && (Number(res.streak_count) || 0) > 0;
+            renderStreakUI(res, { pop: justCredited });
+            if (justCredited) {
                 const c = Number(res.streak_count) || 0;
                 const milestone = c === 7 ? '7d' : (c === 14 ? '14d' : (c >= 30 && c % 30 === 0 ? '30d' : null));
                 announceStreakToast({ streak_count: c, milestone });
@@ -1714,13 +1841,11 @@ async function loadProfileStreak(force = false, announceIfCredited = false) {
             }
             return res;
         }
-        if (sec) sec.hidden = true;
     } catch (e) {
         const msg = String((e && e.message) || '');
         if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
             streakState.disabled = true;
         }
-        if (!streakState.data && sec) sec.hidden = true;
     } finally {
         streakState.loading = false;
     }
@@ -1743,20 +1868,24 @@ if ($('streakRestoreBtn')) {
         }
     });
 }
+if ($('streakGoFeedBtn')) {
+    $('streakGoFeedBtn').addEventListener('click', () => {
+        TG.tap();
+        show(FEED);
+    });
+}
 
 document.addEventListener('wave:notification', () => {
     pulseState.fetchedAt = 0;
     streakState.fetchedAt = 0;
-    if (step === DONE) {
-        loadProfileStreak(true);
-        loadProfilePulse(true);
-    }
+    if (step === DONE) loadProfilePulse(true);
+    if (step === STREAK || step === FEED) loadProfileStreak(true);
 });
 
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && step === DONE && Date.now() - pulseState.fetchedAt >= 10000) {
-        loadProfileStreak(true);
-        loadProfilePulse(true);
+    if (document.visibilityState === 'visible') {
+        if (step === DONE && Date.now() - pulseState.fetchedAt >= 10000) loadProfilePulse(true);
+        if ((step === STREAK || step === FEED) && Date.now() - streakState.fetchedAt >= 10000) loadProfileStreak(true);
     }
 });
 

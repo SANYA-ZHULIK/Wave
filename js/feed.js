@@ -4525,7 +4525,12 @@ const Feed = (() => {
         if ($('feedActPass')) $('feedActPass').addEventListener('click', () => pass());
         if ($('feedActUndo')) $('feedActUndo').addEventListener('click', () => undoLastPass());
         if ($('feedActWave')) $('feedActWave').addEventListener('click', () => wave(null));
-        $('feedWaves').addEventListener('click', () => openWaves());
+        if ($('feedStreakBtn')) {
+            $('feedStreakBtn').addEventListener('click', () => {
+                if (typeof Nav !== 'undefined' && Nav.openStreak) Nav.openStreak();
+                else if (typeof show === 'function' && typeof STREAK !== 'undefined') show(STREAK);
+            });
+        }
         if ($('wavesTabs')) {
             $('wavesTabs').addEventListener('click', (e) => {
                 const btn = e.target.closest('.waves-tab');
