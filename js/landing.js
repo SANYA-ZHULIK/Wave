@@ -1580,31 +1580,12 @@ function renderStreakUI(d = streakState.data, opts = {}) {
     applyFlameTier(box, count, doneToday, freezePending);
 
     if ($('streakCountVal')) $('streakCountVal').textContent = String(count);
-    if ($('streakUnitVal')) $('streakUnitVal').textContent = `${pluralDays(count)} на волне`;
-
-    const statusEl = $('streakHeroStatus');
-    if (statusEl) {
-        statusEl.classList.remove('is-done', 'is-warn', 'is-frozen');
-        if (doneToday) {
-            statusEl.textContent = 'Огонёк продлён сегодня';
-            statusEl.classList.add('is-done');
-        } else if (freezePending) {
-            statusEl.textContent = 'Спасёт заморозка';
-            statusEl.classList.add('is-frozen');
-        } else if (count >= 1) {
-            statusEl.textContent = dailyActions > 0
-                ? `${dailyActions} из ${dailyGoal} действий · продлите сегодня`
-                : 'Нужно продлить до полуночи';
-            statusEl.classList.add('is-warn');
-        } else {
-            statusEl.textContent = `${dailyActions} из ${dailyGoal} действий сегодня`;
-        }
-    }
+    if ($('streakUnitVal')) $('streakUnitVal').textContent = `${pluralDays(count)} подряд`;
 
     const bestEl = $('streakBestVal');
     if (bestEl) {
         if (best > count && best >= 2) {
-            bestEl.textContent = `Лучшая серия: ${best} ${pluralDays(best)}`;
+            bestEl.textContent = `Рекорд · ${best} ${pluralDays(best)}`;
             bestEl.hidden = false;
         } else {
             bestEl.hidden = true;
@@ -1614,38 +1595,46 @@ function renderStreakUI(d = streakState.data, opts = {}) {
     const hintEl = $('streakSheetHint');
     if (hintEl) {
         if (doneToday) {
-            hintEl.textContent = 'Сегодняшний день в зачёте — загляните завтра, чтобы огонёк не погас.';
+            hintEl.hidden = true;
         } else if (freezePending) {
-            hintEl.textContent = 'Вчера был пропуск — посмотрите 3 анкеты или отправьте 1 волну, и заморозка спасёт серию.';
+            hintEl.textContent = 'Сработает заморозка — посмотрите 3 анкеты или отправьте волну сегодня';
+            hintEl.hidden = false;
+        } else if (dailyActions > 0) {
+            const left = Math.max(1, dailyGoal - dailyActions);
+            hintEl.textContent = `Ещё ${left} ${left === 1 ? 'анкета' : 'анкеты'} или 1 волна — и день засчитается`;
+            hintEl.hidden = false;
+        } else if (count >= 1) {
+            hintEl.textContent = 'Посмотрите 3 анкеты или отправьте волну до полуночи, чтобы не потерять серию';
+            hintEl.hidden = false;
         } else {
-            hintEl.textContent = 'Посмотрите 3 анкеты или отправьте 1 волну — огонёк продлится на сегодня.';
+            hintEl.textContent = 'Посмотрите 3 анкеты в ленте или отправьте волну, чтобы начать серию';
+            hintEl.hidden = false;
         }
     }
 
     const prem = isPremium();
-    if ($('streakFreezeTitle')) {
-        $('streakFreezeTitle').textContent = freezes > 0
-            ? `Заморозка серии · ${freezes} шт.`
-            : 'Заморозка серии';
-    }
+    const freezeCard = $('streakFreezeCard');
+    const freezePill = $('streakFreezeBtn');
+    const isPremCta = freezes <= 0 && !prem;
+    if (freezeCard) freezeCard.classList.toggle('is-prem-cta', isPremCta);
+    if ($('streakFreezeTitle')) $('streakFreezeTitle').textContent = 'Заморозка серии';
     if ($('streakFreezeSub')) {
         $('streakFreezeSub').textContent = freezes > 0
-            ? 'Сработает автоматически, если пропустите день'
+            ? 'Автоматически сохранит серию, если пропустите один день'
             : (prem
-                ? 'Обновляется раз в месяц по подписке Premium'
-                : 'Спасёт огонёк при пропуске. В Premium — 2 в месяц');
+                ? 'Заморозки обновляются раз в месяц по подписке Wave Premium'
+                : 'Автоматически сохраняет серию при пропуске. В Wave Premium — 2 заморозки в месяц');
     }
-    const freezeBtn = $('streakFreezeBtn');
-    if (freezeBtn) {
+    if (freezePill) {
+        freezePill.classList.remove('is-prem-cta', 'is-empty');
         if (freezes > 0) {
-            freezeBtn.textContent = `${freezes} шт.`;
-            freezeBtn.classList.remove('is-prem-cta');
-        } else if (!prem) {
-            freezeBtn.textContent = 'Premium';
-            freezeBtn.classList.add('is-prem-cta');
+            freezePill.textContent = `${freezes} доступно`;
+        } else if (isPremCta) {
+            freezePill.textContent = 'Premium';
+            freezePill.classList.add('is-prem-cta');
         } else {
-            freezeBtn.textContent = '0 шт.';
-            freezeBtn.classList.remove('is-prem-cta');
+            freezePill.textContent = '0 доступно';
+            freezePill.classList.add('is-empty');
         }
     }
 
@@ -1766,8 +1755,8 @@ if ($('streakSheet')) {
         if (e.target === $('streakSheet') && !$('streakSheet').classList.contains('is-closing')) closeStreakSheet();
     });
 }
-if ($('streakFreezeBtn')) {
-    $('streakFreezeBtn').addEventListener('click', () => {
+if ($('streakFreezeCard')) {
+    $('streakFreezeCard').addEventListener('click', () => {
         if (!isPremium() && (!streakState.data || !(Number(streakState.data.freezes_left) > 0))) {
             TG.pick();
             closeStreakSheet();

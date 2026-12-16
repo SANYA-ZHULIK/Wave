@@ -102,7 +102,7 @@
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=87">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=108">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=109">
     <link rel="preload" as="script" data-wave-script href="js/feed.js?v=126">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=113">
 
@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=147"
+        href="css/auth.css?v=148"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -1858,35 +1858,40 @@
     <!-- ===== ШТОРКА ОГОНЬКА СЕРИИ ===== -->
     <div class="sheet sheet-global" id="streakSheet" hidden>
         <div class="sheet-box streak-sheet-box is-cold" id="streakSheetBox">
+            <div class="streak-sheet-bg" aria-hidden="true">
+                <svg class="streak-sheet-waves" viewBox="0 0 400 220" preserveAspectRatio="none" fill="none">
+                    <defs>
+                        <linearGradient id="ssWaveMain" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
+                            <stop offset="28%" style="stop-color: var(--fl-c2)" stop-opacity="0.62" />
+                            <stop offset="68%" style="stop-color: var(--fl-c1)" stop-opacity="0.72" />
+                            <stop offset="100%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
+                        </linearGradient>
+                        <linearGradient id="ssWaveSub" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
+                            <stop offset="35%" style="stop-color: var(--fl-c2)" stop-opacity="0.28" />
+                            <stop offset="72%" style="stop-color: var(--fl-c1)" stop-opacity="0.34" />
+                            <stop offset="100%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M-12 132 C 74 88, 146 164, 226 122 C 298 84, 348 106, 412 128" stroke="url(#ssWaveSub)" stroke-width="1.5" stroke-linecap="round" />
+                    <path d="M-12 112 C 70 66, 148 148, 226 104 C 296 66, 348 88, 412 112" stroke="url(#ssWaveMain)" stroke-width="2.2" stroke-linecap="round" />
+                    <circle cx="64" cy="88" r="1.7" style="fill: var(--fl-c1)" opacity="0.55" />
+                    <circle cx="332" cy="78" r="1.9" style="fill: var(--fl-c2)" opacity="0.55" />
+                    <circle cx="286" cy="138" r="1.4" style="fill: var(--fl-c1)" opacity="0.4" />
+                </svg>
+            </div>
+
             <div class="sheet-handle" aria-hidden="true"></div>
+
             <div class="streak-hero">
-                <div class="streak-flame-stage" aria-hidden="true">
-                    <span class="streak-flame-glow"></span>
-                    <span class="streak-ember e1"></span>
-                    <span class="streak-ember e2"></span>
-                    <span class="streak-ember e3"></span>
-                    <svg class="streak-hero-flame" viewBox="0 0 32 32" fill="none">
-                        <defs>
-                            <linearGradient id="heroFlameOuter" x1="16" y1="2.5" x2="16" y2="29.5" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--fl-c1)" />
-                                <stop offset="50%" style="stop-color: var(--fl-c2)" />
-                                <stop offset="100%" style="stop-color: var(--fl-c3)" />
-                            </linearGradient>
-                            <linearGradient id="heroFlameCore" x1="16" y1="15.5" x2="16" y2="28" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--fl-core1)" />
-                                <stop offset="100%" style="stop-color: var(--fl-core2)" />
-                            </linearGradient>
-                        </defs>
-                        <path class="flame-outer" d="M16.6 2.6 C17.9 6.6 15.2 9.4 16.3 12.2 C17.1 14.1 19.6 14.3 20.6 12.2 C20.9 11.5 21.1 10.6 21.1 9.8 C24.2 12.3 26.2 16.1 26.2 20.1 C26.2 25.5 21.8 29.4 16 29.4 C10.2 29.4 5.8 25.4 5.8 19.9 C5.8 16.4 7.3 13.4 9.7 11.2 C9.5 12.5 9.9 13.7 10.7 14.5 C10.2 10.7 12.4 5.8 16.6 2.6 Z" fill="url(#heroFlameOuter)" />
-                        <path class="flame-core" d="M16 16.2 C17.9 18.8 20.6 20.5 20.6 23.4 C20.6 26 18.5 27.8 16 27.8 C13.5 27.8 11.4 26 11.4 23.4 C11.4 20.8 13.8 18.6 16 16.2 Z" fill="url(#heroFlameCore)" />
-                        <path class="flame-spark" d="M16 21.2 C17.1 22.6 18.1 23.6 18.1 24.9 C18.1 26.2 17.2 27.1 16 27.1 C14.8 27.1 13.9 26.2 13.9 24.9 C13.9 23.6 14.9 22.6 16 21.2 Z" fill="#FFFFFF" opacity="0.72" />
-                    </svg>
+                <span class="streak-kicker">На волне</span>
+                <div class="streak-count-wrap">
+                    <span class="streak-hero-count" id="streakCountVal">0</span>
+                    <span class="streak-hero-unit" id="streakUnitVal">дней подряд</span>
                 </div>
-                <div class="streak-hero-count" id="streakCountVal">0</div>
-                <div class="streak-hero-unit" id="streakUnitVal">дней на волне</div>
-                <div class="streak-hero-status" id="streakHeroStatus">0 из 3 действий сегодня</div>
                 <div class="streak-hero-best" id="streakBestVal" hidden></div>
-                <p class="streak-sheet-hint" id="streakSheetHint">Посмотрите 3 анкеты или отправьте 1 волну — огонёк продлится на сегодня</p>
+                <p class="streak-sheet-hint" id="streakSheetHint" hidden></p>
             </div>
 
             <div class="streak-restore" id="streakRestoreBox" hidden>
@@ -1897,21 +1902,15 @@
                 <button type="button" class="streak-restore-btn" id="streakRestoreBtn">35 ★</button>
             </div>
 
-            <div class="streak-freeze-card">
-                <div class="streak-freeze-ico" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
-                        <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5" />
-                    </svg>
-                </div>
-                <div class="streak-freeze-copy">
-                    <div class="streak-freeze-title" id="streakFreezeTitle">Заморозка серии</div>
-                    <p class="streak-freeze-sub" id="streakFreezeSub">Спасёт огонёк при пропуске дня. В Premium — 2 в месяц</p>
-                </div>
-                <button type="button" class="streak-freeze-btn" id="streakFreezeBtn"></button>
-            </div>
+            <button type="button" class="streak-freeze-card" id="streakFreezeCard">
+                <span class="streak-freeze-head">
+                    <span class="streak-freeze-title" id="streakFreezeTitle">Заморозка серии</span>
+                    <span class="streak-freeze-pill" id="streakFreezeBtn">0 доступно</span>
+                </span>
+                <span class="streak-freeze-sub" id="streakFreezeSub">Автоматически сохранит серию при пропуске дня. В Wave Premium — 2 заморозки в месяц</span>
+            </button>
 
-            <button type="button" class="person-menu-cancel streak-sheet-close" id="streakSheetClose">Понятно</button>
+            <button type="button" class="person-menu-cancel streak-sheet-close" id="streakSheetClose">Готово</button>
         </div>
     </div>
 

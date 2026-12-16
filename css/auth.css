@@ -9444,172 +9444,111 @@ html.is-miniapp .web-sub-back {
     100% { transform: scale(1); }
 }
 
-/* Компактная шторка #streakSheet */
+/* Компактная современная шторка #streakSheet */
 .streak-sheet-box {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
+    padding: 12px 18px calc(18px + var(--safe-bottom));
     background:
-        radial-gradient(88% 48% at 50% 0%, rgba(var(--fl-glow-rgb), 0.16) 0%, transparent 72%),
-        rgba(var(--bg-elev-rgb), 0.96);
+        radial-gradient(96% 56% at 50% -6%, rgba(var(--fl-glow-rgb), 0.22) 0%, transparent 72%),
+        radial-gradient(64% 46% at 96% 18%, rgba(var(--fl-glow-rgb), 0.1) 0%, transparent 72%),
+        rgba(var(--bg-elev-rgb), 0.97);
+    border-top: 1px solid rgba(var(--fl-glow-rgb), 0.28);
 }
 .streak-sheet-box.is-cold {
-    background: rgba(var(--bg-elev-rgb), 0.96);
+    background:
+        radial-gradient(90% 50% at 50% -6%, rgba(148, 163, 184, 0.12) 0%, transparent 70%),
+        rgba(var(--bg-elev-rgb), 0.97);
+    border-top-color: rgba(255, 255, 255, 0.12);
 }
+.streak-sheet-box > :not(.streak-sheet-bg) {
+    position: relative;
+    z-index: 1;
+}
+.streak-sheet-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+.streak-sheet-waves {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    width: 100%;
+    height: 196px;
+    opacity: 0.72;
+}
+.streak-sheet-box.is-cold .streak-sheet-waves {
+    opacity: 0.34;
+}
+
 .streak-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 4px 6px 2px;
-    gap: 5px;
+    padding: 10px 8px 4px;
+    gap: 6px;
 }
-.streak-flame-stage {
-    position: relative;
-    width: 92px;
-    height: 88px;
+.streak-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+}
+.streak-sheet-box:not(.is-cold) .streak-kicker {
+    color: rgba(var(--fl-glow-rgb), 0.92);
+}
+.streak-count-wrap {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    margin-bottom: 2px;
+    gap: 4px;
+    margin-top: 2px;
 }
-.streak-flame-glow {
-    position: absolute;
-    inset: 4px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(var(--fl-glow-rgb), 0.44) 0%, rgba(var(--fl-glow-rgb), 0.14) 48%, transparent 72%);
-    filter: blur(8px);
-    opacity: 0.9;
-    animation: streakAuraBreath 3.2s ease-in-out infinite;
-    will-change: transform, opacity;
-}
-.streak-sheet-box.is-cold .streak-flame-glow {
-    opacity: 0.3;
-    animation: none;
-}
-.streak-sheet-box.is-risk .streak-flame-glow {
-    opacity: 0.55;
-}
-.streak-hero-flame {
-    position: relative;
-    z-index: 2;
-    width: 72px;
-    height: 72px;
-    display: block;
-    overflow: visible;
-    filter: drop-shadow(0 8px 18px rgba(var(--fl-glow-rgb), 0.42));
-    transform-origin: 50% 82%;
-    animation: streakFlameFloat 2.8s ease-in-out infinite;
-    will-change: transform;
-}
-.streak-sheet-box.is-cold .streak-hero-flame {
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22));
-    opacity: 0.72;
-    animation: none;
-}
-.streak-sheet-box.is-risk .streak-hero-flame {
-    opacity: 0.86;
-}
-.streak-ember {
-    position: absolute;
-    z-index: 1;
-    width: 4.5px;
-    height: 4.5px;
-    border-radius: 50%;
-    background: var(--fl-c1);
-    box-shadow: 0 0 8px rgba(var(--fl-glow-rgb), 0.85);
-    opacity: 0;
-    animation: streakEmberRise 2.4s ease-out infinite;
-    will-change: transform, opacity;
-}
-.streak-ember.e1 { left: 24%; bottom: 26%; animation-delay: 0s; width: 3.5px; height: 3.5px; }
-.streak-ember.e2 { right: 22%; bottom: 30%; animation-delay: 0.85s; width: 4.5px; height: 4.5px; }
-.streak-ember.e3 { left: 52%; bottom: 22%; animation-delay: 1.6s; width: 3px; height: 3px; }
-.streak-sheet-box.is-cold .streak-ember,
-.streak-sheet-box.is-risk .streak-ember {
-    display: none;
-}
-@keyframes streakAuraBreath {
-    0%, 100% { transform: scale(0.95); opacity: 0.78; }
-    50% { transform: scale(1.08); opacity: 1; }
-}
-@keyframes streakFlameFloat {
-    0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
-    50% { transform: translate3d(0, -2.5px, 0) scale(1.03, 1.05); }
-}
-@keyframes streakEmberRise {
-    0% { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0; }
-    20% { opacity: 0.9; }
-    100% { transform: translate3d(4px, -36px, 0) scale(0.2); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .streak-flame-glow,
-    .streak-hero-flame,
-    .streak-ember,
-    .feed-streak-dot {
-        animation: none !important;
-    }
-}
-
 .streak-hero-count {
-    font-size: 44px;
+    font-size: 62px;
     font-weight: 800;
-    line-height: 0.98;
-    letter-spacing: -0.03em;
+    line-height: 0.94;
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     color: #fff;
 }
 .streak-sheet-box:not(.is-cold) .streak-hero-count {
-    background: linear-gradient(180deg, #FFFFFF 12%, var(--fl-c1) 58%, var(--fl-c2) 100%);
+    background: linear-gradient(180deg, #FFFFFF 10%, var(--fl-c1) 56%, var(--fl-c2) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 8px 22px rgba(var(--fl-glow-rgb), 0.28));
 }
 .streak-hero-unit {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.72);
-}
-.streak-hero-status {
-    margin-top: 4px;
-    display: inline-flex;
-    align-items: center;
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
     color: rgba(255, 255, 255, 0.78);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    font-variant-numeric: tabular-nums;
-}
-.streak-hero-status.is-done {
-    color: var(--fl-c1);
-    background: rgba(var(--fl-glow-rgb), 0.16);
-    border-color: rgba(var(--fl-glow-rgb), 0.34);
-}
-.streak-hero-status.is-warn {
-    color: #F8DC96;
-    background: rgba(255, 160, 42, 0.16);
-    border-color: rgba(255, 160, 42, 0.36);
-}
-.streak-hero-status.is-frozen {
-    color: #BAE6FD;
-    background: rgba(56, 189, 248, 0.16);
-    border-color: rgba(56, 189, 248, 0.36);
+    letter-spacing: -0.01em;
 }
 .streak-hero-best {
+    margin-top: 2px;
     font-size: 12px;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.46);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.44);
     font-variant-numeric: tabular-nums;
 }
 .streak-sheet-hint {
-    margin-top: 4px;
+    margin-top: 6px;
     font-size: 12.5px;
-    line-height: 1.44;
-    color: rgba(255, 255, 255, 0.56);
-    max-width: 300px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.66);
+    max-width: 292px;
+}
+.streak-sheet-hint[hidden] {
+    display: none;
 }
 
 /* Баннер восстановления за Stars */
@@ -9618,9 +9557,9 @@ html.is-miniapp .web-sub-back {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 13px;
-    border-radius: 15px;
-    background: rgba(234, 197, 106, 0.11);
+    padding: 13px 15px;
+    border-radius: 18px;
+    background: linear-gradient(150deg, rgba(234, 197, 106, 0.14) 0%, rgba(234, 197, 106, 0.05) 100%);
     border: 1px solid rgba(234, 197, 106, 0.34);
 }
 .streak-restore-copy {
@@ -9628,20 +9567,20 @@ html.is-miniapp .web-sub-back {
     min-width: 0;
 }
 .streak-restore-title {
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 700;
     color: #F7DF9C;
     line-height: 1.25;
 }
 .streak-restore-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: rgba(255, 246, 224, 0.7);
     line-height: 1.38;
-    margin-top: 2px;
+    margin-top: 3px;
 }
 .streak-restore-btn {
-    padding: 8px 13px;
-    border-radius: 11px;
+    padding: 9px 14px;
+    border-radius: 12px;
     border: none;
     background: linear-gradient(135deg, #F8E2A0 0%, #E7BF62 55%, #CC9632 100%);
     color: #181004;
@@ -9657,75 +9596,81 @@ html.is-miniapp .web-sub-back {
     transform: scale(0.96);
 }
 
-/* Компактная плашка заморозки внутри шторки */
+/* Современная карточка заморозки (без левого икон-бокса) */
 .streak-freeze-card {
-    padding: 12px 13px;
-    border-radius: 15px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    width: 100%;
+    padding: 15px 16px;
+    border-radius: 18px;
+    background: linear-gradient(155deg, rgba(125, 211, 252, 0.1) 0%, rgba(255, 255, 255, 0.03) 68%);
+    border: 1px solid rgba(125, 211, 252, 0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+    cursor: default;
+    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.streak-freeze-card.is-prem-cta {
+    cursor: pointer;
+    background: linear-gradient(155deg, rgba(234, 197, 106, 0.12) 0%, rgba(255, 255, 255, 0.03) 72%);
+    border-color: rgba(234, 197, 106, 0.28);
+}
+.streak-freeze-card.is-prem-cta:active {
+    transform: scale(0.985);
+    border-color: rgba(234, 197, 106, 0.45);
+    background: linear-gradient(155deg, rgba(234, 197, 106, 0.18) 0%, rgba(255, 255, 255, 0.05) 72%);
+}
+.streak-freeze-head {
     display: flex;
     align-items: center;
-    gap: 11px;
-}
-.streak-freeze-ico {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #7DD3FC;
-    background: rgba(56, 189, 248, 0.14);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-}
-.streak-freeze-ico svg {
-    width: 19px;
-    height: 19px;
-    display: block;
-}
-.streak-freeze-copy {
-    flex: 1;
-    min-width: 0;
+    justify-content: space-between;
+    gap: 10px;
 }
 .streak-freeze-title {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: #fff;
-    line-height: 1.25;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
 }
-.streak-freeze-sub {
-    margin-top: 2px;
-    font-size: 11.5px;
-    line-height: 1.38;
-    color: rgba(255, 255, 255, 0.56);
-}
-.streak-freeze-btn {
-    padding: 7px 11px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.8);
-    font-family: inherit;
-    font-size: 11.5px;
+.streak-freeze-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
     font-weight: 700;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     flex-shrink: 0;
-    cursor: default;
+    color: #BAE6FD;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    font-variant-numeric: tabular-nums;
 }
-.streak-freeze-btn.is-prem-cta {
-    color: #F4DA96;
-    border-color: rgba(234, 197, 106, 0.36);
-    background: rgba(234, 197, 106, 0.12);
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.16s ease;
+.streak-freeze-pill.is-empty {
+    color: rgba(255, 255, 255, 0.56);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
 }
-.streak-freeze-btn.is-prem-cta:active {
-    transform: scale(0.96);
-    background: rgba(234, 197, 106, 0.2);
+.streak-freeze-pill.is-prem-cta {
+    color: #181004;
+    border-color: transparent;
+    background: linear-gradient(135deg, #F8E2A0 0%, #E7BF62 60%, #D29E3B 100%);
+    font-weight: 800;
+}
+.streak-freeze-sub {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.58);
 }
 .streak-sheet-close {
-    margin-top: 2px;
+    margin-top: 0;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Светлая тема для огонька и шторки */
@@ -9749,43 +9694,34 @@ html.is-miniapp .web-sub-back {
 }
 [data-theme="light"] .streak-sheet-box {
     background:
-        radial-gradient(88% 48% at 50% 0%, rgba(var(--fl-glow-rgb), 0.15) 0%, transparent 70%),
+        radial-gradient(96% 56% at 50% -6%, rgba(var(--fl-glow-rgb), 0.18) 0%, transparent 72%),
+        radial-gradient(64% 46% at 96% 18%, rgba(var(--fl-glow-rgb), 0.08) 0%, transparent 72%),
         var(--l-surface);
+    border-top-color: rgba(var(--fl-glow-rgb), 0.28);
 }
 [data-theme="light"] .streak-sheet-box.is-cold {
     background: var(--l-surface);
+    border-top-color: rgba(var(--l-ink-rgb), 0.1);
+}
+[data-theme="light"] .streak-kicker {
+    color: var(--l-subtle);
+}
+[data-theme="light"] .streak-sheet-box:not(.is-cold) .streak-kicker {
+    color: #C24E00;
 }
 [data-theme="light"] .streak-hero-count {
     color: var(--l-ink);
+    filter: none;
 }
 [data-theme="light"] .streak-sheet-box:not(.is-cold) .streak-hero-count {
     background: linear-gradient(180deg, var(--fl-c3) 0%, var(--fl-c2) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
+    filter: none;
 }
 [data-theme="light"] .streak-hero-unit {
     color: var(--l-ink-2);
-}
-[data-theme="light"] .streak-hero-status {
-    color: var(--l-ink-2);
-    background: rgba(var(--l-ink-rgb), 0.06);
-    border-color: rgba(var(--l-ink-rgb), 0.1);
-}
-[data-theme="light"] .streak-hero-status.is-done {
-    color: #B44500;
-    background: rgba(var(--fl-glow-rgb), 0.14);
-    border-color: rgba(var(--fl-glow-rgb), 0.34);
-}
-[data-theme="light"] .streak-hero-status.is-warn {
-    color: #8A4F08;
-    background: rgba(234, 150, 38, 0.16);
-    border-color: rgba(234, 150, 38, 0.34);
-}
-[data-theme="light"] .streak-hero-status.is-frozen {
-    color: #0369A1;
-    background: rgba(56, 189, 248, 0.15);
-    border-color: rgba(56, 189, 248, 0.36);
 }
 [data-theme="light"] .streak-hero-best {
     color: var(--l-subtle);
@@ -9805,24 +9741,27 @@ html.is-miniapp .web-sub-back {
     color: var(--l-ink-3);
 }
 [data-theme="light"] .streak-freeze-card {
-    background: rgba(var(--l-ink-rgb), 0.035);
-    border-color: rgba(var(--l-ink-rgb), 0.08);
+    background: linear-gradient(155deg, rgba(14, 165, 233, 0.09) 0%, rgba(var(--l-ink-rgb), 0.025) 70%);
+    border-color: rgba(14, 165, 233, 0.22);
+}
+[data-theme="light"] .streak-freeze-card.is-prem-cta {
+    background: linear-gradient(155deg, rgba(184, 134, 38, 0.12) 0%, rgba(var(--l-ink-rgb), 0.02) 72%);
+    border-color: rgba(184, 134, 38, 0.3);
 }
 [data-theme="light"] .streak-freeze-title {
     color: var(--l-ink);
 }
-[data-theme="light"] .streak-freeze-ico {
-    color: #0284C7;
-    background: rgba(56, 189, 248, 0.14);
-    border-color: rgba(56, 189, 248, 0.3);
+[data-theme="light"] .streak-freeze-pill {
+    color: #0369A1;
+    background: rgba(14, 165, 233, 0.14);
+    border-color: rgba(14, 165, 233, 0.28);
 }
-[data-theme="light"] .streak-freeze-btn {
-    color: var(--l-ink-2);
-    background: rgba(var(--l-ink-rgb), 0.04);
+[data-theme="light"] .streak-freeze-pill.is-empty {
+    color: var(--l-ink-3);
+    background: rgba(var(--l-ink-rgb), 0.05);
     border-color: rgba(var(--l-ink-rgb), 0.1);
 }
-[data-theme="light"] .streak-freeze-btn.is-prem-cta {
-    color: #7D540D;
-    background: rgba(184, 134, 38, 0.12);
-    border-color: rgba(184, 134, 38, 0.34);
+[data-theme="light"] .streak-sheet-close {
+    background: rgba(var(--l-ink-rgb), 0.05);
+    border-color: rgba(var(--l-ink-rgb), 0.09);
 }
