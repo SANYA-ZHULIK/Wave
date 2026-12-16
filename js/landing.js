@@ -1188,59 +1188,60 @@ function formatPulseCount(n) {
     return num.toLocaleString('ru-RU');
 }
 
-function pluralTimes(n) {
-    const abs = Math.abs(Math.round(Number(n) || 0));
-    const m10 = abs % 10;
-    const m100 = abs % 100;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'раза';
-    return 'раз';
+let pulseTourPreview = false;
+
+function showPulsePreviewForTour() {
+    pulseTourPreview = true;
+    renderProfilePulse({
+        locked: false,
+        views_today: 4,
+        views_7d: 32,
+        views_prev_7d: 21,
+        lingered_7d: 14,
+        photo_opens_7d: 19,
+        likes_7d: 7,
+        matches_7d: 2,
+        viewer_age_min: 20,
+        viewer_age_max: 26,
+        top_intent: (profile.intents && profile.intents[0]) || 'relationship',
+        city_percentile: 15,
+        daily_views: [3, 6, 4, 9, 5, 11, 7].map((v, i) => ({ dow: ((i + 1) % 7) || 7, views: v, lingered: Math.max(1, Math.round(v * 0.45)) }))
+    }, true);
 }
 
-function renderProfilePulse(d) {
+function hidePulsePreviewForTour() {
+    if (!pulseTourPreview) return;
+    pulseTourPreview = false;
+    renderProfilePulse(pulseState.data);
+}
+
+function renderProfilePulse(d, forcePreview = false) {
     const sec = $('profPulseSection');
     const card = $('profPulseCard');
-    const lockEl = $('profPulseLock');
     if (!sec || !card) return;
-    if (!d || pulseState.disabled) {
+    if (!forcePreview && (!d || pulseState.disabled || d.locked || !isPremium())) {
         sec.hidden = true;
         return;
     }
     sec.hidden = false;
     card.classList.remove('is-loading');
 
-    const isLocked = !!(d.locked || !isPremium());
-    card.classList.toggle('is-locked', isLocked);
-    if (lockEl) lockEl.hidden = !isLocked;
-
     const viewsToday = Number(d.views_today) || 0;
     const views = Number(d.views_7d) || 0;
     const viewsPrev = Number(d.views_prev_7d) || 0;
-    const lingered = isLocked ? 9 : (Number(d.lingered_7d) || 0);
-    const photoOpens = isLocked ? 14 : (Number(d.photo_opens_7d) || 0);
-    const likes = isLocked ? 5 : (Number(d.likes_7d) || 0);
-    const matches = isLocked ? 2 : (Number(d.matches_7d) || 0);
-    const viewerAgeMin = isLocked ? null : (d.viewer_age_min != null ? Number(d.viewer_age_min) : null);
-    const viewerAgeMax = isLocked ? null : (d.viewer_age_max != null ? Number(d.viewer_age_max) : null);
-    const pct = isLocked ? null : (d.city_percentile != null ? Number(d.city_percentile) : null);
-    const topIntentKey = isLocked ? '' : (d.top_intent ? String(d.top_intent) : '');
-    const daily = isLocked
-        ? [3, 7, 5, 11, 8, 14, 10].map((v, i) => ({ dow: ((i + 1) % 7) || 7, views: v, lingered: 2 }))
-        : (Array.isArray(d.daily_views) ? d.daily_views : []);
-
-    if (isLocked) {
-        if ($('profPulseLockTitle')) {
-            $('profPulseLockTitle').textContent = views > 0
-                ? `Вас посмотрели ${formatPulseCount(views)} ${pluralTimes(views)} за неделю`
-                : 'Подробная статистика анкеты';
-        }
-        if ($('profPulseLockSub')) {
-            $('profPulseLockSub').textContent = 'График просмотров по дням, интерес к анкете, открытия фото и возраст зрителей';
-        }
-    }
+    const lingered = Number(d.lingered_7d) || 0;
+    const photoOpens = Number(d.photo_opens_7d) || 0;
+    const likes = Number(d.likes_7d) || 0;
+    const matches = Number(d.matches_7d) || 0;
+    const viewerAgeMin = d.viewer_age_min != null ? Number(d.viewer_age_min) : null;
+    const viewerAgeMax = d.viewer_age_max != null ? Number(d.viewer_age_max) : null;
+    const pct = d.city_percentile != null ? Number(d.city_percentile) : null;
+    const topIntentKey = d.top_intent ? String(d.top_intent) : '';
+    const daily = Array.isArray(d.daily_views) ? d.daily_views : [];
 
     const todayEl = $('profPulseToday');
     if (todayEl) {
-        if (!isLocked && viewsToday > 0) {
+        if (viewsToday > 0) {
             todayEl.textContent = `+${viewsToday} сегодня`;
             todayEl.hidden = false;
         } else {
@@ -1250,7 +1251,7 @@ function renderProfilePulse(d) {
 
     const rankEl = $('profPulseRank');
     if (rankEl) {
-        if (!isLocked && pct && pct <= 50) {
+        if (pct && pct <= 50) {
             rankEl.textContent = `Топ-${pct}% в городе`;
             rankEl.hidden = false;
         } else {
@@ -1382,7 +1383,7 @@ function renderProfilePulse(d) {
         }
     }
 
-    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = formatPulseCount(isLocked ? (views || 24) : views);
+    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = formatPulseCount(views);
     if ($('pulseLingerVal')) $('pulseLingerVal').textContent = formatPulseCount(lingered);
     if ($('pulsePhotoVal')) $('pulsePhotoVal').textContent = formatPulseCount(photoOpens);
     if ($('pulseLikesVal')) $('pulseLikesVal').textContent = formatPulseCount(likes);
@@ -1465,9 +1466,7 @@ function renderProfilePulse(d) {
     const insEl = $('profPulseInsight');
     if (insEl) {
         insEl.innerHTML = '';
-        if (isLocked) {
-            insEl.hidden = true;
-        } else if (views === 0 && likes === 0) {
+        if (views === 0 && likes === 0) {
             insEl.textContent = 'Как только вашу анкету начнут смотреть в ленте, здесь оживёт график и статистика';
             insEl.hidden = false;
         } else if (!(profile.bio || '').trim() && views >= 3) {
@@ -1479,18 +1478,11 @@ function renderProfilePulse(d) {
     }
 }
 
-if ($('profPulseUnlockBtn')) {
-    $('profPulseUnlockBtn').addEventListener('click', () => {
-        TG.tap();
-        if (typeof Nav !== 'undefined' && Nav.openPremium) Nav.openPremium();
-    });
-}
-
 async function loadProfilePulse(force = false) {
     const sec = $('profPulseSection');
     const card = $('profPulseCard');
-    if (!sec || !dbOn() || !isComplete() || pulseState.disabled) {
-        if (sec) sec.hidden = true;
+    if (!sec || !dbOn() || !isComplete() || pulseState.disabled || !isPremium()) {
+        if (sec && !pulseTourPreview) sec.hidden = true;
         return;
     }
     const now = Date.now();

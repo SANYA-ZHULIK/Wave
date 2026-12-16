@@ -1996,6 +1996,7 @@ const Feed = (() => {
 
     let onboardMode = 'tour';
     let onboardBackCb = null;
+    let onboardCloseCb = null;
 
     function shouldShowOnboard() {
         try { return localStorage.getItem(ONBOARD_KEY) !== '1'; } catch (e) { return false; }
@@ -2094,7 +2095,7 @@ const Feed = (() => {
         if (!overlay || !spot || !cardBox || overlay.hidden || !onboardSteps.length) return;
 
         const cur = onboardSteps[onboardStep];
-        if (!cur || !cur.el || !cur.el.isConnected) {
+        if (!cur || (!cur.getRect && (!cur.el || !cur.el.isConnected))) {
             closeFeedOnboard(true);
             return;
         }
@@ -2111,7 +2112,11 @@ const Feed = (() => {
         const areaRight = vw;
         const areaW = Math.max(260, areaRight - areaLeft);
 
-        const r = cur.el.getBoundingClientRect();
+        const r = typeof cur.getRect === 'function' ? cur.getRect() : cur.el.getBoundingClientRect();
+        if (!r || r.width <= 0 || r.height <= 0) {
+            closeFeedOnboard(true);
+            return;
+        }
         const padX = cur.id === 'filters' && isDesktopInApp ? 2 : (cur.padX || 0);
         const padY = cur.id === 'filters' && isDesktopInApp ? 4 : (cur.padY || 0);
 
@@ -2144,15 +2149,21 @@ const Feed = (() => {
         const deckCard = step === FEED ? document.querySelector('#deck .deck-card') : null;
         const deckRect = deckCard ? deckCard.getBoundingClientRect() : null;
         const deckBottom = deckRect && deckRect.height > 20 ? deckRect.bottom : vh - 12;
-        const safeTop = Math.max(16, (typeof TG !== 'undefined' && TG.safeTop ? TG.safeTop() : 0) + 12);
-        const safeBottom = Math.max(20, Math.round(vh - deckBottom + 10));
-        const gap = 18;
+        const cssSafeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-top')) || 0;
+        const tgSafeTop = (typeof TG !== 'undefined' && TG.safeTop ? TG.safeTop() : 0) || 0;
+        const safeTop = Math.max(22, Math.ceil(Math.max(cssSafeTop, tgSafeTop)) + 16);
+        const safeBottom = Math.max(16, Math.round(vh - deckBottom + 10));
+        const gap = 14;
         let cardTop;
         let caretMode = 'is-none';
 
         if (cur.placement === 'bottom') {
-            const anchorBottom = deckRect && deckRect.height > 20 ? Math.min(vh - 20, deckBottom - 14) : (vh - 24);
-            cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, anchorBottom - cardH));
+            if (onboardMode === 'feature') {
+                cardTop = Math.max(safeTop, Math.min(vh - cardH - 12, sy + sh - cardH));
+            } else {
+                const anchorBottom = deckRect && deckRect.height > 20 ? Math.min(vh - 20, deckBottom - 14) : (vh - 24);
+                cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, anchorBottom - cardH));
+            }
             caretMode = 'is-none';
         } else if (cur.placement === 'below') {
             cardTop = sy + sh + gap;
@@ -2162,7 +2173,7 @@ const Feed = (() => {
                     cardTop = aboveTop;
                     caretMode = 'is-bottom';
                 } else {
-                    cardTop = Math.max(safeTop, vh - cardH - 20);
+                    cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, sy + sh - cardH));
                     caretMode = 'is-none';
                 }
             } else {
@@ -2176,13 +2187,14 @@ const Feed = (() => {
                     cardTop = belowTop;
                     caretMode = 'is-top';
                 } else {
-                    cardTop = Math.max(safeTop, vh - cardH - 20);
+                    cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, sy + sh - cardH));
                     caretMode = 'is-none';
                 }
             } else {
                 caretMode = 'is-bottom';
             }
         }
+        cardTop = Math.max(safeTop, Math.min(vh - cardH - 12, cardTop));
 
         cardBox.style.left = Math.round(cardLeft) + 'px';
         cardBox.style.top = Math.round(cardTop) + 'px';
@@ -2319,9 +2331,11 @@ const Feed = (() => {
         const overlay = $('feedOnboard');
         const scr = $('screen-feed');
         if (!onboardActive && (!overlay || overlay.hidden)) return;
+        const closeCb = onboardCloseCb;
         onboardActive = false;
         onboardMode = 'tour';
         onboardBackCb = null;
+        onboardCloseCb = null;
         onboardSteps = [];
         onboardStep = 0;
         if (!silent) TG.tap();
@@ -2330,20 +2344,23 @@ const Feed = (() => {
         onboardTimer = setTimeout(() => {
             if (overlay) overlay.hidden = true;
             if ($('onboardGesture')) $('onboardGesture').hidden = true;
+            if (typeof closeCb === 'function') closeCb();
             applyBack();
         }, 260);
     }
     function showFeatureSpot(opts) {
-        if (!opts || !opts.el || !opts.el.isConnected) return false;
+        if (!opts || (!opts.getRect && (!opts.el || !opts.el.isConnected))) return false;
         const overlay = $('feedOnboard');
         if (!overlay) return false;
         clearTimeout(onboardTimer);
         clearTimeout(onboardSwapTimer);
         onboardMode = 'feature';
         onboardBackCb = typeof opts.onBack === 'function' ? opts.onBack : null;
+        onboardCloseCb = typeof opts.onClose === 'function' ? opts.onClose : null;
         onboardSteps = [{
             id: opts.id || 'feature',
-            el: opts.el,
+            el: opts.el || null,
+            getRect: typeof opts.getRect === 'function' ? opts.getRect : null,
             padX: opts.padX != null ? opts.padX : 6,
             padY: opts.padY != null ? opts.padY : 6,
             radius: opts.radius != null ? opts.radius : 16,
@@ -2360,7 +2377,7 @@ const Feed = (() => {
         overlay.hidden = false;
         overlay.classList.remove('is-open');
         requestAnimationFrame(() => {
-            if (!onboardActive || !opts.el.isConnected) return;
+            if (!onboardActive) return;
             renderOnboardStep(true);
             requestAnimationFrame(() => {
                 if (!onboardActive) return;

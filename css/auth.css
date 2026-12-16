@@ -8931,6 +8931,33 @@ html.is-miniapp .web-sub-back {
     color: #F7DF9C;
     transform: translateX(2px);
 }
+.prem-perk-check {
+    display: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: #F4DA96;
+    background: rgba(234, 197, 106, 0.14);
+}
+.prem-perk-check svg {
+    width: 12px;
+    height: 12px;
+}
+.prem-perks.is-unlocked .prem-perk {
+    cursor: default;
+}
+.prem-perks.is-unlocked .prem-perk:active {
+    background: none;
+}
+.prem-perks.is-unlocked .prem-perk-go {
+    display: none;
+}
+.prem-perks.is-unlocked .prem-perk-check {
+    display: inline-flex;
+}
 
 /* Блок тарифов в Telegram Stars */
 .prem-cta-card {
@@ -9198,71 +9225,55 @@ html.is-miniapp .web-sub-back {
         var(--l-bg);
 }
 
-/* 2. Активная тема «Аврора» (aurora): орхидея + северное сияние (отлична от Графита) */
+/* 2. Активная тема Aurora (aurora): двойное полярное сияние + голографические акценты */
 :root[data-palette="aurora"]:not([data-theme="light"]) .feed-screen,
 :root[data-palette="aurora"]:not([data-theme="light"]) .auth-screen {
     background:
-        radial-gradient(80% 46% at 10% 0%, rgba(199, 146, 255, 0.22) 0%, transparent 66%),
-        radial-gradient(76% 44% at 92% 6%, rgba(45, 212, 191, 0.18) 0%, transparent 66%),
-        radial-gradient(64% 38% at 50% 100%, rgba(232, 121, 249, 0.13) 0%, transparent 72%),
-        #070617;
+        radial-gradient(75% 44% at 12% 0%, rgba(94, 234, 212, 0.16) 0%, transparent 65%),
+        radial-gradient(75% 44% at 90% 8%, rgba(232, 121, 249, 0.15) 0%, transparent 65%),
+        radial-gradient(60% 35% at 50% 100%, rgba(129, 140, 248, 0.1) 0%, transparent 70%),
+        #050915;
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .drawer {
     background:
-        radial-gradient(110% 45% at 0% 0%, rgba(199, 146, 255, 0.18) 0%, transparent 62%),
-        radial-gradient(100% 45% at 100% 100%, rgba(45, 212, 191, 0.15) 0%, transparent 62%),
-        #0B0820;
-    border-right: 1px solid rgba(199, 146, 255, 0.26);
+        radial-gradient(110% 45% at 0% 0%, rgba(94, 234, 212, 0.13) 0%, transparent 60%),
+        radial-gradient(100% 45% at 100% 100%, rgba(232, 121, 249, 0.12) 0%, transparent 60%),
+        #070D1D;
+    border-right: 1px solid rgba(129, 140, 248, 0.22);
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .set-group,
 :root[data-palette="aurora"]:not([data-theme="light"]) .prof-pulse-card,
 :root[data-palette="aurora"]:not([data-theme="light"]) .card,
 :root[data-palette="aurora"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(199, 146, 255, 0.24);
-}
-:root[data-palette="aurora"]:not([data-theme="light"]) .slots,
-:root[data-palette="aurora"]:not([data-theme="light"]) .feed-pill,
-:root[data-palette="aurora"]:not([data-theme="light"]) .menu-btn {
-    border-color: rgba(199, 146, 255, 0.28);
-    color: #F3E8FF;
-}
-:root[data-palette="aurora"]:not([data-theme="light"]) .feed-head h2,
-:root[data-palette="aurora"]:not([data-theme="light"]) .set-section-title {
-    color: #DFB8FF;
+    border-color: rgba(129, 140, 248, 0.2);
 }
 :root[data-palette="aurora"] .btn-primary,
 :root[data-palette="aurora"] .w-btn.ok,
 :root[data-palette="aurora"] .notif-empty-cta,
 :root[data-palette="aurora"] .slot-bar.full,
 :root[data-palette="aurora"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #D8B4FE 0%, #A855F7 52%, #2DD4BF 100%);
-    color: #130824;
-    border-color: rgba(233, 213, 255, 0.45);
+    background: linear-gradient(135deg, #5EEAD4 0%, #818CF8 54%, #E879F9 100%);
+    color: #06131E;
+    border-color: rgba(153, 246, 228, 0.42);
 }
 :root[data-palette="aurora"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(199, 146, 255, 0.3), rgba(232, 121, 249, 0.26), rgba(45, 212, 191, 0.24));
-    border-color: rgba(199, 146, 255, 0.78);
+    background: linear-gradient(135deg, rgba(94, 234, 212, 0.28), rgba(129, 140, 248, 0.28), rgba(232, 121, 249, 0.24));
+    border-color: rgba(94, 234, 212, 0.78);
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(199, 146, 255, 0.24) 0%, rgba(45, 212, 191, 0.22) 100%);
-    border-color: rgba(199, 146, 255, 0.7);
-    box-shadow: 0 8px 24px rgba(168, 85, 247, 0.3);
+    background: linear-gradient(135deg, rgba(94, 234, 212, 0.22) 0%, rgba(168, 85, 247, 0.22) 100%);
+    border-color: rgba(94, 234, 212, 0.66);
+    box-shadow: 0 8px 24px rgba(129, 140, 248, 0.28);
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .menu-item.active {
-    background: linear-gradient(135deg, rgba(199, 146, 255, 0.2), rgba(45, 212, 191, 0.14));
+    background: linear-gradient(135deg, rgba(94, 234, 212, 0.16), rgba(232, 121, 249, 0.14));
 }
 :root[data-palette="aurora"][data-theme="light"] .feed-screen,
 :root[data-palette="aurora"][data-theme="light"] .auth-screen {
     background:
-        radial-gradient(75% 42% at 10% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 65%),
-        radial-gradient(75% 42% at 92% 6%, rgba(45, 212, 191, 0.16) 0%, transparent 65%),
+        radial-gradient(75% 42% at 10% 0%, rgba(45, 212, 191, 0.18) 0%, transparent 65%),
+        radial-gradient(75% 42% at 92% 6%, rgba(168, 85, 247, 0.14) 0%, transparent 65%),
         var(--l-bg);
-}
-:root[data-palette="aurora"][data-theme="light"] .set-group,
-:root[data-palette="aurora"][data-theme="light"] .prof-pulse-card,
-:root[data-palette="aurora"][data-theme="light"] .card,
-:root[data-palette="aurora"][data-theme="light"] .sheet-box {
-    border-color: rgba(124, 58, 237, 0.18);
 }
 
 /* =========================================
@@ -9437,78 +9448,13 @@ html.is-miniapp .web-sub-back {
     100% { transform: scale(1); }
 }
 
-/* Индикатор огонька в шапке профиля (некликабельный) + тизер статистики Premium */
+/* Индикатор огонька в шапке профиля (некликабельный) */
 .feed-streak-btn.is-static {
     cursor: default;
     pointer-events: none;
 }
 
-.prof-pulse-card {
-    position: relative;
-}
-.prof-pulse-inner {
-    display: flex;
-    flex-direction: column;
-    gap: inherit;
-    transition: filter 0.25s ease, opacity 0.25s ease;
-}
-.prof-pulse-card.is-locked .prof-pulse-inner {
-    filter: blur(7px);
-    opacity: 0.44;
-    pointer-events: none;
-    user-select: none;
-    -webkit-user-select: none;
-}
-.prof-pulse-lock {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 8px;
-    padding: 20px 18px;
-    border-radius: inherit;
-    background: radial-gradient(88% 72% at 50% 46%, rgba(12, 10, 18, 0.62) 0%, rgba(12, 10, 18, 0.8) 100%);
-}
-.prof-pulse-lock[hidden] {
-    display: none;
-}
-.prof-pulse-lock-title {
-    font-size: 16px;
-    font-weight: 800;
-    line-height: 1.25;
-    letter-spacing: -0.015em;
-    color: #FFFFFF;
-}
-.prof-pulse-lock-sub {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: rgba(255, 255, 255, 0.68);
-    max-width: 268px;
-}
-.prof-pulse-lock-btn {
-    margin-top: 6px;
-    padding: 10px 20px;
-    border-radius: 13px;
-    border: none;
-    background: linear-gradient(135deg, #F8E2A0 0%, #E7BF62 55%, #CC9632 100%);
-    color: #181004;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 8px 22px rgba(234, 197, 106, 0.26);
-    transition: transform 0.14s ease, filter 0.16s ease;
-}
-.prof-pulse-lock-btn:active {
-    transform: scale(0.97);
-    filter: brightness(0.95);
-}
-
-/* Светлая тема для индикатора огонька и тизера статистики */
+/* Светлая тема для индикатора огонька */
 [data-theme="light"] .feed-streak-btn.is-cold {
     color: var(--l-ink-3);
 }
@@ -9526,13 +9472,4 @@ html.is-miniapp .web-sub-back {
 }
 [data-theme="light"] .feed-streak-dot {
     border-color: var(--l-surface);
-}
-[data-theme="light"] .prof-pulse-lock {
-    background: radial-gradient(88% 72% at 50% 46%, rgba(var(--l-card-rgb), 0.72) 0%, rgba(var(--l-card-rgb), 0.9) 100%);
-}
-[data-theme="light"] .prof-pulse-lock-title {
-    color: var(--l-ink);
-}
-[data-theme="light"] .prof-pulse-lock-sub {
-    color: var(--l-muted);
 }

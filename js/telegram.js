@@ -18,14 +18,14 @@ try {
 const THEME_STORAGE_KEY = 'wave_theme';
 const PALETTE_STORAGE_KEY = 'wave_palette';
 const PALETTES = [
-    { id: 'wave',    label: 'Волна',   pair: 'Фиолет · Лайм',     darkBg: '#0C061B', lightBg: '#E6E1F2', accent: '#B5C680', sec: '#7C3AED' },
-    { id: 'ocean',   label: 'Океан',   pair: 'Лазурь · Коралл',   darkBg: '#061523', lightBg: '#DCEAF4', accent: '#FF8B6A', sec: '#38BDF8' },
-    { id: 'sunset',  label: 'Закат',   pair: 'Фуксия · Персик',   darkBg: '#18081C', lightBg: '#EEE0EA', accent: '#FFB36B', sec: '#E879F9' },
-    { id: 'emerald', label: 'Изумруд', pair: 'Изумруд · Шампань', darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
-    { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
-    { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
-    { id: 'gold',    label: 'Оникс',   pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
-    { id: 'aurora',  label: 'Аврора',  pair: 'Орхидея · Сияние',     darkBg: '#070617', lightBg: '#ECE7F8', accent: '#C792FF', sec: '#2DD4BF', premium: true }
+    { id: 'wave',    label: 'Wave',     pair: 'Фиолет · Лайм',       darkBg: '#0C061B', lightBg: '#E6E1F2', accent: '#B5C680', sec: '#7C3AED' },
+    { id: 'ocean',   label: 'Ocean',    pair: 'Лазурь · Коралл',     darkBg: '#061523', lightBg: '#DCEAF4', accent: '#FF8B6A', sec: '#38BDF8' },
+    { id: 'sunset',  label: 'Sunset',   pair: 'Фуксия · Персик',     darkBg: '#18081C', lightBg: '#EEE0EA', accent: '#FFB36B', sec: '#E879F9' },
+    { id: 'emerald', label: 'Emerald',  pair: 'Изумруд · Шампань',   darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
+    { id: 'amber',   label: 'Amber',    pair: 'Кобальт · Янтарь',    darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
+    { id: 'mono',    label: 'Graphite', pair: 'Графит · Циан',       darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
+    { id: 'gold',    label: 'Onyx',     pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
+    { id: 'aurora',  label: 'Aurora',   pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true }
 ];
 const PALETTE_MAP = PALETTES.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
 
