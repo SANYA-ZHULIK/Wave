@@ -2463,6 +2463,9 @@ const Feed = (() => {
             }
             try {
                 await Supa.rpc('track_profile_views', { p_items: batch });
+                if (typeof loadProfileStreak === 'function' && typeof streakState !== 'undefined' && (!streakState.data || !streakState.data.done_today)) {
+                    loadProfileStreak(true, true).catch(() => {});
+                }
             } catch (e) {
                 const msg = String((e && e.message) || '');
                 if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
@@ -2782,7 +2785,15 @@ const Feed = (() => {
         const targetId = passedCard.id;
         lastPassed = hasPremium() ? passedCard : null;
         actedIds.add(String(targetId));
-        const passReq = Supa.rpc('pass_profile', { p_target: targetId }).catch((e) => console.error('Pass error:', e));
+        const passReq = Supa.rpc('pass_profile', { p_target: targetId }).then(() => {
+            if (typeof loadProfileStreak === 'function' && typeof streakState !== 'undefined' && (!streakState.data || !streakState.data.done_today)) {
+                const curAct = (streakState.data && Number(streakState.data.daily_actions)) || 0;
+                if (streakState.data) streakState.data.daily_actions = curAct + 1;
+                if (!streakState.data || curAct + 1 >= 3) {
+                    loadProfileStreak(true, true).catch(() => {});
+                }
+            }
+        }).catch((e) => console.error('Pass error:', e));
         pendingPassReq = passReq;
         if (!st.queue.length) {
             await Promise.all([leave('left', exitOpts), Promise.race([passReq, new Promise((r) => setTimeout(r, 600))])]);
@@ -3039,6 +3050,9 @@ const Feed = (() => {
                     toast('Взаимно! У человека заняты все слоты — волна начнётся позже', {
                         type: 'event', icon: 'wave', priority: 1, ms: 4800
                     });
+                }
+                if (res.streak && res.streak.credited && typeof onStreakEvent === 'function') {
+                    onStreakEvent(res.streak);
                 }
                 refreshStatus(res.result === 'matched');
                 return;
@@ -4311,6 +4325,9 @@ const Feed = (() => {
     async function respond(id, accept, onDone, partner) {
         try {
             const res = await Supa.rpc('respond_wave', { p_wave_id: id, p_accept: accept });
+            if (res && res.streak && res.streak.credited && typeof onStreakEvent === 'function') {
+                onStreakEvent(res.streak);
+            }
             if (res.result === 'matched') {
                 if (!openMatchOverlay(partner, { res })) {
                     TG.ok();

@@ -45,7 +45,7 @@
 
 | Таблица | Назначение | Колонки, ограничения и особенности | RLS и политики |
 |---|---|---|---|
-| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `geog` (`extensions.geography(Point, 4326)`), `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `premium_until` (`timestamptz`), `is_incognito` (`bool`, def `false`), `last_seen_at`, `created_at`, `updated_at`, `fillfactor = 80`. Триггеры `profiles_city_guard`, `profiles_premium_guard`, `profiles_z_geog_sync` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Изменение `premium_until` клиентом заблокировано триггером `profiles_premium_guard`. Удаление — через RPC `delete_my_account()` |
+| **`profiles`** | Анкеты пользователей | `tg_id` (`bigint` PK), `name` (2–20 симв.), `age` (18–99), `gender` (`male`/`female`), `looking` (`male`/`female`/`any`), `city` (2–40 симв.), `city_key`, `lat`, `lon`, `geog` (`extensions.geography(Point, 4326)`), `intents` (`text[]`, ≤ 5 из 10 допустимых), `bio` (≤ 300), `photo_path` (`CHECK (tg_id < 0 OR photo_path IS NOT NULL) NOT VALID`), `tg_username` (≤ 64), `is_hidden` (`bool`, def `false`), `premium_until` (`timestamptz`), `is_incognito` (`bool`, def `false`), поля серий «На волне» (`streak_count`, `streak_best`, `last_streak_date`, `daily_actions_date`, `daily_swipes_count`, `timezone`, `timezone_updated_at`, `freezes_left`, `freezes_refreshed_at`, `lost_streak_count`, `streak_lost_at`, `streak_boost_until`, `streak_extra_slot_until`, `streak_push_date`), `last_seen_at`, `created_at`, `updated_at`, `fillfactor = 80`. Триггеры `profiles_city_guard`, `profiles_premium_guard`, `profiles_z_geog_sync` | RLS **включён**. Политики для `public`: `SELECT`, `INSERT`, `UPDATE` только своей строки (`(auth.jwt() ->> 'sub')::bigint = tg_id`). Изменение `premium_until` и полей серий клиентом заблокировано триггером `profiles_premium_guard`. Удаление — через RPC `delete_my_account()` |
 | **`cities`** | Справочник городов | `key` (`text` PK), `name`, `lat`, `lon`, `region`, `population`, `geonameid` | RLS **включён**. Политика `cities are public`: `SELECT` для `anon, authenticated` (`true`) |
 | **`waves`** | Лайки и активные волны | `id` (`bigint` PK), `from_id`, `to_id` (`CHECK (from_id <> to_id)`, `UNIQUE (from_id, to_id)`, FK → `profiles ON DELETE CASCADE`), `message` (≤ 200), `status` (`pending` / `matched` / `declined` / `ended`), `created_at`, `resolved_at`. При мэтче обе направленные строки имеют статус `matched`; лимит слотов (`3`) защищён `pg_advisory_xact_lock` | RLS **включён**, публичных политик нет — все операции идут через `SECURITY DEFINER` RPC |
 | **`passes`** | Пропуски в ленте (TTL 2 дня) | `user_id`, `target_id` (PK `(user_id, target_id)`, FK → `profiles ON DELETE CASCADE`), `created_at` | RLS **включён**, политик нет. Запись, откат и сброс идут через `SECURITY DEFINER` RPC (`pass_profile`, `unpass_profile`, `reset_my_passes`) |
@@ -98,11 +98,13 @@
 - **`report_user(p_target, p_reason, p_details)`** — сохраняет жалобу в `reports` (с дедупликацией 24ч и лимитом 5 жалоб/ч; запускает триггер уведомления админа).
 - **`track_profile_views(p_items)`** — пакетная запись до 30 просмотров анкет (`target_id`, `lingered`, `opened_photo`) за 1 запрос с дедупликацией 1 зритель/день.
 - **`my_profile_pulse()`** — возвращает статистику профиля за 7 дней (`views_today`, `views_7d`, `views_prev_7d`, `lingered_7d`, `photo_opens_7d`, `likes_7d`, `likes_prev_7d`, `matches_7d`, `viewer_age_min`, `viewer_age_max`, `top_intent`, `city_percentile`, `daily_views`).
+- **`sync_timezone(p_tz)`** — сохраняет IANA-таймзону пользователя для расчёта локальных суток серии (с защитой: смена не чаще раза в 24ч и проверка смещения ≤ +14ч).
+- **`my_streak()`** — возвращает статус личной серии «На волне» (`streak_count`, `streak_best`, `done_today`, `daily_actions`, `daily_goal`, `freezes_left`, `freeze_pending`, `can_restore`, `lost_streak_count`, `restore_until`, `boost_until`, `extra_slot_until`, `priority_active`, `timezone`).
 - **`delete_my_account()`** — удаляет `browser_sessions`, `browser_auth_challenges`, `notifications`, `profile_views`, `passes`, `blocks`, `waves`, `profiles` пользователя (`reports` удаляются каскадом `ON DELETE CASCADE`). После RPC клиент очищает файлы в Storage.
 
 ### Внутренние и dev-функции
 - `_me()`, `_city_key(t)`, `_active_count(p_user)`, `_is_premium(p_user)`, `_notify(p_user, p_kind, p_data)`, `wave_max_slots([p_user])` (`3` / `5` для Premium), `wave_pass_ttl()` (`2 days`), `grant_premium(...)` (идемпотентная серверная выдача подписки), `rls_auto_enable()`.
-- Dev-утилиты: `dev_fake_waves(p_me, p_n)`, `dev_fake_accept(p_me)`, `dev_reset(p_me)`, `dev_set_premium(p_me, p_days)`.
+- Dev-утилиты: `dev_fake_waves(p_me, p_n)`, `dev_fake_accept(p_me)`, `dev_reset(p_me)`, `dev_set_premium(p_me, p_days)`, `dev_set_streak(p_me, p_days, p_done_today, p_freezes, p_lost)`.
 - `cleanup_old_notifications()` — старая триггерная функция (сам триггер снят, очистка переведена на `pg_cron`).
 
 ### Прямые REST-запросы к таблицам (через RLS)
@@ -131,6 +133,7 @@
 | `jobname` | Расписание | Функция | Назначение |
 |---|---|---|---|
 | **`wave-hourly-cleanup`** | `15 * * * *` | `wave_cleanup()` | Удаляет `passes` старше 2 дней, `profile_views` старше 14 дней, старые `notifications` (`like` > 2ч/6ч, `match`/`ended` > 7д) и просроченные `browser_auth_challenges` / `browser_sessions` (дублирующая `wave-cleanup` снимается миграцией `001_security_and_cleanup.sql`) |
+| **`wave-streak-cron`** | `0 * * * *` | `process_streak_cron()` | Почасовая проверка серий по локальному времени: в 21:00 пуш об угрозе серии (`streak_risk`), в 10:00 авто-заморозка (`streak_frozen`) или оффер восстановления за 35 ★ (`streak_lost`), плюс ежемесячное пополнение 2 заморозок Premium |
 
 ---
 
@@ -192,3 +195,4 @@
    - `supabase/sql/005_instant_like_pushes.sql` — мгновенная отправка пушей о каждом лайке в `_push_notification()` и снятие cron-задачи `wave-like-digest`.
    - `supabase/sql/006_profile_pulse.sql` — таблица `profile_views` (TTL 14д в `wave_cleanup()`), пакетный RPC `track_profile_views(jsonb)` и аналитика `my_profile_pulse()` для блока «Пульс анкеты» в «Моём профиле».
    - `supabase/sql/007_premium.sql` — база под **Wave Premium**: `profiles.premium_until` + `profiles.is_incognito` + триггер `profiles_premium_guard`, таблица `premium_orders`, серверная `grant_premium()` + `dev_set_premium()`, 5 слотов вместо 3, приоритет `+12` в `discover()`, режим невидимки, поле `is_premium` и серверное закрытие `unpass_profile()` / `reset_my_passes()` для бесплатных аккаунтов.
+   - `supabase/sql/008_streaks.sql` — личные серии **«На волне»**: поля серий/таймзоны/заморозок в `profiles` (защищены `profiles_premium_guard`), `sync_timezone()`, `_record_streak_activity()`, `my_streak()`, `restore_streak_paid()`, `dev_set_streak()`, награды `3д / 7д / 14д / 30д` (приоритет `+4`, мини-буст `+10` на 24ч, `+1` слот на 3д, `+1` заморозка), 2 заморозки/мес в Premium и почасовой `pg_cron` `wave-streak-cron`.

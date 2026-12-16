@@ -23,6 +23,14 @@ function peopleWord(n) {
   return (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? 'человека' : 'человек';
 }
 
+function daysWord(n) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'день';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'дня';
+  return 'дней';
+}
+
 const TEXT = {
   like: (d) => {
     const count = Math.max(1, Number(d.count) || 1);
@@ -38,6 +46,29 @@ const TEXT = {
   },
   match: (d) => `🌊 Взаимно! У вас началась волна${d.name ? ' с ' + d.name : ''}. Напишите первым!`,
   ended: (d) => `Волна${d.name ? ' с ' + d.name : ''} завершена — слот свободен.`,
+  streak_risk: (d) => {
+    const days = Math.max(1, Number(d.days) || 2);
+    return `🌊 Твоя волна (${days} дн.) остынет через 3 часа. Загляни в ленту на минуту, чтобы сохранить приоритет анкеты.`;
+  },
+  streak_frozen: (d) => {
+    const days = Math.max(1, Number(d.days) || 2);
+    const freezes = Math.max(0, Number(d.freezes) || 0);
+    return `❄️ Вчера был пропуск, но сработала заморозка — твоя серия (${days} дн.) сохранена. Осталось заморозок: ${freezes}.`;
+  },
+  streak_lost: (d) => {
+    const days = Math.max(3, Number(d.days) || 3);
+    return `🌊 Серия из ${days} ${daysWord(days)} прервалась. В течение 24 часов её можно вернуть и не терять прогресс до следующей награды.`;
+  },
+  streak_reward_7: () => '🔥 7 дней на волне! Твоя анкета получила мини-буст в ленте города на 24 часа.',
+  streak_reward_14: () => '🌊 14 дней подряд! Открыли для тебя +1 временный слот для волн на 3 дня.',
+};
+
+const BTN_LABEL = {
+  streak_risk: 'Открыть ленту',
+  streak_frozen: 'Перейти в Wave',
+  streak_lost: 'Восстановить за 35 ⭐',
+  streak_reward_7: 'Посмотреть статистику',
+  streak_reward_14: 'Открыть Wave',
 };
 
 Deno.serve(async (req) => {
@@ -72,7 +103,8 @@ Deno.serve(async (req) => {
   const app = (Deno.env.get('APP_URL') ?? '').trim();
   const body = { chat_id: uid, text: make(data ?? {}) };           // без parse_mode: имя — обычный текст
   if (app.startsWith('https://')) {
-    body.reply_markup = { inline_keyboard: [[{ text: 'Открыть Wave', web_app: { url: app } }]] };
+    const btnText = BTN_LABEL[kind] || 'Открыть Wave';
+    body.reply_markup = { inline_keyboard: [[{ text: btnText, web_app: { url: app } }]] };
   }
 
   try {

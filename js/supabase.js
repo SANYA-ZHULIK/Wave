@@ -11,6 +11,8 @@ const Supa = (() => {
     let rtSubscribing = null;
     let lastSeenSentAt = 0;
     let lastSeenDisabled = false;
+    let tzSynced = false;
+    let tzDisabled = false;
     const signedUrlCache = new Map(); // path -> { url, exp }
     const SUPA_REALTIME_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
     let sdkLoadPromise = null;
@@ -234,6 +236,8 @@ const Supa = (() => {
             this.unsubscribeNotifications();
             lastSeenSentAt = 0;
             lastSeenDisabled = false;
+            tzSynced = false;
+            tzDisabled = false;
             signedUrlCache.clear();
             session = null;
             if (typeof TG !== 'undefined' && typeof TG.setWebUser === 'function') TG.setWebUser(null);
@@ -364,6 +368,29 @@ const Supa = (() => {
         async setUsername(username) {
             const s = await auth();
             await rest(`profiles?tg_id=eq.${s.tg_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tg_username: username }) });
+        },
+        // Отправляет IANA-таймзону браузера для расчёта серии «На волне» (раз в сессию)
+        async syncTimezone() {
+            if (!enabled() || tzSynced || tzDisabled) return;
+            let tz = '';
+            try {
+                tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+            } catch (e) {}
+            if (!tz) return;
+            tzSynced = true;
+            try {
+                await this.rpc('sync_timezone', { p_tz: tz });
+            } catch (e) {
+                const msg = String((e && e.message) || '');
+                if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
+                    tzDisabled = true;
+                } else {
+                    tzSynced = false;
+                }
+            }
+        },
+        async myStreak() {
+            return await this.rpc('my_streak');
         },
         // Отмечает активность пользователя (не чаще раза в 5 минут) для сортировки ленты
         async touchLastSeen(force = false) {
@@ -521,6 +548,8 @@ const Supa = (() => {
             this.unsubscribeNotifications();
             lastSeenSentAt = 0;
             lastSeenDisabled = false;
+            tzSynced = false;
+            tzDisabled = false;
             signedUrlCache.clear();
             session = null;
             if (!isMiniApp()) {

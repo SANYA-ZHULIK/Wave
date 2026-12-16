@@ -101,9 +101,9 @@
 
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=87">
-    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=77">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=105">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=123">
+    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=106">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=124">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=111">
 
 
@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=144"
+        href="css/auth.css?v=145"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -691,6 +691,56 @@
             </div>
 
             <div class="prof-sections" id="profileSections">
+                <div class="set-section prof-streak-section" id="profStreakSection" hidden>
+                    <div class="prof-pulse-head">
+                        <div class="set-section-title">На волне</div>
+                        <span class="prof-streak-today" id="profStreakToday"></span>
+                    </div>
+                    <div class="set-group prof-streak-card" id="profStreakCard">
+                        <div class="prof-streak-top">
+                            <div class="prof-streak-main">
+                                <div class="prof-streak-num-row">
+                                    <span class="prof-streak-num" id="streakCountVal">0</span>
+                                    <span class="prof-streak-unit" id="streakUnitVal">дней подряд</span>
+                                </div>
+                                <div class="prof-streak-best" id="streakBestVal" hidden></div>
+                            </div>
+                            <button type="button" class="prof-streak-freeze" id="streakFreezeBtn"></button>
+                        </div>
+
+                        <div class="prof-streak-active" id="streakActiveTags" hidden></div>
+
+                        <div class="prof-streak-steps" id="streakSteps" role="list" aria-label="Награды за серию">
+                            <div class="prof-streak-step" data-days="3" role="listitem">
+                                <span class="prof-streak-step-d">3д</span>
+                                <span class="prof-streak-step-l">Приоритет</span>
+                            </div>
+                            <div class="prof-streak-step" data-days="7" role="listitem">
+                                <span class="prof-streak-step-d">7д</span>
+                                <span class="prof-streak-step-l">Буст 24ч</span>
+                            </div>
+                            <div class="prof-streak-step" data-days="14" role="listitem">
+                                <span class="prof-streak-step-d">14д</span>
+                                <span class="prof-streak-step-l">+1 слот</span>
+                            </div>
+                            <div class="prof-streak-step" data-days="30" role="listitem">
+                                <span class="prof-streak-step-d">30д</span>
+                                <span class="prof-streak-step-l">Заморозка</span>
+                            </div>
+                        </div>
+
+                        <div class="prof-streak-hint" id="streakHint"></div>
+
+                        <div class="prof-streak-restore" id="streakRestoreBox" hidden>
+                            <div class="prof-streak-restore-copy">
+                                <div class="prof-streak-restore-title" id="streakRestoreTitle">Серия прервалась</div>
+                                <p class="prof-streak-restore-sub" id="streakRestoreSub">Можно вернуть в течение 24 часов</p>
+                            </div>
+                            <button type="button" class="prof-streak-restore-btn" id="streakRestoreBtn">35 ★</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="set-section prof-pulse-section" id="profPulseSection" hidden>
                     <div class="prof-pulse-head">
                         <div class="set-section-title">Статистика за неделю</div>
@@ -1794,6 +1844,17 @@
                         </div>
                         <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </button>
+
+                    <div class="prem-perk">
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-head">
+                                <span class="prem-perk-title">Заморозка серии «На волне»</span>
+                                <span class="prem-perk-chip">2 / мес</span>
+                            </div>
+                            <p class="prem-perk-desc">2 авто-заморозки каждый месяц: пропуск одного дня не сбросит серию и награды</p>
+                        </div>
+                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </div>
                 </div>
             </div>
 
