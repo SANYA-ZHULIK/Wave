@@ -372,6 +372,15 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
     transform: scale(0.95);
     background: rgba(255, 255, 255, 0.11);
 }
+.feed-bell-btn {
+    width: 40px;
+    padding: 0;
+}
+.feed-bell-ico {
+    width: 19px;
+    height: 19px;
+    display: block;
+}
 .badge {
     position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
     border-radius: 9px; background: #ff6b6b; color: #fff; font-size: 11px; font-weight: 700;
@@ -1631,6 +1640,19 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 }
 .filter-toggle-row:active {
     background: rgba(255, 255, 255, 0.07);
+}
+.filter-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.filter-action-row[hidden] {
+    display: none;
 }
 .filter-apply-btn {
     margin-top: 2px;
@@ -5072,6 +5094,10 @@ textarea.auth-input { height: 120px; resize: none; line-height: 1.4; }
 
 [data-theme="light"] .filter-toggle-row:active {
     background: var(--l-surface-alt);
+}
+[data-theme="light"] .filter-action-row {
+    background: var(--l-surface);
+    border-color: rgba(var(--l-ink-rgb), 0.09);
 }
 
 [data-theme="light"] .person-menu-title,
@@ -8804,55 +8830,6 @@ html.is-miniapp .web-sub-back {
     line-height: 1.45;
     color: rgba(255, 255, 255, 0.62);
 }
-.prem-active-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    width: 100%;
-    margin-top: 10px;
-}
-.prem-quick-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-    padding: 11px 13px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.09);
-    color: #FFFFFF;
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
-}
-.prem-quick-btn:active {
-    transform: scale(0.97);
-    border-color: rgba(234, 197, 106, 0.36);
-    background: rgba(234, 197, 106, 0.09);
-}
-.prem-quick-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-}
-.prem-quick-k {
-    font-size: 11px;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.52);
-}
-.prem-quick-chev {
-    width: 13px;
-    height: 13px;
-    color: rgba(234, 197, 106, 0.56);
-    flex-shrink: 0;
-}
-.prem-quick-v {
-    font-size: 14px;
-    font-weight: 700;
-    color: #F4DA96;
-}
 
 /* Список преимуществ (чистая типографика без иконок) */
 .prem-section {
@@ -8882,21 +8859,16 @@ html.is-miniapp .web-sub-back {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 16px;
+    padding: 13px 14px 13px 16px;
     background: none;
     border: none;
     color: inherit;
     font-family: inherit;
     text-align: left;
-}
-.prem-perk.is-link {
-    cursor: default;
-}
-.prem-perks.is-unlocked .prem-perk.is-link {
     cursor: pointer;
     transition: background 0.14s ease;
 }
-.prem-perks.is-unlocked .prem-perk.is-link:active {
+.prem-perk:active {
     background: rgba(255, 255, 255, 0.045);
 }
 .prem-perk + .prem-perk {
@@ -8908,7 +8880,8 @@ html.is-miniapp .web-sub-back {
 }
 .prem-perk-head {
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 3px;
 }
@@ -8921,14 +8894,13 @@ html.is-miniapp .web-sub-back {
 .prem-perk-chip {
     display: inline-flex;
     align-items: center;
-    padding: 1.5px 7px;
-    border-radius: 999px;
-    font-size: 10px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: #F4DA96;
-    background: rgba(234, 197, 106, 0.12);
-    border: 1px solid rgba(234, 197, 106, 0.26);
+    color: rgba(244, 218, 150, 0.84);
     line-height: 1.2;
 }
 .prem-perk-desc {
@@ -8936,23 +8908,28 @@ html.is-miniapp .web-sub-back {
     line-height: 1.42;
     color: rgba(255, 255, 255, 0.56);
 }
-.prem-perk-check {
-    display: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    color: #F4DA96;
-    background: rgba(234, 197, 106, 0.14);
-}
-.prem-perk-check svg {
-    width: 12px;
-    height: 12px;
-}
-.prem-perks.is-unlocked .prem-perk-check {
+.prem-perk-go {
     display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    color: rgba(244, 218, 150, 0.74);
+    transition: color 0.16s ease, transform 0.16s ease;
+}
+.prem-perk-sep {
+    width: 1px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.13);
+    flex-shrink: 0;
+}
+.prem-perk-go svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+}
+.prem-perk:active .prem-perk-go {
+    color: #F7DF9C;
+    transform: translateX(2px);
 }
 
 /* Блок тарифов в Telegram Stars */
@@ -9221,55 +9198,71 @@ html.is-miniapp .web-sub-back {
         var(--l-bg);
 }
 
-/* 2. Активная тема «Аврора» (aurora): двойное полярное сияние + голографические акценты */
+/* 2. Активная тема «Аврора» (aurora): орхидея + северное сияние (отлична от Графита) */
 :root[data-palette="aurora"]:not([data-theme="light"]) .feed-screen,
 :root[data-palette="aurora"]:not([data-theme="light"]) .auth-screen {
     background:
-        radial-gradient(75% 44% at 12% 0%, rgba(94, 234, 212, 0.16) 0%, transparent 65%),
-        radial-gradient(75% 44% at 90% 8%, rgba(232, 121, 249, 0.15) 0%, transparent 65%),
-        radial-gradient(60% 35% at 50% 100%, rgba(129, 140, 248, 0.1) 0%, transparent 70%),
-        #050915;
+        radial-gradient(80% 46% at 10% 0%, rgba(199, 146, 255, 0.22) 0%, transparent 66%),
+        radial-gradient(76% 44% at 92% 6%, rgba(45, 212, 191, 0.18) 0%, transparent 66%),
+        radial-gradient(64% 38% at 50% 100%, rgba(232, 121, 249, 0.13) 0%, transparent 72%),
+        #070617;
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .drawer {
     background:
-        radial-gradient(110% 45% at 0% 0%, rgba(94, 234, 212, 0.13) 0%, transparent 60%),
-        radial-gradient(100% 45% at 100% 100%, rgba(232, 121, 249, 0.12) 0%, transparent 60%),
-        #070D1D;
-    border-right: 1px solid rgba(129, 140, 248, 0.22);
+        radial-gradient(110% 45% at 0% 0%, rgba(199, 146, 255, 0.18) 0%, transparent 62%),
+        radial-gradient(100% 45% at 100% 100%, rgba(45, 212, 191, 0.15) 0%, transparent 62%),
+        #0B0820;
+    border-right: 1px solid rgba(199, 146, 255, 0.26);
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .set-group,
 :root[data-palette="aurora"]:not([data-theme="light"]) .prof-pulse-card,
 :root[data-palette="aurora"]:not([data-theme="light"]) .card,
 :root[data-palette="aurora"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(129, 140, 248, 0.2);
+    border-color: rgba(199, 146, 255, 0.24);
+}
+:root[data-palette="aurora"]:not([data-theme="light"]) .slots,
+:root[data-palette="aurora"]:not([data-theme="light"]) .feed-pill,
+:root[data-palette="aurora"]:not([data-theme="light"]) .menu-btn {
+    border-color: rgba(199, 146, 255, 0.28);
+    color: #F3E8FF;
+}
+:root[data-palette="aurora"]:not([data-theme="light"]) .feed-head h2,
+:root[data-palette="aurora"]:not([data-theme="light"]) .set-section-title {
+    color: #DFB8FF;
 }
 :root[data-palette="aurora"] .btn-primary,
 :root[data-palette="aurora"] .w-btn.ok,
 :root[data-palette="aurora"] .notif-empty-cta,
 :root[data-palette="aurora"] .slot-bar.full,
 :root[data-palette="aurora"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #5EEAD4 0%, #818CF8 54%, #E879F9 100%);
-    color: #06131E;
-    border-color: rgba(153, 246, 228, 0.42);
+    background: linear-gradient(135deg, #D8B4FE 0%, #A855F7 52%, #2DD4BF 100%);
+    color: #130824;
+    border-color: rgba(233, 213, 255, 0.45);
 }
 :root[data-palette="aurora"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(94, 234, 212, 0.28), rgba(129, 140, 248, 0.28), rgba(232, 121, 249, 0.24));
-    border-color: rgba(94, 234, 212, 0.78);
+    background: linear-gradient(135deg, rgba(199, 146, 255, 0.3), rgba(232, 121, 249, 0.26), rgba(45, 212, 191, 0.24));
+    border-color: rgba(199, 146, 255, 0.78);
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(94, 234, 212, 0.22) 0%, rgba(168, 85, 247, 0.22) 100%);
-    border-color: rgba(94, 234, 212, 0.66);
-    box-shadow: 0 8px 24px rgba(129, 140, 248, 0.28);
+    background: linear-gradient(135deg, rgba(199, 146, 255, 0.24) 0%, rgba(45, 212, 191, 0.22) 100%);
+    border-color: rgba(199, 146, 255, 0.7);
+    box-shadow: 0 8px 24px rgba(168, 85, 247, 0.3);
 }
 :root[data-palette="aurora"]:not([data-theme="light"]) .menu-item.active {
-    background: linear-gradient(135deg, rgba(94, 234, 212, 0.16), rgba(232, 121, 249, 0.14));
+    background: linear-gradient(135deg, rgba(199, 146, 255, 0.2), rgba(45, 212, 191, 0.14));
 }
 :root[data-palette="aurora"][data-theme="light"] .feed-screen,
 :root[data-palette="aurora"][data-theme="light"] .auth-screen {
     background:
-        radial-gradient(75% 42% at 10% 0%, rgba(45, 212, 191, 0.18) 0%, transparent 65%),
-        radial-gradient(75% 42% at 92% 6%, rgba(168, 85, 247, 0.14) 0%, transparent 65%),
+        radial-gradient(75% 42% at 10% 0%, rgba(168, 85, 247, 0.18) 0%, transparent 65%),
+        radial-gradient(75% 42% at 92% 6%, rgba(45, 212, 191, 0.16) 0%, transparent 65%),
         var(--l-bg);
+}
+:root[data-palette="aurora"][data-theme="light"] .set-group,
+:root[data-palette="aurora"][data-theme="light"] .prof-pulse-card,
+:root[data-palette="aurora"][data-theme="light"] .card,
+:root[data-palette="aurora"][data-theme="light"] .sheet-box {
+    border-color: rgba(124, 58, 237, 0.18);
 }
 
 /* =========================================
@@ -9444,236 +9437,78 @@ html.is-miniapp .web-sub-back {
     100% { transform: scale(1); }
 }
 
-/* Компактная современная шторка #streakSheet */
-.streak-sheet-box {
+/* Индикатор огонька в шапке профиля (некликабельный) + тизер статистики Premium */
+.feed-streak-btn.is-static {
+    cursor: default;
+    pointer-events: none;
+}
+
+.prof-pulse-card {
     position: relative;
-    overflow: hidden;
+}
+.prof-pulse-inner {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 12px 18px calc(18px + var(--safe-bottom));
-    background:
-        radial-gradient(96% 56% at 50% -6%, rgba(var(--fl-glow-rgb), 0.22) 0%, transparent 72%),
-        radial-gradient(64% 46% at 96% 18%, rgba(var(--fl-glow-rgb), 0.1) 0%, transparent 72%),
-        rgba(var(--bg-elev-rgb), 0.97);
-    border-top: 1px solid rgba(var(--fl-glow-rgb), 0.28);
+    gap: inherit;
+    transition: filter 0.25s ease, opacity 0.25s ease;
 }
-.streak-sheet-box.is-cold {
-    background:
-        radial-gradient(90% 50% at 50% -6%, rgba(148, 163, 184, 0.12) 0%, transparent 70%),
-        rgba(var(--bg-elev-rgb), 0.97);
-    border-top-color: rgba(255, 255, 255, 0.12);
+.prof-pulse-card.is-locked .prof-pulse-inner {
+    filter: blur(7px);
+    opacity: 0.44;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
-.streak-sheet-box > :not(.streak-sheet-bg) {
-    position: relative;
-    z-index: 1;
-}
-.streak-sheet-bg {
+.prof-pulse-lock {
     position: absolute;
     inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-}
-.streak-sheet-waves {
-    position: absolute;
-    top: 4px;
-    left: 0;
-    width: 100%;
-    height: 196px;
-    opacity: 0.72;
-}
-.streak-sheet-box.is-cold .streak-sheet-waves {
-    opacity: 0.34;
-}
-
-.streak-hero {
+    z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     text-align: center;
-    padding: 10px 8px 4px;
-    gap: 6px;
+    gap: 8px;
+    padding: 20px 18px;
+    border-radius: inherit;
+    background: radial-gradient(88% 72% at 50% 46%, rgba(12, 10, 18, 0.62) 0%, rgba(12, 10, 18, 0.8) 100%);
 }
-.streak-kicker {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.5);
-}
-.streak-sheet-box:not(.is-cold) .streak-kicker {
-    color: rgba(var(--fl-glow-rgb), 0.92);
-}
-.streak-count-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    margin-top: 2px;
-}
-.streak-hero-count {
-    font-size: 62px;
-    font-weight: 800;
-    line-height: 0.94;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    color: #fff;
-}
-.streak-sheet-box:not(.is-cold) .streak-hero-count {
-    background: linear-gradient(180deg, #FFFFFF 10%, var(--fl-c1) 56%, var(--fl-c2) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 8px 22px rgba(var(--fl-glow-rgb), 0.28));
-}
-.streak-hero-unit {
-    font-size: 15px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.78);
-    letter-spacing: -0.01em;
-}
-.streak-hero-best {
-    margin-top: 2px;
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.44);
-    font-variant-numeric: tabular-nums;
-}
-.streak-sheet-hint {
-    margin-top: 6px;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: rgba(255, 255, 255, 0.66);
-    max-width: 292px;
-}
-.streak-sheet-hint[hidden] {
+.prof-pulse-lock[hidden] {
     display: none;
 }
-
-/* Баннер восстановления за Stars */
-.streak-restore {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 13px 15px;
-    border-radius: 18px;
-    background: linear-gradient(150deg, rgba(234, 197, 106, 0.14) 0%, rgba(234, 197, 106, 0.05) 100%);
-    border: 1px solid rgba(234, 197, 106, 0.34);
-}
-.streak-restore-copy {
-    flex: 1;
-    min-width: 0;
-}
-.streak-restore-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #F7DF9C;
+.prof-pulse-lock-title {
+    font-size: 16px;
+    font-weight: 800;
     line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: #FFFFFF;
 }
-.streak-restore-sub {
-    font-size: 12px;
-    color: rgba(255, 246, 224, 0.7);
-    line-height: 1.38;
-    margin-top: 3px;
+.prof-pulse-lock-sub {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.68);
+    max-width: 268px;
 }
-.streak-restore-btn {
-    padding: 9px 14px;
-    border-radius: 12px;
+.prof-pulse-lock-btn {
+    margin-top: 6px;
+    padding: 10px 20px;
+    border-radius: 13px;
     border: none;
     background: linear-gradient(135deg, #F8E2A0 0%, #E7BF62 55%, #CC9632 100%);
     color: #181004;
     font-family: inherit;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 800;
-    white-space: nowrap;
     cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 0.14s ease;
+    box-shadow: 0 8px 22px rgba(234, 197, 106, 0.26);
+    transition: transform 0.14s ease, filter 0.16s ease;
 }
-.streak-restore-btn:active {
-    transform: scale(0.96);
+.prof-pulse-lock-btn:active {
+    transform: scale(0.97);
+    filter: brightness(0.95);
 }
 
-/* Современная карточка заморозки (без левого икон-бокса) */
-.streak-freeze-card {
-    width: 100%;
-    padding: 15px 16px;
-    border-radius: 18px;
-    background: linear-gradient(155deg, rgba(125, 211, 252, 0.1) 0%, rgba(255, 255, 255, 0.03) 68%);
-    border: 1px solid rgba(125, 211, 252, 0.2);
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 7px;
-    text-align: left;
-    font-family: inherit;
-    color: inherit;
-    cursor: default;
-    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.streak-freeze-card.is-prem-cta {
-    cursor: pointer;
-    background: linear-gradient(155deg, rgba(234, 197, 106, 0.12) 0%, rgba(255, 255, 255, 0.03) 72%);
-    border-color: rgba(234, 197, 106, 0.28);
-}
-.streak-freeze-card.is-prem-cta:active {
-    transform: scale(0.985);
-    border-color: rgba(234, 197, 106, 0.45);
-    background: linear-gradient(155deg, rgba(234, 197, 106, 0.18) 0%, rgba(255, 255, 255, 0.05) 72%);
-}
-.streak-freeze-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-.streak-freeze-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: #fff;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-}
-.streak-freeze-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    flex-shrink: 0;
-    color: #BAE6FD;
-    background: rgba(56, 189, 248, 0.16);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    font-variant-numeric: tabular-nums;
-}
-.streak-freeze-pill.is-empty {
-    color: rgba(255, 255, 255, 0.56);
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.1);
-}
-.streak-freeze-pill.is-prem-cta {
-    color: #181004;
-    border-color: transparent;
-    background: linear-gradient(135deg, #F8E2A0 0%, #E7BF62 60%, #D29E3B 100%);
-    font-weight: 800;
-}
-.streak-freeze-sub {
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: rgba(255, 255, 255, 0.58);
-}
-.streak-sheet-close {
-    margin-top: 0;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Светлая тема для огонька и шторки */
+/* Светлая тема для индикатора огонька и тизера статистики */
 [data-theme="light"] .feed-streak-btn.is-cold {
     color: var(--l-ink-3);
 }
@@ -9692,76 +9527,12 @@ html.is-miniapp .web-sub-back {
 [data-theme="light"] .feed-streak-dot {
     border-color: var(--l-surface);
 }
-[data-theme="light"] .streak-sheet-box {
-    background:
-        radial-gradient(96% 56% at 50% -6%, rgba(var(--fl-glow-rgb), 0.18) 0%, transparent 72%),
-        radial-gradient(64% 46% at 96% 18%, rgba(var(--fl-glow-rgb), 0.08) 0%, transparent 72%),
-        var(--l-surface);
-    border-top-color: rgba(var(--fl-glow-rgb), 0.28);
+[data-theme="light"] .prof-pulse-lock {
+    background: radial-gradient(88% 72% at 50% 46%, rgba(var(--l-card-rgb), 0.72) 0%, rgba(var(--l-card-rgb), 0.9) 100%);
 }
-[data-theme="light"] .streak-sheet-box.is-cold {
-    background: var(--l-surface);
-    border-top-color: rgba(var(--l-ink-rgb), 0.1);
-}
-[data-theme="light"] .streak-kicker {
-    color: var(--l-subtle);
-}
-[data-theme="light"] .streak-sheet-box:not(.is-cold) .streak-kicker {
-    color: #C24E00;
-}
-[data-theme="light"] .streak-hero-count {
+[data-theme="light"] .prof-pulse-lock-title {
     color: var(--l-ink);
-    filter: none;
 }
-[data-theme="light"] .streak-sheet-box:not(.is-cold) .streak-hero-count {
-    background: linear-gradient(180deg, var(--fl-c3) 0%, var(--fl-c2) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: none;
-}
-[data-theme="light"] .streak-hero-unit {
-    color: var(--l-ink-2);
-}
-[data-theme="light"] .streak-hero-best {
-    color: var(--l-subtle);
-}
-[data-theme="light"] .streak-sheet-hint,
-[data-theme="light"] .streak-freeze-sub {
+[data-theme="light"] .prof-pulse-lock-sub {
     color: var(--l-muted);
-}
-[data-theme="light"] .streak-restore {
-    background: rgba(184, 134, 38, 0.12);
-    border-color: rgba(184, 134, 38, 0.34);
-}
-[data-theme="light"] .streak-restore-title {
-    color: #6B4709;
-}
-[data-theme="light"] .streak-restore-sub {
-    color: var(--l-ink-3);
-}
-[data-theme="light"] .streak-freeze-card {
-    background: linear-gradient(155deg, rgba(14, 165, 233, 0.09) 0%, rgba(var(--l-ink-rgb), 0.025) 70%);
-    border-color: rgba(14, 165, 233, 0.22);
-}
-[data-theme="light"] .streak-freeze-card.is-prem-cta {
-    background: linear-gradient(155deg, rgba(184, 134, 38, 0.12) 0%, rgba(var(--l-ink-rgb), 0.02) 72%);
-    border-color: rgba(184, 134, 38, 0.3);
-}
-[data-theme="light"] .streak-freeze-title {
-    color: var(--l-ink);
-}
-[data-theme="light"] .streak-freeze-pill {
-    color: #0369A1;
-    background: rgba(14, 165, 233, 0.14);
-    border-color: rgba(14, 165, 233, 0.28);
-}
-[data-theme="light"] .streak-freeze-pill.is-empty {
-    color: var(--l-ink-3);
-    background: rgba(var(--l-ink-rgb), 0.05);
-    border-color: rgba(var(--l-ink-rgb), 0.1);
-}
-[data-theme="light"] .streak-sheet-close {
-    background: rgba(var(--l-ink-rgb), 0.05);
-    border-color: rgba(var(--l-ink-rgb), 0.09);
 }

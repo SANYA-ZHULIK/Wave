@@ -53,7 +53,7 @@
                     amber:   { dark: '#081126', light: '#DFE6F4' },
                     mono:    { dark: '#0D1015', light: '#E2E5EB' },
                     gold:    { dark: '#050507', light: '#F3EFE7' },
-                    aurora:  { dark: '#050915', light: '#E4EFF6' }
+                    aurora:  { dark: '#070617', light: '#ECE7F8' }
                 };
                 var isLight = localStorage.getItem('wave_theme') === 'light';
                 var pal = localStorage.getItem('wave_palette') || 'wave';
@@ -100,11 +100,11 @@
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
-    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=87">
+    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=88">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=109">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=126">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=113">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=110">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=127">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=114">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -130,7 +130,7 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=97"
+        href="css/base.css?v=98"
     >
 
     <link
@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=148"
+        href="css/auth.css?v=149"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -658,7 +658,7 @@
                 <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
             <h2>Профиль</h2>
-            <button type="button" class="feed-pill feed-streak-btn is-cold" id="profileStreakBtn" aria-label="Огонёк серии">
+            <span class="feed-pill feed-streak-btn is-static is-cold" id="profileStreakBtn" aria-label="Огонёк серии">
                 <span class="feed-streak-ico" aria-hidden="true">
                     <svg class="flame-svg" viewBox="0 0 32 32" fill="none">
                         <defs>
@@ -678,7 +678,7 @@
                 </span>
                 <span class="feed-streak-num" id="profileStreakNum">0</span>
                 <span class="feed-streak-dot" id="profileStreakDot" hidden></span>
-            </button>
+            </span>
         </header>
         <div class="profile-body">
             <div class="profile-avatar-wrap" id="profileAvatarWrap">
@@ -720,6 +720,7 @@
                         </div>
                     </div>
                     <div class="set-group prof-pulse-card" id="profPulseCard">
+                        <div class="prof-pulse-inner" id="profPulseInner">
                         <div class="prof-pulse-chart-wrap" id="profPulseChartWrap">
                             <div class="prof-pulse-chart-meta">
                                 <span class="prof-pulse-chart-caption" id="pulseChartCaption">Активность за 7 дней</span>
@@ -775,6 +776,12 @@
                         </div>
                         <div class="prof-pulse-facts" id="profPulseChips" hidden></div>
                         <div class="prof-pulse-insight" id="profPulseInsight" hidden></div>
+                        </div>
+                        <div class="prof-pulse-lock" id="profPulseLock" hidden>
+                            <div class="prof-pulse-lock-title" id="profPulseLockTitle">Подробная статистика анкеты</div>
+                            <p class="prof-pulse-lock-sub" id="profPulseLockSub">График просмотров по дням, интерес к анкете, открытия фото и возраст зрителей</p>
+                            <button type="button" class="prof-pulse-lock-btn" id="profPulseUnlockBtn">Открыть в Premium</button>
+                        </div>
                     </div>
                 </div>
 
@@ -862,7 +869,13 @@
         <header class="feed-head">
             <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
             <button class="slots" id="slots" type="button" aria-label="Слоты волн"></button>
-            <button class="feed-pill" id="feedWaves">Волны<span class="badge" id="wavesBadge" hidden>0</span></button>
+            <button type="button" class="feed-pill feed-bell-btn" id="feedNotifsBtn" aria-label="Уведомления">
+                <svg class="feed-bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span class="badge" id="feedNotifsBadge" hidden>0</span>
+            </button>
         </header>
         <div class="feed-chips-bar" id="feedChipsBar">
             <button type="button" class="feed-chips-nav is-prev" id="feedChipsPrev" aria-label="Прокрутить фильтры влево" hidden>
@@ -986,36 +999,16 @@
                             <span class="w-toggle-thumb"></span>
                         </button>
                     </div>
+
+                    <div class="filter-action-row" id="filterResetPassesRow" hidden>
+                        <div class="set-item-text">
+                            <div class="set-title">Пропущенные анкеты</div>
+                            <p class="set-sub">Вернуть в ленту всех, кого вы пропустили</p>
+                        </div>
+                        <button type="button" class="set-btn" id="filterResetPassesBtn">Вернуть</button>
+                    </div>
                 </div>
                 <button type="button" class="auth-button filter-apply-btn" id="filterApplyBtn">Показать анкеты</button>
-            </div>
-        </div>
-        <div class="feed-onboard" id="feedOnboard" hidden role="dialog" aria-modal="true" aria-label="Как пользоваться Wave">
-            <div class="onboard-spotlight" id="onboardSpotlight" aria-hidden="true"></div>
-            <div class="onboard-gesture" id="onboardGesture" hidden aria-hidden="true">
-                <svg class="onboard-arrow is-pass" viewBox="0 0 68 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M64 28 Q30 31 8 10 M20 11.5 L8 10 L11 22" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <div class="onboard-gesture-text">Свайп вправо — волна,<br>влево — пропуск</div>
-                <svg class="onboard-arrow is-like" viewBox="0 0 68 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 28 Q38 31 60 10 M48 11.5 L60 10 L57 22" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-            </div>
-            <div class="onboard-card" id="onboardCard">
-                <div class="onboard-caret" id="onboardCaret" aria-hidden="true"></div>
-                <div class="onboard-top">
-                    <div class="onboard-progress" id="onboardProgress" aria-hidden="true"></div>
-                    <button type="button" class="onboard-skip" id="feedOnboardSkip">Пропустить</button>
-                </div>
-                <div class="onboard-content" id="onboardContent">
-                    <div class="onboard-step-label" id="onboardStepLabel"></div>
-                    <h3 class="onboard-title" id="onboardTitle"></h3>
-                    <p class="onboard-desc" id="onboardDesc"></p>
-                </div>
-                <div class="onboard-actions">
-                    <button type="button" class="onboard-btn onboard-btn-back" id="feedOnboardBack" hidden>Назад</button>
-                    <button type="button" class="onboard-btn onboard-btn-next" id="feedOnboardNext">Далее</button>
-                </div>
             </div>
         </div>
     </section>
@@ -1742,28 +1735,12 @@
                     <span class="prem-status-pill" id="premStatusPill" hidden>Активен</span>
                 </div>
                 <p class="prem-hero-sub" id="premHeroSub">Максимум внимания, приватности и контроля на волнах</p>
-                <div class="prem-active-actions" id="premActiveActions" hidden>
-                    <button type="button" class="prem-quick-btn" id="premGoPalettesBtn">
-                        <span class="prem-quick-top">
-                            <span class="prem-quick-k">Палитра</span>
-                            <svg class="prem-quick-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </span>
-                        <span class="prem-quick-v" id="premQuickPalVal">Волна</span>
-                    </button>
-                    <button type="button" class="prem-quick-btn" id="premGoIncognitoBtn">
-                        <span class="prem-quick-top">
-                            <span class="prem-quick-k">Невидимка</span>
-                            <svg class="prem-quick-chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </span>
-                        <span class="prem-quick-v" id="premQuickIncogVal">Выкл</span>
-                    </button>
-                </div>
             </div>
 
             <div class="prem-section">
                 <div class="prem-section-title" id="premPerksTitle">Что открывает подписка</div>
                 <div class="prem-perks" id="premPerksList">
-                    <div class="prem-perk">
+                    <button type="button" class="prem-perk is-link" data-prem-jump="slots">
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">5 активных слотов</span>
@@ -1771,10 +1748,13 @@
                             </div>
                             <p class="prem-perk-desc">Ведите больше взаимных волн одновременно, не закрывая текущие диалоги</p>
                         </div>
-                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </div>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                    </button>
 
-                    <div class="prem-perk">
+                    <button type="button" class="prem-perk is-link" data-prem-jump="priority">
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Приоритет в ленте</span>
@@ -1782,8 +1762,25 @@
                             </div>
                             <p class="prem-perk-desc">Анкета поднимается выше в выдаче города и во входящих лайках</p>
                         </div>
-                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </div>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                    </button>
+
+                    <button type="button" class="prem-perk is-link" data-prem-jump="pulse">
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-head">
+                                <span class="prem-perk-title">Статистика за неделю</span>
+                                <span class="prem-perk-chip">7 дней</span>
+                            </div>
+                            <p class="prem-perk-desc">График просмотров, кто задержался на анкете, открытия фото и возраст зрителей</p>
+                        </div>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                    </button>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="incognito">
                         <div class="prem-perk-body">
@@ -1792,7 +1789,10 @@
                             </div>
                             <p class="prem-perk-desc">Вас видят только те, кому вы отправили волну, а ваши просмотры скрыты</p>
                         </div>
-                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
                     </button>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="passes">
@@ -1802,7 +1802,10 @@
                             </div>
                             <p class="prem-perk-desc">Откат последнего свайпа в ленте и сброс всех пропущенных анкет</p>
                         </div>
-                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
                     </button>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="palettes">
@@ -1812,19 +1815,25 @@
                             </div>
                             <p class="prem-perk-desc">Темы «Оникс» и «Аврора» и золотая звезда возле имени</p>
                         </div>
-                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
                     </button>
 
-                    <div class="prem-perk">
+                    <button type="button" class="prem-perk is-link" data-prem-jump="freeze">
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Заморозка серии «На волне»</span>
                                 <span class="prem-perk-chip">2 / мес</span>
                             </div>
-                            <p class="prem-perk-desc">2 авто-заморозки каждый месяц: пропуск одного дня не сбросит серию и награды</p>
+                            <p class="prem-perk-desc">2 авто-заморозки каждый месяц: пропуск одного дня не сбросит ваш огонёк</p>
                         </div>
-                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </div>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                    </button>
                 </div>
             </div>
 
@@ -1855,62 +1864,33 @@
         </div>
     </section>
 
-    <!-- ===== ШТОРКА ОГОНЬКА СЕРИИ ===== -->
-    <div class="sheet sheet-global" id="streakSheet" hidden>
-        <div class="sheet-box streak-sheet-box is-cold" id="streakSheetBox">
-            <div class="streak-sheet-bg" aria-hidden="true">
-                <svg class="streak-sheet-waves" viewBox="0 0 400 220" preserveAspectRatio="none" fill="none">
-                    <defs>
-                        <linearGradient id="ssWaveMain" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                            <stop offset="28%" style="stop-color: var(--fl-c2)" stop-opacity="0.62" />
-                            <stop offset="68%" style="stop-color: var(--fl-c1)" stop-opacity="0.72" />
-                            <stop offset="100%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                        </linearGradient>
-                        <linearGradient id="ssWaveSub" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                            <stop offset="35%" style="stop-color: var(--fl-c2)" stop-opacity="0.28" />
-                            <stop offset="72%" style="stop-color: var(--fl-c1)" stop-opacity="0.34" />
-                            <stop offset="100%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                        </linearGradient>
-                    </defs>
-                    <path d="M-12 132 C 74 88, 146 164, 226 122 C 298 84, 348 106, 412 128" stroke="url(#ssWaveSub)" stroke-width="1.5" stroke-linecap="round" />
-                    <path d="M-12 112 C 70 66, 148 148, 226 104 C 296 66, 348 88, 412 112" stroke="url(#ssWaveMain)" stroke-width="2.2" stroke-linecap="round" />
-                    <circle cx="64" cy="88" r="1.7" style="fill: var(--fl-c1)" opacity="0.55" />
-                    <circle cx="332" cy="78" r="1.9" style="fill: var(--fl-c2)" opacity="0.55" />
-                    <circle cx="286" cy="138" r="1.4" style="fill: var(--fl-c1)" opacity="0.4" />
-                </svg>
+    <!-- Глобальный оверлей подсказок обучения и обзора функций -->
+    <div class="feed-onboard" id="feedOnboard" hidden role="dialog" aria-modal="true" aria-label="Подсказка Wave">
+        <div class="onboard-spotlight" id="onboardSpotlight" aria-hidden="true"></div>
+        <div class="onboard-gesture" id="onboardGesture" hidden aria-hidden="true">
+            <svg class="onboard-arrow is-pass" viewBox="0 0 68 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M64 28 Q30 31 8 10 M20 11.5 L8 10 L11 22" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="onboard-gesture-text">Свайп вправо — волна,<br>влево — пропуск</div>
+            <svg class="onboard-arrow is-like" viewBox="0 0 68 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 28 Q38 31 60 10 M48 11.5 L60 10 L57 22" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </div>
+        <div class="onboard-card" id="onboardCard">
+            <div class="onboard-caret" id="onboardCaret" aria-hidden="true"></div>
+            <div class="onboard-top">
+                <div class="onboard-progress" id="onboardProgress" aria-hidden="true"></div>
+                <button type="button" class="onboard-skip" id="feedOnboardSkip">Пропустить</button>
             </div>
-
-            <div class="sheet-handle" aria-hidden="true"></div>
-
-            <div class="streak-hero">
-                <span class="streak-kicker">На волне</span>
-                <div class="streak-count-wrap">
-                    <span class="streak-hero-count" id="streakCountVal">0</span>
-                    <span class="streak-hero-unit" id="streakUnitVal">дней подряд</span>
-                </div>
-                <div class="streak-hero-best" id="streakBestVal" hidden></div>
-                <p class="streak-sheet-hint" id="streakSheetHint" hidden></p>
+            <div class="onboard-content" id="onboardContent">
+                <div class="onboard-step-label" id="onboardStepLabel"></div>
+                <h3 class="onboard-title" id="onboardTitle"></h3>
+                <p class="onboard-desc" id="onboardDesc"></p>
             </div>
-
-            <div class="streak-restore" id="streakRestoreBox" hidden>
-                <div class="streak-restore-copy">
-                    <div class="streak-restore-title" id="streakRestoreTitle">Серия прервалась</div>
-                    <p class="streak-restore-sub" id="streakRestoreSub">Можно вернуть в течение 24 часов</p>
-                </div>
-                <button type="button" class="streak-restore-btn" id="streakRestoreBtn">35 ★</button>
+            <div class="onboard-actions">
+                <button type="button" class="onboard-btn onboard-btn-back" id="feedOnboardBack" hidden>Назад</button>
+                <button type="button" class="onboard-btn onboard-btn-next" id="feedOnboardNext">Далее</button>
             </div>
-
-            <button type="button" class="streak-freeze-card" id="streakFreezeCard">
-                <span class="streak-freeze-head">
-                    <span class="streak-freeze-title" id="streakFreezeTitle">Заморозка серии</span>
-                    <span class="streak-freeze-pill" id="streakFreezeBtn">0 доступно</span>
-                </span>
-                <span class="streak-freeze-sub" id="streakFreezeSub">Автоматически сохранит серию при пропуске дня. В Wave Premium — 2 заморозки в месяц</span>
-            </button>
-
-            <button type="button" class="person-menu-cancel streak-sheet-close" id="streakSheetClose">Готово</button>
         </div>
     </div>
 

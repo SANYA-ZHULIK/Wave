@@ -1994,6 +1994,9 @@ const Feed = (() => {
         card.addEventListener('pointercancel', onPointerEnd);
     }
 
+    let onboardMode = 'tour';
+    let onboardBackCb = null;
+
     function shouldShowOnboard() {
         try { return localStorage.getItem(ONBOARD_KEY) !== '1'; } catch (e) { return false; }
     }
@@ -2072,6 +2075,12 @@ const Feed = (() => {
     function syncOnboardBack() {
         if (!onboardActive) return;
         TG.back(() => {
+            if (onboardMode === 'feature') {
+                const cb = onboardBackCb;
+                closeFeedOnboard(true);
+                if (typeof cb === 'function') cb();
+                return;
+            }
             if (onboardStep > 0) goOnboardStep(onboardStep - 1);
             else closeFeedOnboard();
         });
@@ -2132,8 +2141,9 @@ const Feed = (() => {
             : targetCx - cardW / 2;
         const cardLeft = Math.max(areaLeft + 16, Math.min(areaRight - cardW - 16, desiredLeft));
 
-        const deckCard = document.querySelector('#deck .deck-card');
-        const deckBottom = deckCard ? deckCard.getBoundingClientRect().bottom : vh - 12;
+        const deckCard = step === FEED ? document.querySelector('#deck .deck-card') : null;
+        const deckRect = deckCard ? deckCard.getBoundingClientRect() : null;
+        const deckBottom = deckRect && deckRect.height > 20 ? deckRect.bottom : vh - 12;
         const safeTop = Math.max(16, (typeof TG !== 'undefined' && TG.safeTop ? TG.safeTop() : 0) + 12);
         const safeBottom = Math.max(20, Math.round(vh - deckBottom + 10));
         const gap = 18;
@@ -2141,18 +2151,34 @@ const Feed = (() => {
         let caretMode = 'is-none';
 
         if (cur.placement === 'bottom') {
-            const anchorBottom = deckCard ? Math.min(vh - 20, deckBottom - 14) : (vh - safeBottom);
+            const anchorBottom = deckRect && deckRect.height > 20 ? Math.min(vh - 20, deckBottom - 14) : (vh - 24);
             cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, anchorBottom - cardH));
             caretMode = 'is-none';
         } else if (cur.placement === 'below') {
             cardTop = sy + sh + gap;
-            if (cardTop + cardH > vh - 16) cardTop = Math.max(safeTop, vh - cardH - safeBottom);
-            caretMode = 'is-top';
+            if (cardTop + cardH > vh - 16) {
+                const aboveTop = sy - cardH - gap;
+                if (aboveTop >= safeTop) {
+                    cardTop = aboveTop;
+                    caretMode = 'is-bottom';
+                } else {
+                    cardTop = Math.max(safeTop, vh - cardH - 20);
+                    caretMode = 'is-none';
+                }
+            } else {
+                caretMode = 'is-top';
+            }
         } else {
             cardTop = sy - cardH - gap;
             if (cardTop < safeTop) {
-                cardTop = Math.min(vh - cardH - 16, sy + sh + gap);
-                caretMode = 'is-top';
+                const belowTop = sy + sh + gap;
+                if (belowTop + cardH <= vh - 16) {
+                    cardTop = belowTop;
+                    caretMode = 'is-top';
+                } else {
+                    cardTop = Math.max(safeTop, vh - cardH - 20);
+                    caretMode = 'is-none';
+                }
             } else {
                 caretMode = 'is-bottom';
             }
@@ -2204,23 +2230,35 @@ const Feed = (() => {
         const skipBtn = $('feedOnboardSkip');
 
         if (prog) {
-            if (prog.children.length !== total) {
-                prog.innerHTML = '';
-                for (let i = 0; i < total; i++) prog.appendChild(el('span', 'onboard-prog-seg'));
+            prog.hidden = onboardMode === 'feature';
+            if (!prog.hidden) {
+                if (prog.children.length !== total) {
+                    prog.innerHTML = '';
+                    for (let i = 0; i < total; i++) prog.appendChild(el('span', 'onboard-prog-seg'));
+                }
+                Array.prototype.forEach.call(prog.children, (seg, i) => {
+                    seg.classList.toggle('is-active', i === onboardStep);
+                    seg.classList.toggle('is-done', i < onboardStep);
+                });
             }
-            Array.prototype.forEach.call(prog.children, (seg, i) => {
-                seg.classList.toggle('is-active', i === onboardStep);
-                seg.classList.toggle('is-done', i < onboardStep);
-            });
         }
 
         const applyText = () => {
-            if (stepLbl) stepLbl.textContent = `Шаг ${onboardStep + 1} из ${total}`;
+            const isFeature = onboardMode === 'feature';
+            if (stepLbl) stepLbl.textContent = isFeature ? (cur.label || 'Wave Premium') : `Шаг ${onboardStep + 1} из ${total}`;
             if (titleEl) titleEl.textContent = cur.title;
             if (descEl) descEl.textContent = cur.desc;
-            if (backBtn) backBtn.hidden = onboardStep === 0;
-            if (nextBtn) nextBtn.textContent = onboardStep === total - 1 ? 'Понятно, погнали' : 'Далее';
-            if (skipBtn) skipBtn.hidden = onboardStep === total - 1;
+            if (backBtn) {
+                if (isFeature) {
+                    backBtn.hidden = typeof onboardBackCb !== 'function';
+                    backBtn.textContent = cur.backText || 'В Premium';
+                } else {
+                    backBtn.hidden = onboardStep === 0;
+                    backBtn.textContent = 'Назад';
+                }
+            }
+            if (nextBtn) nextBtn.textContent = isFeature ? (cur.nextText || 'Понятно') : (onboardStep === total - 1 ? 'Понятно, погнали' : 'Далее');
+            if (skipBtn) skipBtn.hidden = isFeature || onboardStep === total - 1;
             positionOnboardStep(instant);
         };
 
@@ -2282,6 +2320,8 @@ const Feed = (() => {
         const scr = $('screen-feed');
         if (!onboardActive && (!overlay || overlay.hidden)) return;
         onboardActive = false;
+        onboardMode = 'tour';
+        onboardBackCb = null;
         onboardSteps = [];
         onboardStep = 0;
         if (!silent) TG.tap();
@@ -2292,6 +2332,42 @@ const Feed = (() => {
             if ($('onboardGesture')) $('onboardGesture').hidden = true;
             applyBack();
         }, 260);
+    }
+    function showFeatureSpot(opts) {
+        if (!opts || !opts.el || !opts.el.isConnected) return false;
+        const overlay = $('feedOnboard');
+        if (!overlay) return false;
+        clearTimeout(onboardTimer);
+        clearTimeout(onboardSwapTimer);
+        onboardMode = 'feature';
+        onboardBackCb = typeof opts.onBack === 'function' ? opts.onBack : null;
+        onboardSteps = [{
+            id: opts.id || 'feature',
+            el: opts.el,
+            padX: opts.padX != null ? opts.padX : 6,
+            padY: opts.padY != null ? opts.padY : 6,
+            radius: opts.radius != null ? opts.radius : 16,
+            placement: opts.placement || 'below',
+            label: opts.label || 'Wave Premium',
+            title: opts.title || '',
+            desc: opts.desc || '',
+            backText: opts.backText || 'В Premium',
+            nextText: opts.nextText || 'Понятно'
+        }];
+        onboardStep = 0;
+        onboardActive = true;
+        hideToast();
+        overlay.hidden = false;
+        overlay.classList.remove('is-open');
+        requestAnimationFrame(() => {
+            if (!onboardActive || !opts.el.isConnected) return;
+            renderOnboardStep(true);
+            requestAnimationFrame(() => {
+                if (!onboardActive) return;
+                overlay.classList.add('is-open');
+            });
+        });
+        return true;
     }
     function maybeShowSwipeHint(card) {
         if (!card || step !== FEED || onboardActive || !shouldShowOnboard()) return;
@@ -2304,6 +2380,8 @@ const Feed = (() => {
                 if (!overlay || !scr) return;
                 const steps = buildOnboardSteps();
                 if (!steps.length) return;
+                onboardMode = 'tour';
+                onboardBackCb = null;
                 onboardSteps = steps;
                 onboardStep = 0;
                 onboardActive = true;
@@ -3511,8 +3589,10 @@ const Feed = (() => {
         }
         const incogRow = $('filterIncognitoRow');
         const incogToggle = $('filterIncognitoToggle');
+        const resetPassesRow = $('filterResetPassesRow');
         const prem = hasPremium();
         if (incogRow) incogRow.hidden = !prem;
+        if (resetPassesRow) resetPassesRow.hidden = !prem;
         if (incogToggle) {
             const incogOn = prem && !!filterDraft.incognito;
             incogToggle.classList.toggle('on', incogOn);
@@ -4519,13 +4599,29 @@ const Feed = (() => {
         initToastSwipe();
         initOnboardSwipe();
         if ($('feedOnboardNext')) $('feedOnboardNext').addEventListener('click', (e) => { e.stopPropagation(); goOnboardStep(onboardStep + 1); });
-        if ($('feedOnboardBack')) $('feedOnboardBack').addEventListener('click', (e) => { e.stopPropagation(); goOnboardStep(onboardStep - 1); });
+        if ($('feedOnboardBack')) $('feedOnboardBack').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (onboardMode === 'feature') {
+                const cb = onboardBackCb;
+                closeFeedOnboard(true);
+                if (typeof cb === 'function') cb();
+                return;
+            }
+            goOnboardStep(onboardStep - 1);
+        });
         if ($('feedOnboardSkip')) $('feedOnboardSkip').addEventListener('click', (e) => { e.stopPropagation(); closeFeedOnboard(); });
+        if ($('feedOnboard')) $('feedOnboard').addEventListener('click', (e) => {
+            if (onboardActive && onboardMode === 'feature' && e.target === $('feedOnboard')) closeFeedOnboard();
+        });
         window.addEventListener('resize', () => { if (onboardActive) positionOnboardStep(true); });
         if ($('feedActPass')) $('feedActPass').addEventListener('click', () => pass());
         if ($('feedActUndo')) $('feedActUndo').addEventListener('click', () => undoLastPass());
         if ($('feedActWave')) $('feedActWave').addEventListener('click', () => wave(null));
-        $('feedWaves').addEventListener('click', () => openWaves());
+        if ($('feedNotifsBtn')) {
+            $('feedNotifsBtn').addEventListener('click', () => {
+                if (typeof Nav !== 'undefined' && Nav.openNotifs) Nav.openNotifs();
+            });
+        }
         if ($('wavesTabs')) {
             $('wavesTabs').addEventListener('click', (e) => {
                 const btn = e.target.closest('.waves-tab');
@@ -4577,6 +4673,27 @@ const Feed = (() => {
             TG.pick();
             filterDraft.incognito = !filterDraft.incognito;
             renderFilterSheet();
+        });
+        if ($('filterResetPassesBtn')) $('filterResetPassesBtn').addEventListener('click', async () => {
+            if (!hasPremium()) return;
+            const btn = $('filterResetPassesBtn');
+            if (btn && btn.disabled) return;
+            TG.tap();
+            if (btn) btn.disabled = true;
+            try {
+                if (dbOn() && typeof Supa.resetPasses === 'function') {
+                    await Supa.resetPasses();
+                }
+                clearActed();
+                closeFilterSheet();
+                onCityChanged();
+                toast('Пропущенные анкеты возвращены в ленту', { type: 'ok' });
+            } catch (err) {
+                console.error('Filter reset passes error:', err);
+                toast('Не удалось вернуть пропущенные анкеты', { type: 'error' });
+            } finally {
+                if (btn) btn.disabled = false;
+            }
         });
         if ($('filterCityChangeBtn')) $('filterCityChangeBtn').addEventListener('click', () => {
             TG.tap();
@@ -4905,7 +5022,7 @@ const Feed = (() => {
     }
 
     init();
-    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, syncPremiumUI, flushProfileViews: PulseTracker.flush };
+    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, showFeatureSpot, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, syncPremiumUI, flushProfileViews: PulseTracker.flush };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

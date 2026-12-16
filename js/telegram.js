@@ -25,7 +25,7 @@ const PALETTES = [
     { id: 'amber',   label: 'Янтарь',  pair: 'Кобальт · Янтарь',  darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
     { id: 'mono',    label: 'Графит',  pair: 'Графит · Циан',     darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
     { id: 'gold',    label: 'Оникс',   pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
-    { id: 'aurora',  label: 'Аврора',  pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true }
+    { id: 'aurora',  label: 'Аврора',  pair: 'Орхидея · Сияние',     darkBg: '#070617', lightBg: '#ECE7F8', accent: '#C792FF', sec: '#2DD4BF', premium: true }
 ];
 const PALETTE_MAP = PALETTES.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
 

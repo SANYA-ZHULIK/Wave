@@ -164,6 +164,11 @@ const Nav = (() => {
         const newWaves = s.newWaves || 0;
         const hasAny = (notifsTotal + newWaves) > 0;
         document.querySelectorAll('.menu-btn .dot').forEach((d) => { d.hidden = !hasAny; });
+        const feedBellBadge = $('feedNotifsBadge');
+        if (feedBellBadge) {
+            feedBellBadge.hidden = !notifsTotal;
+            feedBellBadge.textContent = notifsTotal > 99 ? '99+' : String(notifsTotal);
+        }
         $('drawerNav').querySelectorAll('.badge[data-badge]').forEach((b) => {
             const n = b.dataset.badge === 'notifs'
                 ? notifsTotal
@@ -1074,14 +1079,12 @@ const Nav = (() => {
         const sub = $('premHeroSub');
         const perksTitle = $('premPerksTitle');
         const perksList = $('premPerksList');
-        const activeActions = $('premActiveActions');
         const ctaCard = $('premCtaCard');
         const plans = $('premPlans');
         const actionBtn = $('premActionBtn');
 
         if (hero) hero.classList.toggle('is-active', prem);
         if (perksList) perksList.classList.toggle('is-unlocked', prem);
-        if (activeActions) activeActions.hidden = !prem;
         if (ctaCard) ctaCard.hidden = prem;
         if (pill) pill.hidden = !prem;
 
@@ -1094,11 +1097,6 @@ const Nav = (() => {
                 ? `До ${dateStr} · осталось ${daysLeft} дн.`
                 : 'Все преимущества подписки открыты';
             if (perksTitle) perksTitle.textContent = 'Ваши возможности';
-
-            const curPal = getCurrentPalette();
-            const activePal = getPalettes().find((p) => p.id === curPal);
-            if ($('premQuickPalVal')) $('premQuickPalVal').textContent = activePal ? activePal.label : 'Волна';
-            if ($('premQuickIncogVal')) $('premQuickIncogVal').textContent = profile.is_incognito ? 'Вкл' : 'Выкл';
         } else {
             if (title) title.textContent = 'Wave Premium';
             if (sub) sub.textContent = 'Максимум внимания, приватности и контроля на волнах';
@@ -1117,15 +1115,121 @@ const Nav = (() => {
         }
     }
 
-    function jumpToSetting(targetId) {
+    function showPremiumFeature(kind) {
         TG.tap();
+        const backToPrem = () => openPremium();
+        const spot = (el, opts) => {
+            if (typeof Feed !== 'undefined' && Feed.showFeatureSpot && el && el.isConnected) {
+                Feed.showFeatureSpot({ el, onBack: backToPrem, ...opts });
+            }
+        };
+
+        if (kind === 'slots') {
+            show(FEED);
+            markActive();
+            setTimeout(() => spot($('slots'), {
+                placement: 'below',
+                radius: 15,
+                padX: 6,
+                padY: 5,
+                title: '5 активных слотов',
+                desc: 'Полоса слотов расширяется с 3 до 5 — можно вести больше взаимных диалогов одновременно, не закрывая текущие волны.'
+            }), 180);
+            return;
+        }
+        if (kind === 'priority') {
+            show(FEED);
+            markActive();
+            setTimeout(() => {
+                const target = document.querySelector('#deck .deck-card') || $('deck');
+                spot(target, {
+                    placement: 'bottom',
+                    radius: 26,
+                    padX: 0,
+                    padY: 0,
+                    title: 'Приоритет в ленте',
+                    desc: 'Ваша анкета получает приоритет в выдаче города и поднимается выше во входящих симпатиях.'
+                });
+            }, 220);
+            return;
+        }
+        if (kind === 'pulse') {
+            renderDone();
+            show(DONE);
+            markActive();
+            setTimeout(() => {
+                const sec = $('profPulseSection');
+                if (sec) sec.hidden = false;
+                const card = $('profPulseCard') || sec;
+                if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+                setTimeout(() => spot(card, {
+                    placement: 'above',
+                    radius: 18,
+                    padX: 4,
+                    padY: 4,
+                    title: 'Статистика за неделю',
+                    desc: 'График просмотров по дням, сколько человек задержались на анкете, открыли фото и какой возраст чаще вас смотрит.'
+                }), 90);
+            }, 160);
+            return;
+        }
+        if (kind === 'freeze') {
+            renderDone();
+            show(DONE);
+            markActive();
+            const pb = document.querySelector('#screen-done .profile-body');
+            if (pb) pb.scrollTop = 0;
+            setTimeout(() => spot($('profileStreakBtn'), {
+                placement: 'below',
+                radius: 14,
+                padX: 6,
+                padY: 5,
+                title: 'Заморозка серии «На волне»',
+                desc: 'Огонёк показывает вашу серию дней подряд. С Wave Premium каждый месяц начисляются 2 авто-заморозки на случай пропуска.'
+            }), 180);
+            return;
+        }
+
+        const settingMap = {
+            incognito: {
+                id: 'setIncognitoRow',
+                placement: 'below',
+                radius: 14,
+                title: 'Режим невидимки',
+                desc: 'Включается здесь и в фильтрах поиска: вашу анкету видят только те, кому вы сами отправили волну, а ваши просмотры скрыты.'
+            },
+            passes: {
+                id: 'setResetPassesRow',
+                placement: 'above',
+                radius: 14,
+                title: 'Возврат анкет и пропусков',
+                desc: 'Сбросьте все пропущенные анкеты здесь или в фильтрах ленты — плюс в ленте открывается кнопка отката последнего свайпа.'
+            },
+            palettes: {
+                id: 'setPaletteGrid',
+                placement: 'above',
+                radius: 16,
+                title: 'Эксклюзивное оформление',
+                desc: 'Премиум-палитры «Оникс» и «Аврора» доступны прямо здесь, а возле вашего имени появится золотая звезда Wave Premium.'
+            }
+        };
+        const cfg = settingMap[kind];
+        if (!cfg) return;
         renderSettings();
         show(SETTINGS);
         markActive();
         setTimeout(() => {
-            const node = $(targetId);
-            if (node && node.scrollIntoView) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 60);
+            const node = $(cfg.id);
+            if (node && node.scrollIntoView) node.scrollIntoView({ behavior: 'instant', block: 'center' });
+            setTimeout(() => spot(node, {
+                placement: cfg.placement,
+                radius: cfg.radius,
+                padX: 6,
+                padY: 6,
+                title: cfg.title,
+                desc: cfg.desc
+            }), 90);
+        }, 120);
     }
 
     function openPremium() {
@@ -1498,15 +1602,10 @@ const Nav = (() => {
         if ($('setResetPassesBtn')) $('setResetPassesBtn').addEventListener('click', onResetPasses);
         if ($('premPlans')) $('premPlans').addEventListener('click', onPremPlanClick);
         if ($('premActionBtn')) $('premActionBtn').addEventListener('click', onPremAction);
-        if ($('premGoPalettesBtn')) $('premGoPalettesBtn').addEventListener('click', () => jumpToSetting('setPaletteGrid'));
-        if ($('premGoIncognitoBtn')) $('premGoIncognitoBtn').addEventListener('click', () => jumpToSetting('setIncognitoRow'));
         if ($('premPerksList')) $('premPerksList').addEventListener('click', (e) => {
             const btn = e.target.closest('[data-prem-jump]');
-            if (!btn || !hasPremium()) return;
-            const kind = btn.dataset.premJump;
-            if (kind === 'incognito') jumpToSetting('setIncognitoRow');
-            else if (kind === 'passes') jumpToSetting('setResetPassesRow');
-            else if (kind === 'palettes') jumpToSetting('setPaletteGrid');
+            if (!btn) return;
+            showPremiumFeature(btn.dataset.premJump);
         });
         buildPaletteGrid($('setPaletteGrid'));
         buildPaletteGrid($('sheetPaletteGrid'));
@@ -1537,16 +1636,12 @@ const Nav = (() => {
                 Feed.initSheetSwipe($('inviteSheet'), closeInviteSheet);
             }
         }
-        if ($('streakSheet') && typeof Feed !== 'undefined' && Feed.initSheetSwipe && typeof closeStreakSheet === 'function') {
-            Feed.initSheetSwipe($('streakSheet'), closeStreakSheet);
-        }
         initPwaInstall();
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if ($('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
                 if ($('inviteSheet') && !$('inviteSheet').hidden) closeInviteSheet();
                 if ($('pwaInstallSheet') && !$('pwaInstallSheet').hidden) closePwaSheet();
-                if ($('streakSheet') && !$('streakSheet').hidden && typeof closeStreakSheet === 'function') closeStreakSheet();
             }
         });
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);

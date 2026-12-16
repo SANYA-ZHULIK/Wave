@@ -75,6 +75,11 @@ function syncPremiumUI() {
     if (typeof streakState !== 'undefined' && streakState.data) {
         renderStreakUI(streakState.data);
     }
+    if (typeof pulseState !== 'undefined' && pulseState.data) {
+        pulseState.fetchedAt = 0;
+        if (step === DONE) loadProfilePulse(true);
+        else renderProfilePulse(pulseState.data);
+    }
 }
 
 function syncPremiumFromStatus(status) {
@@ -1183,9 +1188,18 @@ function formatPulseCount(n) {
     return num.toLocaleString('ru-RU');
 }
 
+function pluralTimes(n) {
+    const abs = Math.abs(Math.round(Number(n) || 0));
+    const m10 = abs % 10;
+    const m100 = abs % 100;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'раза';
+    return 'раз';
+}
+
 function renderProfilePulse(d) {
     const sec = $('profPulseSection');
     const card = $('profPulseCard');
+    const lockEl = $('profPulseLock');
     if (!sec || !card) return;
     if (!d || pulseState.disabled) {
         sec.hidden = true;
@@ -1194,22 +1208,39 @@ function renderProfilePulse(d) {
     sec.hidden = false;
     card.classList.remove('is-loading');
 
+    const isLocked = !!(d.locked || !isPremium());
+    card.classList.toggle('is-locked', isLocked);
+    if (lockEl) lockEl.hidden = !isLocked;
+
     const viewsToday = Number(d.views_today) || 0;
     const views = Number(d.views_7d) || 0;
     const viewsPrev = Number(d.views_prev_7d) || 0;
-    const lingered = Number(d.lingered_7d) || 0;
-    const photoOpens = Number(d.photo_opens_7d) || 0;
-    const likes = Number(d.likes_7d) || 0;
-    const matches = Number(d.matches_7d) || 0;
-    const viewerAgeMin = d.viewer_age_min != null ? Number(d.viewer_age_min) : null;
-    const viewerAgeMax = d.viewer_age_max != null ? Number(d.viewer_age_max) : null;
-    const pct = d.city_percentile != null ? Number(d.city_percentile) : null;
-    const topIntentKey = d.top_intent ? String(d.top_intent) : '';
-    const daily = Array.isArray(d.daily_views) ? d.daily_views : [];
+    const lingered = isLocked ? 9 : (Number(d.lingered_7d) || 0);
+    const photoOpens = isLocked ? 14 : (Number(d.photo_opens_7d) || 0);
+    const likes = isLocked ? 5 : (Number(d.likes_7d) || 0);
+    const matches = isLocked ? 2 : (Number(d.matches_7d) || 0);
+    const viewerAgeMin = isLocked ? null : (d.viewer_age_min != null ? Number(d.viewer_age_min) : null);
+    const viewerAgeMax = isLocked ? null : (d.viewer_age_max != null ? Number(d.viewer_age_max) : null);
+    const pct = isLocked ? null : (d.city_percentile != null ? Number(d.city_percentile) : null);
+    const topIntentKey = isLocked ? '' : (d.top_intent ? String(d.top_intent) : '');
+    const daily = isLocked
+        ? [3, 7, 5, 11, 8, 14, 10].map((v, i) => ({ dow: ((i + 1) % 7) || 7, views: v, lingered: 2 }))
+        : (Array.isArray(d.daily_views) ? d.daily_views : []);
+
+    if (isLocked) {
+        if ($('profPulseLockTitle')) {
+            $('profPulseLockTitle').textContent = views > 0
+                ? `Вас посмотрели ${formatPulseCount(views)} ${pluralTimes(views)} за неделю`
+                : 'Подробная статистика анкеты';
+        }
+        if ($('profPulseLockSub')) {
+            $('profPulseLockSub').textContent = 'График просмотров по дням, интерес к анкете, открытия фото и возраст зрителей';
+        }
+    }
 
     const todayEl = $('profPulseToday');
     if (todayEl) {
-        if (viewsToday > 0) {
+        if (!isLocked && viewsToday > 0) {
             todayEl.textContent = `+${viewsToday} сегодня`;
             todayEl.hidden = false;
         } else {
@@ -1219,7 +1250,7 @@ function renderProfilePulse(d) {
 
     const rankEl = $('profPulseRank');
     if (rankEl) {
-        if (pct && pct <= 50) {
+        if (!isLocked && pct && pct <= 50) {
             rankEl.textContent = `Топ-${pct}% в городе`;
             rankEl.hidden = false;
         } else {
@@ -1351,7 +1382,7 @@ function renderProfilePulse(d) {
         }
     }
 
-    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = formatPulseCount(views);
+    if ($('pulseViewsVal')) $('pulseViewsVal').textContent = formatPulseCount(isLocked ? (views || 24) : views);
     if ($('pulseLingerVal')) $('pulseLingerVal').textContent = formatPulseCount(lingered);
     if ($('pulsePhotoVal')) $('pulsePhotoVal').textContent = formatPulseCount(photoOpens);
     if ($('pulseLikesVal')) $('pulseLikesVal').textContent = formatPulseCount(likes);
@@ -1434,7 +1465,9 @@ function renderProfilePulse(d) {
     const insEl = $('profPulseInsight');
     if (insEl) {
         insEl.innerHTML = '';
-        if (views === 0 && likes === 0) {
+        if (isLocked) {
+            insEl.hidden = true;
+        } else if (views === 0 && likes === 0) {
             insEl.textContent = 'Как только вашу анкету начнут смотреть в ленте, здесь оживёт график и статистика';
             insEl.hidden = false;
         } else if (!(profile.bio || '').trim() && views >= 3) {
@@ -1444,6 +1477,13 @@ function renderProfilePulse(d) {
             insEl.hidden = true;
         }
     }
+}
+
+if ($('profPulseUnlockBtn')) {
+    $('profPulseUnlockBtn').addEventListener('click', () => {
+        TG.tap();
+        if (typeof Nav !== 'undefined' && Nav.openPremium) Nav.openPremium();
+    });
 }
 
 async function loadProfilePulse(force = false) {
@@ -1551,135 +1591,11 @@ function formatRemainingShort(iso) {
 }
 
 function renderStreakUI(d = streakState.data, opts = {}) {
-    const data = d || {
-        streak_count: 0,
-        streak_best: 0,
-        done_today: false,
-        daily_actions: 0,
-        daily_goal: 3,
-        freezes_left: 0,
-        freeze_pending: false,
-        can_restore: false,
-        lost_streak_count: 0
-    };
-
-    const count = Math.max(0, Number(data.streak_count) || 0);
-    const best = Math.max(0, Number(data.streak_best) || 0);
-    const doneToday = !!data.done_today;
-    const dailyActions = Math.max(0, Number(data.daily_actions) || 0);
-    const dailyGoal = Math.max(1, Number(data.daily_goal) || 3);
-    const freezes = Math.max(0, Number(data.freezes_left) || 0);
-    const freezePending = !!data.freeze_pending;
-    const canRestore = !!data.can_restore;
-    const lostCount = Math.max(0, Number(data.lost_streak_count) || 0);
-
-    renderStreakIndicators(count, doneToday, freezePending, !!opts.pop);
-
-    const box = $('streakSheetBox');
-    if (!box) return;
-    applyFlameTier(box, count, doneToday, freezePending);
-
-    if ($('streakCountVal')) $('streakCountVal').textContent = String(count);
-    if ($('streakUnitVal')) $('streakUnitVal').textContent = `${pluralDays(count)} подряд`;
-
-    const bestEl = $('streakBestVal');
-    if (bestEl) {
-        if (best > count && best >= 2) {
-            bestEl.textContent = `Рекорд · ${best} ${pluralDays(best)}`;
-            bestEl.hidden = false;
-        } else {
-            bestEl.hidden = true;
-        }
-    }
-
-    const hintEl = $('streakSheetHint');
-    if (hintEl) {
-        if (doneToday) {
-            hintEl.hidden = true;
-        } else if (freezePending) {
-            hintEl.textContent = 'Сработает заморозка — посмотрите 3 анкеты или отправьте волну сегодня';
-            hintEl.hidden = false;
-        } else if (dailyActions > 0) {
-            const left = Math.max(1, dailyGoal - dailyActions);
-            hintEl.textContent = `Ещё ${left} ${left === 1 ? 'анкета' : 'анкеты'} или 1 волна — и день засчитается`;
-            hintEl.hidden = false;
-        } else if (count >= 1) {
-            hintEl.textContent = 'Посмотрите 3 анкеты или отправьте волну до полуночи, чтобы не потерять серию';
-            hintEl.hidden = false;
-        } else {
-            hintEl.textContent = 'Посмотрите 3 анкеты в ленте или отправьте волну, чтобы начать серию';
-            hintEl.hidden = false;
-        }
-    }
-
-    const prem = isPremium();
-    const freezeCard = $('streakFreezeCard');
-    const freezePill = $('streakFreezeBtn');
-    const isPremCta = freezes <= 0 && !prem;
-    if (freezeCard) freezeCard.classList.toggle('is-prem-cta', isPremCta);
-    if ($('streakFreezeTitle')) $('streakFreezeTitle').textContent = 'Заморозка серии';
-    if ($('streakFreezeSub')) {
-        $('streakFreezeSub').textContent = freezes > 0
-            ? 'Автоматически сохранит серию, если пропустите один день'
-            : (prem
-                ? 'Заморозки обновляются раз в месяц по подписке Wave Premium'
-                : 'Автоматически сохраняет серию при пропуске. В Wave Premium — 2 заморозки в месяц');
-    }
-    if (freezePill) {
-        freezePill.classList.remove('is-prem-cta', 'is-empty');
-        if (freezes > 0) {
-            freezePill.textContent = `${freezes} доступно`;
-        } else if (isPremCta) {
-            freezePill.textContent = 'Premium';
-            freezePill.classList.add('is-prem-cta');
-        } else {
-            freezePill.textContent = '0 доступно';
-            freezePill.classList.add('is-empty');
-        }
-    }
-
-    const restoreBox = $('streakRestoreBox');
-    if (restoreBox) {
-        restoreBox.hidden = !canRestore;
-        if (canRestore) {
-            const leftStr = formatRemainingShort(data.restore_until);
-            if ($('streakRestoreTitle')) $('streakRestoreTitle').textContent = `Вернуть серию ${lostCount} ${pluralDays(lostCount)}`;
-            if ($('streakRestoreSub')) {
-                $('streakRestoreSub').textContent = leftStr
-                    ? `Серия прервалась · осталось ${leftStr} для восстановления`
-                    : 'Серия прервалась · можно вернуть в течение 24 часов';
-            }
-        }
-    }
+    const data = d || { streak_count: 0, done_today: false, freeze_pending: false };
+    renderStreakIndicators(data.streak_count, !!data.done_today, !!data.freeze_pending, !!opts.pop);
 }
 
 const renderProfileStreak = renderStreakUI;
-
-let streakSheetOpen = false;
-function openStreakSheet() {
-    const sh = $('streakSheet');
-    if (!sh) return;
-    TG.tap();
-    renderStreakUI(streakState.data);
-    sh.classList.remove('is-closing');
-    if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
-    sh.hidden = false;
-    streakSheetOpen = true;
-    TG.back(closeStreakSheet);
-    loadProfileStreak(true).catch(() => {});
-}
-function closeStreakSheet() {
-    const sh = $('streakSheet');
-    if (!sh || sh.hidden) return;
-    streakSheetOpen = false;
-    sh.classList.add('is-closing');
-    setTimeout(() => {
-        sh.hidden = true;
-        sh.classList.remove('is-closing');
-        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
-    }, 220);
-    applyBack();
-}
 
 function announceStreakToast(info) {
     if (!info || typeof Feed === 'undefined' || !Feed.toast) return;
@@ -1742,35 +1658,6 @@ async function loadProfileStreak(force = false, announceIfCredited = false) {
         streakState.loading = false;
     }
     return null;
-}
-
-if ($('profileStreakBtn')) {
-    $('profileStreakBtn').addEventListener('click', openStreakSheet);
-}
-if ($('streakSheetClose')) {
-    $('streakSheetClose').addEventListener('click', () => { TG.tap(); closeStreakSheet(); });
-}
-if ($('streakSheet')) {
-    $('streakSheet').addEventListener('click', (e) => {
-        if (e.target === $('streakSheet') && !$('streakSheet').classList.contains('is-closing')) closeStreakSheet();
-    });
-}
-if ($('streakFreezeCard')) {
-    $('streakFreezeCard').addEventListener('click', () => {
-        if (!isPremium() && (!streakState.data || !(Number(streakState.data.freezes_left) > 0))) {
-            TG.pick();
-            closeStreakSheet();
-            if (typeof Nav !== 'undefined' && Nav.openPremium) Nav.openPremium();
-        }
-    });
-}
-if ($('streakRestoreBtn')) {
-    $('streakRestoreBtn').addEventListener('click', () => {
-        TG.tap();
-        if (typeof Feed !== 'undefined' && Feed.toast) {
-            Feed.toast('Восстановление серии за 35 ★ откроется вместе с оплатой в Telegram Stars.', { type: 'info', ms: 4000 });
-        }
-    });
 }
 
 document.addEventListener('wave:notification', () => {
