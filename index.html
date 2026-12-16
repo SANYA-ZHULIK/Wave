@@ -102,9 +102,9 @@
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=87">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=107">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=125">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=112">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=108">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=126">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=113">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -145,7 +145,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=146"
+        href="css/auth.css?v=147"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -658,7 +658,27 @@
                 <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
             <h2>Профиль</h2>
-            <span class="head-spacer"></span>
+            <button type="button" class="feed-pill feed-streak-btn is-cold" id="profileStreakBtn" aria-label="Огонёк серии">
+                <span class="feed-streak-ico" aria-hidden="true">
+                    <svg class="flame-svg" viewBox="0 0 32 32" fill="none">
+                        <defs>
+                            <linearGradient id="profFlameOuter" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" style="stop-color: var(--fl-c1)" />
+                                <stop offset="52%" style="stop-color: var(--fl-c2)" />
+                                <stop offset="100%" style="stop-color: var(--fl-c3)" />
+                            </linearGradient>
+                            <linearGradient id="profFlameCore" x1="16" y1="16" x2="16" y2="28" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" style="stop-color: var(--fl-core1)" />
+                                <stop offset="100%" style="stop-color: var(--fl-core2)" />
+                            </linearGradient>
+                        </defs>
+                        <path class="flame-outer" d="M16.6 2.6 C17.9 6.6 15.2 9.4 16.3 12.2 C17.1 14.1 19.6 14.3 20.6 12.2 C20.9 11.5 21.1 10.6 21.1 9.8 C24.2 12.3 26.2 16.1 26.2 20.1 C26.2 25.5 21.8 29.4 16 29.4 C10.2 29.4 5.8 25.4 5.8 19.9 C5.8 16.4 7.3 13.4 9.7 11.2 C9.5 12.5 9.9 13.7 10.7 14.5 C10.2 10.7 12.4 5.8 16.6 2.6 Z" fill="url(#profFlameOuter)" />
+                        <path class="flame-core" d="M16 16.2 C17.9 18.8 20.6 20.5 20.6 23.4 C20.6 26 18.5 27.8 16 27.8 C13.5 27.8 11.4 26 11.4 23.4 C11.4 20.8 13.8 18.6 16 16.2 Z" fill="url(#profFlameCore)" />
+                    </svg>
+                </span>
+                <span class="feed-streak-num" id="profileStreakNum">0</span>
+                <span class="feed-streak-dot" id="profileStreakDot" hidden></span>
+            </button>
         </header>
         <div class="profile-body">
             <div class="profile-avatar-wrap" id="profileAvatarWrap">
@@ -842,27 +862,7 @@
         <header class="feed-head">
             <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
             <button class="slots" id="slots" type="button" aria-label="Слоты волн"></button>
-            <button type="button" class="feed-pill feed-streak-btn is-cold" id="feedStreakBtn" aria-label="Серия «На волне»">
-                <span class="feed-streak-ico" aria-hidden="true">
-                    <svg class="flame-svg" viewBox="0 0 32 32" fill="none">
-                        <defs>
-                            <linearGradient id="feedFlameOuter" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--fl-c1)" />
-                                <stop offset="52%" style="stop-color: var(--fl-c2)" />
-                                <stop offset="100%" style="stop-color: var(--fl-c3)" />
-                            </linearGradient>
-                            <linearGradient id="feedFlameCore" x1="16" y1="16" x2="16" y2="28" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" style="stop-color: var(--fl-core1)" />
-                                <stop offset="100%" style="stop-color: var(--fl-core2)" />
-                            </linearGradient>
-                        </defs>
-                        <path class="flame-outer" d="M16.6 2.6 C17.9 6.6 15.2 9.4 16.3 12.2 C17.1 14.1 19.6 14.3 20.6 12.2 C20.9 11.5 21.1 10.6 21.1 9.8 C24.2 12.3 26.2 16.1 26.2 20.1 C26.2 25.5 21.8 29.4 16 29.4 C10.2 29.4 5.8 25.4 5.8 19.9 C5.8 16.4 7.3 13.4 9.7 11.2 C9.5 12.5 9.9 13.7 10.7 14.5 C10.2 10.7 12.4 5.8 16.6 2.6 Z" fill="url(#feedFlameOuter)" />
-                        <path class="flame-core" d="M16 16.2 C17.9 18.8 20.6 20.5 20.6 23.4 C20.6 26 18.5 27.8 16 27.8 C13.5 27.8 11.4 26 11.4 23.4 C11.4 20.8 13.8 18.6 16 16.2 Z" fill="url(#feedFlameCore)" />
-                    </svg>
-                </span>
-                <span class="feed-streak-num" id="feedStreakNum">0</span>
-                <span class="feed-streak-dot" id="feedStreakDot" hidden></span>
-            </button>
+            <button class="feed-pill" id="feedWaves">Волны<span class="badge" id="wavesBadge" hidden>0</span></button>
         </header>
         <div class="feed-chips-bar" id="feedChipsBar">
             <button type="button" class="feed-chips-nav is-prev" id="feedChipsPrev" aria-label="Прокрутить фильтры влево" hidden>
@@ -1855,49 +1855,11 @@
         </div>
     </section>
 
-    <!-- ===== СЕРИЯ «НА ВОЛНЕ» ===== -->
-    <section class="feed-screen is-cold" id="screen-streak">
-        <div class="profile-bg" aria-hidden="true">
-            <svg class="profile-bg-top" viewBox="0 0 400 260" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <linearGradient id="streakWaveMain" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                        <stop offset="30%" style="stop-color: var(--fl-c2)" stop-opacity="0.72" />
-                        <stop offset="70%" style="stop-color: var(--fl-c1)" stop-opacity="0.78" />
-                        <stop offset="100%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                    </linearGradient>
-                    <linearGradient id="streakWaveSub" x1="0" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                        <stop offset="38%" style="stop-color: var(--fl-c2)" stop-opacity="0.34" />
-                        <stop offset="72%" style="stop-color: var(--fl-c1)" stop-opacity="0.36" />
-                        <stop offset="100%" style="stop-color: var(--fl-c3)" stop-opacity="0" />
-                    </linearGradient>
-                </defs>
-                <path d="M-10 156 C 75 112, 148 188, 224 146 C 296 106, 348 122, 410 148"
-                      stroke="url(#streakWaveSub)" stroke-width="1.5" stroke-linecap="round" />
-                <path d="M-10 136 C 72 90, 148 172, 224 128 C 296 88, 348 104, 410 132"
-                      stroke="url(#streakWaveMain)" stroke-width="2.4" stroke-linecap="round" />
-            </svg>
-            <svg class="profile-bg-mid" viewBox="0 0 400 180" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M-10 90 C 90 134, 185 50, 280 94 C 340 122, 378 80, 410 88"
-                      stroke="url(#streakWaveSub)" stroke-width="1.4" stroke-linecap="round" />
-            </svg>
-            <svg class="profile-bg-bottom" viewBox="0 0 400 100" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M-10 60 C 95 30, 195 84, 295 52 C 350 34, 382 44, 410 52"
-                      stroke="url(#streakWaveSub)" stroke-width="1.5" stroke-linecap="round" />
-            </svg>
-        </div>
-        <header class="feed-head">
-            <div class="feed-head-left">
-                <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
-                <button type="button" class="web-sub-back" data-web-back aria-label="Назад"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5L7 10L12.5 15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            </div>
-            <h2>На волне</h2>
-            <span class="head-spacer"></span>
-        </header>
-        <div class="waves-body set-body streak-body" id="streakBody">
-            <!-- Hero с огоньком в стиле TikTok -->
-            <div class="streak-hero" id="streakHero">
+    <!-- ===== ШТОРКА ОГОНЬКА СЕРИИ ===== -->
+    <div class="sheet sheet-global" id="streakSheet" hidden>
+        <div class="sheet-box streak-sheet-box is-cold" id="streakSheetBox">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="streak-hero">
                 <div class="streak-flame-stage" aria-hidden="true">
                     <span class="streak-flame-glow"></span>
                     <span class="streak-ember e1"></span>
@@ -1924,10 +1886,9 @@
                 <div class="streak-hero-unit" id="streakUnitVal">дней на волне</div>
                 <div class="streak-hero-status" id="streakHeroStatus">0 из 3 действий сегодня</div>
                 <div class="streak-hero-best" id="streakBestVal" hidden></div>
-                <div class="streak-active-tags" id="streakActiveTags" hidden></div>
+                <p class="streak-sheet-hint" id="streakSheetHint">Посмотрите 3 анкеты или отправьте 1 волну — огонёк продлится на сегодня</p>
             </div>
 
-            <!-- Баннер восстановления (только если серия >= 3 дн. сгорела < 24ч назад) -->
             <div class="streak-restore" id="streakRestoreBox" hidden>
                 <div class="streak-restore-copy">
                     <div class="streak-restore-title" id="streakRestoreTitle">Серия прервалась</div>
@@ -1936,100 +1897,23 @@
                 <button type="button" class="streak-restore-btn" id="streakRestoreBtn">35 ★</button>
             </div>
 
-            <!-- Прогресс на сегодня -->
-            <div class="set-section">
-                <div class="set-section-title">Сегодня</div>
-                <div class="set-group streak-today-card" id="streakTodayCard">
-                    <div class="streak-today-top">
-                        <span class="streak-today-title" id="streakTodayTitle">Разожгите огонёк сегодня</span>
-                        <span class="streak-today-frac" id="streakTodayFrac">0 / 3</span>
-                    </div>
-                    <div class="streak-today-bar" aria-hidden="true">
-                        <span class="streak-today-fill" id="streakTodayFill" style="width: 0%"></span>
-                    </div>
-                    <p class="streak-today-sub" id="streakTodaySub">Посмотрите 3 анкеты в ленте или отправьте 1 волну — день засчитается автоматически.</p>
-                    <button type="button" class="streak-feed-cta" id="streakGoFeedBtn">Перейти к анкетам</button>
+            <div class="streak-freeze-card">
+                <div class="streak-freeze-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
+                        <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5" />
+                    </svg>
                 </div>
+                <div class="streak-freeze-copy">
+                    <div class="streak-freeze-title" id="streakFreezeTitle">Заморозка серии</div>
+                    <p class="streak-freeze-sub" id="streakFreezeSub">Спасёт огонёк при пропуске дня. В Premium — 2 в месяц</p>
+                </div>
+                <button type="button" class="streak-freeze-btn" id="streakFreezeBtn"></button>
             </div>
 
-            <!-- Прогресс по наградам -->
-            <div class="set-section">
-                <div class="prof-pulse-head">
-                    <div class="set-section-title">Прогресс наград</div>
-                    <span class="streak-next-meta" id="streakNextMeta"></span>
-                </div>
-                <div class="set-group streak-road-card">
-                    <div class="streak-road-bar-wrap">
-                        <div class="streak-road-bar" aria-hidden="true">
-                            <span class="streak-road-fill" id="streakRoadFill" style="width: 0%"></span>
-                        </div>
-                        <div class="streak-road-hint" id="streakHint"></div>
-                    </div>
-
-                    <div class="streak-milestones" id="streakSteps" role="list" aria-label="Рубежи серии">
-                        <div class="streak-ms" data-days="3" role="listitem">
-                            <div class="streak-ms-badge">3д</div>
-                            <div class="streak-ms-body">
-                                <div class="streak-ms-head">
-                                    <span class="streak-ms-title">Приоритет в ленте</span>
-                                    <span class="streak-ms-state"></span>
-                                </div>
-                                <p class="streak-ms-desc">Анкета поднимается выше в выдаче вашего города, пока серия активна</p>
-                            </div>
-                        </div>
-                        <div class="streak-ms" data-days="7" role="listitem">
-                            <div class="streak-ms-badge">7д</div>
-                            <div class="streak-ms-body">
-                                <div class="streak-ms-head">
-                                    <span class="streak-ms-title">Мини-буст на 24 часа</span>
-                                    <span class="streak-ms-state"></span>
-                                </div>
-                                <p class="streak-ms-desc">Заметный подъём анкеты в ленте на сутки после 7-го дня подряд</p>
-                            </div>
-                        </div>
-                        <div class="streak-ms" data-days="14" role="listitem">
-                            <div class="streak-ms-badge">14д</div>
-                            <div class="streak-ms-body">
-                                <div class="streak-ms-head">
-                                    <span class="streak-ms-title">+1 слот для волн</span>
-                                    <span class="streak-ms-state"></span>
-                                </div>
-                                <p class="streak-ms-desc">Временный дополнительный слот на 3 дня (4 вместо 3 или 6 в Premium)</p>
-                            </div>
-                        </div>
-                        <div class="streak-ms" data-days="30" role="listitem">
-                            <div class="streak-ms-badge">30д</div>
-                            <div class="streak-ms-body">
-                                <div class="streak-ms-head">
-                                    <span class="streak-ms-title">+1 заморозка серии</span>
-                                    <span class="streak-ms-state"></span>
-                                </div>
-                                <p class="streak-ms-desc">Бесплатная защита серии начисляется на 30-й день и каждые 30 дней</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Заморозка серии -->
-            <div class="set-section">
-                <div class="set-section-title">Защита серии</div>
-                <div class="set-group streak-freeze-card">
-                    <div class="streak-freeze-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
-                            <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5" />
-                        </svg>
-                    </div>
-                    <div class="streak-freeze-copy">
-                        <div class="streak-freeze-title" id="streakFreezeTitle">Заморозка серии</div>
-                        <p class="streak-freeze-sub" id="streakFreezeSub">Автоматически спасёт огонёк, если пропустите один день</p>
-                    </div>
-                    <button type="button" class="streak-freeze-btn" id="streakFreezeBtn"></button>
-                </div>
-            </div>
+            <button type="button" class="person-menu-cancel streak-sheet-close" id="streakSheetClose">Понятно</button>
         </div>
-    </section>
+    </div>
 
     <div class="drawer-overlay" id="drawerOverlay"></div>
     <aside class="drawer" id="drawer" aria-hidden="true">

@@ -16,8 +16,8 @@ try {
 const STORAGE_KEY = 'wave_profile';
 const STEPS = ['landing', 'screen-name', 'screen-age', 'screen-gender', 'screen-city',
                'screen-intents', 'screen-photo', 'screen-bio', 'screen-done', 'screen-feed',
-               'screen-waves', 'screen-notifs', 'screen-about', 'screen-rules', 'screen-settings', 'screen-premium', 'screen-streak'];
-const FORM_STEPS = 7, DONE = 8, FEED = 9, WAVES = 10, NOTIFS = 11, ABOUT = 12, RULES = 13, SETTINGS = 14, PREMIUM = 15, STREAK = 16, MAX_INTENTS = 5;
+               'screen-waves', 'screen-notifs', 'screen-about', 'screen-rules', 'screen-settings', 'screen-premium'];
+const FORM_STEPS = 7, DONE = 8, FEED = 9, WAVES = 10, NOTIFS = 11, ABOUT = 12, RULES = 13, SETTINGS = 14, PREMIUM = 15, MAX_INTENTS = 5;
 
 const INTENTS = {
     relationship: 'Отношения', friendship: 'Дружба', chat: 'Общение',
@@ -202,7 +202,7 @@ function backTarget(n) {
     if (n === 4 && cityReturnStep) return cityReturnStep;
     if (n === 1) return isComplete() ? DONE : 0;
     if (n > 1 && n < DONE) return n - 1;
-    if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS || n === PREMIUM || n === STREAK) return isComplete() ? FEED : 0;
+    if (n === DONE || n === WAVES || n === NOTIFS || n === ABOUT || n === RULES || n === SETTINGS || n === PREMIUM) return isComplete() ? FEED : 0;
     return null;
 }
 function syncWebBackBtn(hasBack = (typeof TG !== 'undefined' && TG.hasBack ? TG.hasBack() : false)) {
@@ -289,10 +289,9 @@ function show(n) {
     }
     if (n === 1) setTimeout(() => $('nameInput').focus(), 450);
     if (n === 4) ensureCitiesLoaded();
-    if (n === DONE) { renderDone(); loadProfilePulse(); }
-    if (n === STREAK) { renderStreakUI(); loadProfileStreak(true); if ($('streakBody')) $('streakBody').scrollTop = 0; }
+    if (n === DONE) { renderDone(); loadProfileStreak(); loadProfilePulse(); }
     if (n === PREMIUM && typeof Nav !== 'undefined' && typeof Nav.renderPremium === 'function') Nav.renderPremium();
-    if (n === FEED && typeof Feed !== 'undefined') { Feed.open(); loadProfileStreak(); }
+    if (n === FEED && typeof Feed !== 'undefined') Feed.open();
 }
 
 // Быстрый переход к смене города из ленты или настроек
@@ -1508,12 +1507,12 @@ function applyFlameTier(el, count, doneToday, freezePending) {
 
 function renderStreakIndicators(count, doneToday, freezePending, pop = false) {
     const c = Math.max(0, Number(count) || 0);
-    const btn = $('feedStreakBtn');
-    const num = $('feedStreakNum');
-    const dot = $('feedStreakDot');
+    const btn = $('profileStreakBtn');
+    const num = $('profileStreakNum');
+    const dot = $('profileStreakDot');
     if (btn) {
         applyFlameTier(btn, c, doneToday, freezePending);
-        btn.setAttribute('aria-label', c > 0 ? `Серия «На волне»: ${c} ${pluralDays(c)}` : 'Серия «На волне»');
+        btn.setAttribute('aria-label', c > 0 ? `Огонёк серии: ${c} ${pluralDays(c)}` : 'Огонёк серии');
         if (pop) {
             btn.classList.remove('is-pop');
             void btn.offsetWidth;
@@ -1522,22 +1521,6 @@ function renderStreakIndicators(count, doneToday, freezePending, pop = false) {
     }
     if (num) num.textContent = String(c);
     if (dot) dot.hidden = !(freezePending || (c >= 1 && !doneToday));
-
-    const dPill = $('drawerStreakPill');
-    const dNum = $('drawerStreakNum');
-    if (dPill) {
-        applyFlameTier(dPill, c, doneToday, freezePending);
-        if (dNum) dNum.textContent = String(c);
-    }
-}
-
-function syncDrawerStreakPill() {
-    const d = streakState.data;
-    if (!d) {
-        renderStreakIndicators(0, false, false, false);
-        return;
-    }
-    renderStreakIndicators(d.streak_count, !!d.done_today, !!d.freeze_pending, false);
 }
 
 function resetProfileStreak() {
@@ -1592,9 +1575,9 @@ function renderStreakUI(d = streakState.data, opts = {}) {
 
     renderStreakIndicators(count, doneToday, freezePending, !!opts.pop);
 
-    const screen = $('screen-streak');
-    if (!screen) return;
-    applyFlameTier(screen, count, doneToday, freezePending);
+    const box = $('streakSheetBox');
+    if (!box) return;
+    applyFlameTier(box, count, doneToday, freezePending);
 
     if ($('streakCountVal')) $('streakCountVal').textContent = String(count);
     if ($('streakUnitVal')) $('streakUnitVal').textContent = `${pluralDays(count)} на волне`;
@@ -1606,11 +1589,11 @@ function renderStreakUI(d = streakState.data, opts = {}) {
             statusEl.textContent = 'Огонёк продлён сегодня';
             statusEl.classList.add('is-done');
         } else if (freezePending) {
-            statusEl.textContent = 'Заморозка готова спасти серию';
+            statusEl.textContent = 'Спасёт заморозка';
             statusEl.classList.add('is-frozen');
         } else if (count >= 1) {
             statusEl.textContent = dailyActions > 0
-                ? `${dailyActions} из ${dailyGoal} действий · не дайте остыть`
+                ? `${dailyActions} из ${dailyGoal} действий · продлите сегодня`
                 : 'Нужно продлить до полуночи';
             statusEl.classList.add('is-warn');
         } else {
@@ -1628,105 +1611,17 @@ function renderStreakUI(d = streakState.data, opts = {}) {
         }
     }
 
-    const boostLeft = formatRemainingShort(data.boost_until);
-    const slotLeft = formatRemainingShort(data.extra_slot_until);
-
-    const activeBox = $('streakActiveTags');
-    if (activeBox) {
-        activeBox.innerHTML = '';
-        const pills = [];
-        if (data.priority_active || count >= 3) pills.push('Приоритет в ленте');
-        if (boostLeft) pills.push(`Мини-буст · ${boostLeft}`);
-        if (slotLeft) pills.push(`+1 слот · ${slotLeft}`);
-        pills.forEach((txt) => {
-            const sp = document.createElement('span');
-            sp.className = 'streak-active-pill';
-            sp.textContent = txt;
-            activeBox.appendChild(sp);
-        });
-        activeBox.hidden = pills.length === 0;
-    }
-
-    // Блок «Сегодня»
-    const todayCard = $('streakTodayCard');
-    const cappedToday = doneToday ? dailyGoal : Math.min(dailyActions, dailyGoal);
-    const todayPct = Math.round((cappedToday / dailyGoal) * 100);
-    if (todayCard) todayCard.classList.toggle('is-done', doneToday);
-    if ($('streakTodayTitle')) {
-        $('streakTodayTitle').textContent = doneToday
-            ? 'Сегодняшний день в зачёте'
-            : (freezePending ? 'Спасите серию заморозкой' : (count > 0 ? 'Поддержите огонёк сегодня' : 'Разожгите огонёк сегодня'));
-    }
-    if ($('streakTodayFrac')) $('streakTodayFrac').textContent = `${cappedToday} / ${dailyGoal}`;
-    if ($('streakTodayFill')) $('streakTodayFill').style.width = `${todayPct}%`;
-    if ($('streakTodaySub')) {
-        $('streakTodaySub').textContent = doneToday
-            ? 'Отлично! Возвращайтесь завтра, чтобы продолжить серию и открыть следующую награду.'
-            : (freezePending
-                ? 'Вчера был пропуск — сработает авто-заморозка. Посмотрите 3 анкеты или отправьте 1 волну сегодня.'
-                : 'Посмотрите 3 анкеты в ленте или отправьте 1 волну — день засчитается автоматически.');
-    }
-    if ($('streakGoFeedBtn')) $('streakGoFeedBtn').hidden = doneToday;
-
-    // Прогресс наград
-    const milestones = [3, 7, 14, 30];
-    const nextTarget = milestones.find((m) => count < m) || null;
-    const roadPct = nextTarget
-        ? Math.min(100, Math.round((count / nextTarget) * 100))
-        : Math.min(100, Math.round((((count % 30) || 30) / 30) * 100));
-
-    if ($('streakRoadFill')) $('streakRoadFill').style.width = `${roadPct}%`;
-    if ($('streakNextMeta')) {
-        $('streakNextMeta').textContent = nextTarget
-            ? `${count} / ${nextTarget} ${pluralDays(nextTarget)}`
-            : `${count} ${pluralDays(count)}`;
-    }
-
-    const stepsBox = $('streakSteps');
-    if (stepsBox) {
-        stepsBox.querySelectorAll('.streak-ms').forEach((el) => {
-            const target = Number(el.dataset.days) || 0;
-            const reached = count >= target;
-            const isNext = nextTarget === target;
-            el.classList.toggle('is-reached', reached);
-            el.classList.toggle('is-next', isNext);
-            const stateEl = el.querySelector('.streak-ms-state');
-            if (!stateEl) return;
-            if (target === 3) {
-                stateEl.textContent = reached ? 'Активно' : `${count} / 3`;
-            } else if (target === 7) {
-                stateEl.textContent = boostLeft ? `Активен · ${boostLeft}` : (reached ? 'Получено' : (isNext ? `${count} / 7` : '7 дней'));
-            } else if (target === 14) {
-                stateEl.textContent = slotLeft ? `Активен · ${slotLeft}` : (reached ? 'Получено' : (isNext ? `${count} / 14` : '14 дней'));
-            } else if (target === 30) {
-                stateEl.textContent = reached ? 'Получено' : (isNext ? `${count} / 30` : '30 дней');
-            }
-        });
-    }
-
-    const hintEl = $('streakHint');
+    const hintEl = $('streakSheetHint');
     if (hintEl) {
-        if (count === 0) {
-            hintEl.textContent = 'Начните серию сегодня — первые 3 дня откроют приоритет анкеты в ленте города';
-        } else if (count < 3) {
-            const left = 3 - count;
-            hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до приоритета анкеты в ленте города`;
-        } else if (count < 7) {
-            const left = 7 - count;
-            hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до бесплатного мини-буста анкеты на 24 часа`;
-        } else if (count < 14) {
-            const left = 14 - count;
-            hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до +1 временного слота для волн на 3 дня`;
-        } else if (count < 30) {
-            const left = 30 - count;
-            hintEl.textContent = `Ещё ${left} ${pluralDays(left)} до бесплатной заморозки серии`;
+        if (doneToday) {
+            hintEl.textContent = 'Сегодняшний день в зачёте — загляните завтра, чтобы огонёк не погас.';
+        } else if (freezePending) {
+            hintEl.textContent = 'Вчера был пропуск — посмотрите 3 анкеты или отправьте 1 волну, и заморозка спасёт серию.';
         } else {
-            const left = 30 - (count % 30);
-            hintEl.textContent = `Максимальный уровень — через ${left} ${pluralDays(left)} начислится +1 заморозка`;
+            hintEl.textContent = 'Посмотрите 3 анкеты или отправьте 1 волну — огонёк продлится на сегодня.';
         }
     }
 
-    // Заморозка
     const prem = isPremium();
     if ($('streakFreezeTitle')) {
         $('streakFreezeTitle').textContent = freezes > 0
@@ -1735,10 +1630,10 @@ function renderStreakUI(d = streakState.data, opts = {}) {
     }
     if ($('streakFreezeSub')) {
         $('streakFreezeSub').textContent = freezes > 0
-            ? 'Сработает автоматически, если пропустите один день — серия не сгорит'
+            ? 'Сработает автоматически, если пропустите день'
             : (prem
-                ? 'Заморозки обновляются каждые 30 дней по подписке Premium (+1 за каждые 30 дней серии)'
-                : 'Автоматически спасает серию при пропуске. В Wave Premium — 2 заморозки каждый месяц');
+                ? 'Обновляется раз в месяц по подписке Premium'
+                : 'Спасёт огонёк при пропуске. В Premium — 2 в месяц');
     }
     const freezeBtn = $('streakFreezeBtn');
     if (freezeBtn) {
@@ -1754,7 +1649,6 @@ function renderStreakUI(d = streakState.data, opts = {}) {
         }
     }
 
-    // Баннер восстановления
     const restoreBox = $('streakRestoreBox');
     if (restoreBox) {
         restoreBox.hidden = !canRestore;
@@ -1772,17 +1666,37 @@ function renderStreakUI(d = streakState.data, opts = {}) {
 
 const renderProfileStreak = renderStreakUI;
 
+let streakSheetOpen = false;
+function openStreakSheet() {
+    const sh = $('streakSheet');
+    if (!sh) return;
+    TG.tap();
+    renderStreakUI(streakState.data);
+    sh.classList.remove('is-closing');
+    if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+    sh.hidden = false;
+    streakSheetOpen = true;
+    TG.back(closeStreakSheet);
+    loadProfileStreak(true).catch(() => {});
+}
+function closeStreakSheet() {
+    const sh = $('streakSheet');
+    if (!sh || sh.hidden) return;
+    streakSheetOpen = false;
+    sh.classList.add('is-closing');
+    setTimeout(() => {
+        sh.hidden = true;
+        sh.classList.remove('is-closing');
+        if (typeof Feed !== 'undefined' && Feed.resetSheetState) Feed.resetSheetState(sh);
+    }, 220);
+    applyBack();
+}
+
 function announceStreakToast(info) {
     if (!info || typeof Feed === 'undefined' || !Feed.toast) return;
     const days = Number(info.streak_count) || 0;
     if (!days) return;
-    if (info.milestone === '7d') {
-        Feed.toast('7 дней на волне! Мини-буст анкеты на 24 часа активирован', { type: 'ok', icon: 'wave', ms: 4400 });
-    } else if (info.milestone === '14d') {
-        Feed.toast('14 дней подряд! Открыт +1 временный слот волн на 3 дня', { type: 'ok', icon: 'wave', ms: 4600 });
-    } else if (info.milestone === '30d') {
-        Feed.toast(`${days} дней на волне! Начислена +1 бесплатная заморозка`, { type: 'ok', icon: 'wave', ms: 4400 });
-    } else if (info.frozen_used) {
+    if (info.frozen_used) {
         Feed.toast(`Заморозка спасла серию · ${days} ${pluralDays(days)} на волне`, { type: 'info', icon: 'wave', ms: 3800 });
     } else {
         Feed.toast(`${days} ${pluralDays(days)} на волне`, { type: 'ok', icon: 'wave', ms: 2800 });
@@ -1800,16 +1714,10 @@ function onStreakEvent(info) {
         daily_actions: 3,
         daily_goal: 3,
         freeze_pending: false,
-        freezes_left: info.freezes_left != null ? info.freezes_left : (streakState.data ? streakState.data.freezes_left : 0),
-        boost_until: info.boost_until || (streakState.data ? streakState.data.boost_until : null),
-        extra_slot_until: info.extra_slot_until || (streakState.data ? streakState.data.extra_slot_until : null),
-        priority_active: (Number(info.streak_count) || 0) >= 3
+        freezes_left: info.freezes_left != null ? info.freezes_left : (streakState.data ? streakState.data.freezes_left : 0)
     };
     renderStreakUI(streakState.data, { pop: true });
     announceStreakToast(info);
-    if (info.milestone === '14d' && typeof Feed !== 'undefined' && Feed.refreshStatus) {
-        Feed.refreshStatus(false);
-    }
 }
 
 async function loadProfileStreak(force = false, announceIfCredited = false) {
@@ -1832,12 +1740,7 @@ async function loadProfileStreak(force = false, announceIfCredited = false) {
             const justCredited = announceIfCredited && !prevDone && res.done_today && (Number(res.streak_count) || 0) > 0;
             renderStreakUI(res, { pop: justCredited });
             if (justCredited) {
-                const c = Number(res.streak_count) || 0;
-                const milestone = c === 7 ? '7d' : (c === 14 ? '14d' : (c >= 30 && c % 30 === 0 ? '30d' : null));
-                announceStreakToast({ streak_count: c, milestone });
-                if (milestone === '14d' && typeof Feed !== 'undefined' && Feed.refreshStatus) {
-                    Feed.refreshStatus(false);
-                }
+                announceStreakToast({ streak_count: Number(res.streak_count) || 0 });
             }
             return res;
         }
@@ -1852,10 +1755,22 @@ async function loadProfileStreak(force = false, announceIfCredited = false) {
     return null;
 }
 
+if ($('profileStreakBtn')) {
+    $('profileStreakBtn').addEventListener('click', openStreakSheet);
+}
+if ($('streakSheetClose')) {
+    $('streakSheetClose').addEventListener('click', () => { TG.tap(); closeStreakSheet(); });
+}
+if ($('streakSheet')) {
+    $('streakSheet').addEventListener('click', (e) => {
+        if (e.target === $('streakSheet') && !$('streakSheet').classList.contains('is-closing')) closeStreakSheet();
+    });
+}
 if ($('streakFreezeBtn')) {
     $('streakFreezeBtn').addEventListener('click', () => {
         if (!isPremium() && (!streakState.data || !(Number(streakState.data.freezes_left) > 0))) {
             TG.pick();
+            closeStreakSheet();
             if (typeof Nav !== 'undefined' && Nav.openPremium) Nav.openPremium();
         }
     });
@@ -1868,24 +1783,20 @@ if ($('streakRestoreBtn')) {
         }
     });
 }
-if ($('streakGoFeedBtn')) {
-    $('streakGoFeedBtn').addEventListener('click', () => {
-        TG.tap();
-        show(FEED);
-    });
-}
 
 document.addEventListener('wave:notification', () => {
     pulseState.fetchedAt = 0;
     streakState.fetchedAt = 0;
-    if (step === DONE) loadProfilePulse(true);
-    if (step === STREAK || step === FEED) loadProfileStreak(true);
+    if (step === DONE) {
+        loadProfilePulse(true);
+        loadProfileStreak(true);
+    }
 });
 
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-        if (step === DONE && Date.now() - pulseState.fetchedAt >= 10000) loadProfilePulse(true);
-        if ((step === STREAK || step === FEED) && Date.now() - streakState.fetchedAt >= 10000) loadProfileStreak(true);
+    if (document.visibilityState === 'visible' && step === DONE) {
+        if (Date.now() - pulseState.fetchedAt >= 10000) loadProfilePulse(true);
+        if (Date.now() - streakState.fetchedAt >= 10000) loadProfileStreak(true);
     }
 });
 

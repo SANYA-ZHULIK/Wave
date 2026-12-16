@@ -11,7 +11,6 @@ const Nav = (() => {
         { go: 'waves',    label: 'Волны', badge: 'waves' },
         { go: 'notifs',   label: 'Уведомления', badge: 'notifs' },
         { go: 'profile',  label: 'Мой профиль' },
-        { go: 'streak',   label: 'На волне', streak: true },
         { go: 'premium',  label: 'Premium', premium: true },
         { go: 'settings', label: 'Настройки' },
         { sep: true },
@@ -19,9 +18,8 @@ const Nav = (() => {
         { go: 'about',    label: 'О нас' },
         { go: 'rules',    label: 'Правила пользования' }
     ];
-    const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, streak: STREAK, premium: PREMIUM, about: ABOUT, rules: RULES, settings: SETTINGS };
+    const SCREEN_OF = { feed: FEED, waves: WAVES, notifs: NOTIFS, profile: DONE, premium: PREMIUM, about: ABOUT, rules: RULES, settings: SETTINGS };
     const hasPremium = () => typeof isPremium === 'function' && isPremium();
-    const MENU_FLAME_SVG = `<svg class="flame-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="menuFlameOuter" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--fl-c1)"/><stop offset="52%" style="stop-color: var(--fl-c2)"/><stop offset="100%" style="stop-color: var(--fl-c3)"/></linearGradient><linearGradient id="menuFlameCore" x1="16" y1="16" x2="16" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color: var(--fl-core1)"/><stop offset="100%" style="stop-color: var(--fl-core2)"/></linearGradient></defs><path d="M16.6 2.6 C17.9 6.6 15.2 9.4 16.3 12.2 C17.1 14.1 19.6 14.3 20.6 12.2 C20.9 11.5 21.1 10.6 21.1 9.8 C24.2 12.3 26.2 16.1 26.2 20.1 C26.2 25.5 21.8 29.4 16 29.4 C10.2 29.4 5.8 25.4 5.8 19.9 C5.8 16.4 7.3 13.4 9.7 11.2 C9.5 12.5 9.9 13.7 10.7 14.5 C10.2 10.7 12.4 5.8 16.6 2.6 Z" fill="url(#menuFlameOuter)"/><path d="M16 16.2 C17.9 18.8 20.6 20.5 20.6 23.4 C20.6 26 18.5 27.8 16 27.8 C13.5 27.8 11.4 26 11.4 23.4 C11.4 20.8 13.8 18.6 16 16.2 Z" fill="url(#menuFlameCore)"/></svg>`;
     const MENU_CROWN_SVG = `<svg class="menu-prem-crown" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="menuCrownGrad" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFF4C8"/><stop offset="48%" stop-color="#EAC56A"/><stop offset="100%" stop-color="#B88224"/></linearGradient></defs><path d="M3.2 8.6L6.9 12.3L12 5.4L17.1 12.3L20.8 8.6L19.1 17.3C18.95 18.18 18.18 18.8 17.3 18.8H6.7C5.82 18.8 5.05 18.18 4.9 17.3L3.2 8.6Z" fill="url(#menuCrownGrad)"/><circle cx="12" cy="4.1" r="1.45" fill="#FFF4C8"/><circle cx="2.9" cy="7.3" r="1.25" fill="#F6DC94"/><circle cx="21.1" cy="7.3" r="1.25" fill="#EAC56A"/><rect x="6" y="19.9" width="12" height="1.7" rx="0.85" fill="url(#menuCrownGrad)" opacity="0.92"/></svg>`;
     const BELL_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="var(--sec-soft)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
     const EMPTY_NOTIF_BELL_SVG = `
@@ -133,15 +131,6 @@ const Nav = (() => {
                 pill.id = 'drawerPremPill';
                 pill.hidden = !hasPremium();
                 b.appendChild(pill);
-            } else if (m.streak) {
-                b.appendChild(el('span', 'menu-label', m.label));
-                const pill = el('span', 'menu-streak-pill is-cold');
-                pill.id = 'drawerStreakPill';
-                pill.insertAdjacentHTML('beforeend', MENU_FLAME_SVG);
-                const num = el('span', '', '0');
-                num.id = 'drawerStreakNum';
-                pill.appendChild(num);
-                b.appendChild(pill);
             } else {
                 b.appendChild(el('span', 'menu-label', m.label));
             }
@@ -167,7 +156,6 @@ const Nav = (() => {
         if (profile.photo_url) { const im = new Image(); im.alt = ''; im.src = profile.photo_url; a.textContent = ''; a.appendChild(im); }
         const pill = $('drawerPremPill');
         if (pill) pill.hidden = !hasPremium();
-        if (typeof syncDrawerStreakPill === 'function') syncDrawerStreakPill();
     }
     function updateBadges(s) {
         const incoming = s.incoming || 0;
@@ -254,7 +242,7 @@ const Nav = (() => {
             return !!document.querySelector('.sheet:not([hidden]), .photo-viewer:not([hidden]), .match-overlay:not([hidden])');
         }
         function canEdgeOpen() {
-            return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS || step === PREMIUM || step === STREAK) && !hasBlockingModal();
+            return isComplete() && (step === WAVES || step === NOTIFS || step === DONE || step === ABOUT || step === RULES || step === SETTINGS || step === PREMIUM) && !hasBlockingModal();
         }
 
         function bindActive() {
@@ -384,7 +372,6 @@ const Nav = (() => {
         else if (key === 'waves') Feed.openWaves();
         else if (key === 'notifs') openNotifs();
         else if (key === 'profile') { renderDone(); show(DONE); }
-        else if (key === 'streak') openStreak();
         else if (key === 'premium') openPremium();
         else if (key === 'edit') editProfile();
         else if (key === 'settings') { TG.tap(); renderSettings(); show(SETTINGS); $('settingsBody').scrollTop = 0; }
@@ -1141,12 +1128,6 @@ const Nav = (() => {
         }, 60);
     }
 
-    function openStreak() {
-        TG.tap();
-        show(STREAK);
-        markActive();
-    }
-
     function openPremium() {
         TG.tap();
         renderPremium();
@@ -1556,12 +1537,16 @@ const Nav = (() => {
                 Feed.initSheetSwipe($('inviteSheet'), closeInviteSheet);
             }
         }
+        if ($('streakSheet') && typeof Feed !== 'undefined' && Feed.initSheetSwipe && typeof closeStreakSheet === 'function') {
+            Feed.initSheetSwipe($('streakSheet'), closeStreakSheet);
+        }
         initPwaInstall();
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if ($('themeSheet') && !$('themeSheet').hidden) closeThemeSheet();
                 if ($('inviteSheet') && !$('inviteSheet').hidden) closeInviteSheet();
                 if ($('pwaInstallSheet') && !$('pwaInstallSheet').hidden) closePwaSheet();
+                if ($('streakSheet') && !$('streakSheet').hidden && typeof closeStreakSheet === 'function') closeStreakSheet();
             }
         });
         if ($('setHapticRow')) $('setHapticRow').addEventListener('click', onSetHaptic);
@@ -1651,5 +1636,5 @@ const Nav = (() => {
         }
     }
     init();
-    return { renderDrawer, markActive, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet, openPremium, renderPremium, openStreak, syncPremiumUI };
+    return { renderDrawer, markActive, openNotifs, reloadNotifs: loadNotifs, go, renderSettings, openThemeSheet, openInvite: openInviteSheet, openPremium, renderPremium, syncPremiumUI };
 })();

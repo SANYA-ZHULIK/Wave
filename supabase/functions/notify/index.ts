@@ -48,7 +48,7 @@ const TEXT = {
   ended: (d) => `Волна${d.name ? ' с ' + d.name : ''} завершена — слот свободен.`,
   streak_risk: (d) => {
     const days = Math.max(1, Number(d.days) || 2);
-    return `🌊 Твоя волна (${days} дн.) остынет через 3 часа. Загляни в ленту на минуту, чтобы сохранить приоритет анкеты.`;
+    return `🔥 Твой огонёк (${days} дн.) погаснет через 3 часа. Загляни в ленту на минуту, чтобы сохранить серию.`;
   },
   streak_frozen: (d) => {
     const days = Math.max(1, Number(d.days) || 2);
@@ -57,18 +57,14 @@ const TEXT = {
   },
   streak_lost: (d) => {
     const days = Math.max(3, Number(d.days) || 3);
-    return `🌊 Серия из ${days} ${daysWord(days)} прервалась. В течение 24 часов её можно вернуть и не терять прогресс до следующей награды.`;
+    return `🔥 Серия из ${days} ${daysWord(days)} прервалась. В течение 24 часов её можно вернуть и не терять огонёк.`;
   },
-  streak_reward_7: () => '🔥 7 дней на волне! Твоя анкета получила мини-буст в ленте города на 24 часа.',
-  streak_reward_14: () => '🌊 14 дней подряд! Открыли для тебя +1 временный слот для волн на 3 дня.',
 };
 
 const BTN_LABEL = {
   streak_risk: 'Открыть ленту',
   streak_frozen: 'Перейти в Wave',
   streak_lost: 'Восстановить за 35 ⭐',
-  streak_reward_7: 'Посмотреть статистику',
-  streak_reward_14: 'Открыть Wave',
 };
 
 Deno.serve(async (req) => {
