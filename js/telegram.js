@@ -24,8 +24,12 @@ const PALETTES = [
     { id: 'emerald', label: 'Emerald',  pair: 'Изумруд · Шампань',   darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
     { id: 'amber',   label: 'Amber',    pair: 'Кобальт · Янтарь',    darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
     { id: 'mono',    label: 'Graphite', pair: 'Графит · Циан',       darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
-    { id: 'gold',    label: 'Onyx',     pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
-    { id: 'aurora',  label: 'Aurora',   pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true }
+    { id: 'gold',     label: 'Onyx',      pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
+    { id: 'aurora',   label: 'Aurora',    pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true },
+    { id: 'velvet',   label: 'Velvet',    pair: 'Бархат · Рубин',       darkBg: '#0A0408', lightBg: '#F5EAEF', accent: '#FB7185', sec: '#E11D48', premium: true },
+    { id: 'rosegold', label: 'Rose Gold', pair: 'Розовое золото',       darkBg: '#0C0809', lightBg: '#F5ECEA', accent: '#F4BEB4', sec: '#C97B6E', premium: true },
+    { id: 'obsidian', label: 'Obsidian',  pair: 'Монохром · Хрусталь',  darkBg: '#040507', lightBg: '#E8ECF2', accent: '#F1F5F9', sec: '#60A5FA', premium: true },
+    { id: 'solaris',  label: 'Solaris',   pair: 'Мандарин · Маджента',  darkBg: '#0B050F', lightBg: '#F6EBF0', accent: '#FF9F5A', sec: '#FF3D8B', premium: true }
 ];
 const PALETTE_MAP = PALETTES.reduce((acc, p) => { acc[p.id] = p; return acc; }, {});
 

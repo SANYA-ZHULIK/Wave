@@ -2133,7 +2133,10 @@ const Feed = (() => {
         spot.classList.toggle('is-dimmed', cur.id === 'swipe');
 
         // Позиционируем компактную карточку подсказки внутри рабочей области ленты
-        const cardW = Math.round(Math.min(380, areaW - 32));
+        const isFeatureBottom = onboardMode === 'feature' && cur.placement === 'bottom';
+        const cardW = isFeatureBottom
+            ? Math.round(Math.min(408, Math.max(240, sw - 24)))
+            : Math.round(Math.min(380, areaW - 32));
         cardBox.style.width = cardW + 'px';
         cardBox.style.right = 'auto';
         cardBox.style.margin = '0';
@@ -2141,10 +2144,10 @@ const Feed = (() => {
         const cardRect = cardBox.getBoundingClientRect();
         const cardH = Math.max(150, cardBox.offsetHeight || cardRect.height || 184);
         const targetCx = sx + sw / 2;
-        const desiredLeft = cur.placement === 'bottom'
-            ? targetCx - cardW / 2
-            : targetCx - cardW / 2;
-        const cardLeft = Math.max(areaLeft + 16, Math.min(areaRight - cardW - 16, desiredLeft));
+        const desiredLeft = targetCx - cardW / 2;
+        const cardLeft = isFeatureBottom
+            ? Math.round(sx + (sw - cardW) / 2)
+            : Math.max(areaLeft + 16, Math.min(areaRight - cardW - 16, desiredLeft));
 
         const deckCard = step === FEED ? document.querySelector('#deck .deck-card') : null;
         const deckRect = deckCard ? deckCard.getBoundingClientRect() : null;
@@ -2159,7 +2162,8 @@ const Feed = (() => {
 
         if (cur.placement === 'bottom') {
             if (onboardMode === 'feature') {
-                cardTop = Math.max(safeTop, Math.min(vh - cardH - 12, sy + sh - cardH));
+                const sideInset = Math.max(10, Math.round(cardLeft - sx));
+                cardTop = Math.max(safeTop, Math.round(sy + sh - cardH - sideInset));
             } else {
                 const anchorBottom = deckRect && deckRect.height > 20 ? Math.min(vh - 20, deckBottom - 14) : (vh - 24);
                 cardTop = Math.max(safeTop, Math.min(vh - cardH - 16, anchorBottom - cardH));

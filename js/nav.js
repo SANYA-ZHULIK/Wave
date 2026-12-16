@@ -523,8 +523,12 @@ const Nav = (() => {
         { id: 'emerald', label: 'Emerald',  pair: 'Изумруд · Шампань',   darkBg: '#061712', lightBg: '#DCEBE4', accent: '#F0C46C', sec: '#34D399' },
         { id: 'amber',   label: 'Amber',    pair: 'Кобальт · Янтарь',    darkBg: '#081126', lightBg: '#DFE6F4', accent: '#F6BE5C', sec: '#60A5FA' },
         { id: 'mono',    label: 'Graphite', pair: 'Графит · Циан',       darkBg: '#0D1015', lightBg: '#E2E5EB', accent: '#56DCF0', sec: '#94A3B8' },
-        { id: 'gold',    label: 'Onyx',     pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
-        { id: 'aurora',  label: 'Aurora',   pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true }
+        { id: 'gold',     label: 'Onyx',      pair: 'OLED · Жидкое золото', darkBg: '#050507', lightBg: '#F3EFE7', accent: '#EAC56A', sec: '#C68E32', premium: true },
+        { id: 'aurora',   label: 'Aurora',    pair: 'Северное сияние',      darkBg: '#050915', lightBg: '#E4EFF6', accent: '#5EEAD4', sec: '#E879F9', premium: true },
+        { id: 'velvet',   label: 'Velvet',    pair: 'Бархат · Рубин',       darkBg: '#0A0408', lightBg: '#F5EAEF', accent: '#FB7185', sec: '#E11D48', premium: true },
+        { id: 'rosegold', label: 'Rose Gold', pair: 'Розовое золото',       darkBg: '#0C0809', lightBg: '#F5ECEA', accent: '#F4BEB4', sec: '#C97B6E', premium: true },
+        { id: 'obsidian', label: 'Obsidian',  pair: 'Монохром · Хрусталь',  darkBg: '#040507', lightBg: '#E8ECF2', accent: '#F1F5F9', sec: '#60A5FA', premium: true },
+        { id: 'solaris',  label: 'Solaris',   pair: 'Мандарин · Маджента',  darkBg: '#0B050F', lightBg: '#F6EBF0', accent: '#FF9F5A', sec: '#FF3D8B', premium: true }
     ];
     const PALETTE_CHECK_SVG = `<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -553,15 +557,24 @@ const Nav = (() => {
         if (container.querySelector('.set-palette-opt')) return;
         const list = getPalettes();
         container.innerHTML = '';
+        let premDividerAdded = false;
         list.forEach((p) => {
-            const btn = el('button', 'set-palette-opt');
+            if (p.premium && !premDividerAdded) {
+                premDividerAdded = true;
+                const div = el('div', 'set-palette-divider');
+                div.setAttribute('aria-hidden', 'true');
+                div.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2l1.65 4.15L14 7l-4.35 1.65L8 12.8l-1.65-4.15L2 7l4.35-1.65L8 1.2z"/></svg><span>Эксклюзивные · Premium</span>';
+                container.appendChild(div);
+            }
+            const btn = el('button', 'set-palette-opt' + (p.premium ? ` is-prem-pal is-pal-${p.id}` : ''));
             btn.type = 'button';
             btn.dataset.palette = p.id;
+            if (p.premium) btn.dataset.premium = '1';
             btn.setAttribute('role', 'radio');
             btn.setAttribute('aria-checked', 'false');
 
             const top = el('span', 'set-palette-top');
-            const swatch = el('span', 'set-palette-swatch');
+            const swatch = el('span', 'set-palette-swatch' + (p.premium ? ` is-luxe-${p.id}` : ''));
             swatch.setAttribute('aria-hidden', 'true');
             swatch.style.setProperty('--sw-bg', p.darkBg);
             swatch.style.setProperty('--sw-l-bg', p.lightBg);
@@ -572,7 +585,13 @@ const Nav = (() => {
             check.setAttribute('aria-hidden', 'true');
             check.innerHTML = PALETTE_CHECK_SVG;
 
-            top.append(swatch, check);
+            if (p.premium) {
+                const mark = el('span', 'set-palette-prem-mark', 'Premium');
+                mark.setAttribute('aria-hidden', 'true');
+                top.append(swatch, mark, check);
+            } else {
+                top.append(swatch, check);
+            }
             const meta = el('span', 'set-palette-meta');
             meta.appendChild(el('span', 'set-palette-name', p.label));
             if (p.pair) meta.appendChild(el('span', 'set-palette-pair', p.pair));
@@ -1196,19 +1215,22 @@ const Nav = (() => {
             markActive();
             setTimeout(() => {
                 const grid = $('setPaletteGrid');
-                const goldEl = grid ? grid.querySelector('[data-palette="gold"]') : null;
-                const auroraEl = grid ? grid.querySelector('[data-palette="aurora"]') : null;
-                const anchor = goldEl || auroraEl || grid;
+                const premEls = grid ? Array.prototype.slice.call(grid.querySelectorAll('.set-palette-opt[data-premium="1"]')) : [];
+                const anchor = premEls[premEls.length - 1] || grid;
                 if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: 'instant', block: 'end' });
                 setTimeout(() => spot(anchor, {
                     getRect: () => {
-                        if (!goldEl || !auroraEl) return anchor ? anchor.getBoundingClientRect() : null;
-                        const r1 = goldEl.getBoundingClientRect();
-                        const r2 = auroraEl.getBoundingClientRect();
-                        const left = Math.min(r1.left, r2.left);
-                        const top = Math.min(r1.top, r2.top);
-                        const right = Math.max(r1.right, r2.right);
-                        const bottom = Math.max(r1.bottom, r2.bottom);
+                        if (!premEls.length) return anchor ? anchor.getBoundingClientRect() : null;
+                        let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+                        premEls.forEach((n) => {
+                            const r = n.getBoundingClientRect();
+                            if (r.width <= 0 || r.height <= 0) return;
+                            left = Math.min(left, r.left);
+                            top = Math.min(top, r.top);
+                            right = Math.max(right, r.right);
+                            bottom = Math.max(bottom, r.bottom);
+                        });
+                        if (!Number.isFinite(left)) return null;
                         return { left, top, right, bottom, width: right - left, height: bottom - top };
                     },
                     placement: 'above',
@@ -1216,7 +1238,7 @@ const Nav = (() => {
                     padX: 6,
                     padY: 6,
                     title: 'Эксклюзивное оформление',
-                    desc: 'Премиум-палитры Onyx и Aurora доступны прямо здесь, а возле вашего имени появится золотая звезда Wave Premium.'
+                    desc: 'Эксклюзивные премиум-палитры доступны прямо здесь, а возле вашего имени появится золотая звезда Wave Premium.'
                 }), 90);
             }, 140);
             return;

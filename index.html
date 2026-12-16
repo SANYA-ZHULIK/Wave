@@ -52,8 +52,12 @@
                     emerald: { dark: '#061712', light: '#DCEBE4' },
                     amber:   { dark: '#081126', light: '#DFE6F4' },
                     mono:    { dark: '#0D1015', light: '#E2E5EB' },
-                    gold:    { dark: '#050507', light: '#F3EFE7' },
-                    aurora:  { dark: '#050915', light: '#E4EFF6' }
+                    gold:     { dark: '#050507', light: '#F3EFE7' },
+                    aurora:   { dark: '#050915', light: '#E4EFF6' },
+                    velvet:   { dark: '#0A0408', light: '#F5EAEF' },
+                    rosegold: { dark: '#0C0809', light: '#F5ECEA' },
+                    obsidian: { dark: '#040507', light: '#E8ECF2' },
+                    solaris:  { dark: '#0B050F', light: '#F6EBF0' }
                 };
                 var isLight = localStorage.getItem('wave_theme') === 'light';
                 var pal = localStorage.getItem('wave_palette') || 'wave';
@@ -100,11 +104,11 @@
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
-    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=89">
+    <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=90">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
     <link rel="preload" as="script" data-wave-script href="js/landing.js?v=111">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=128">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=115">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=129">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=116">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -130,7 +134,7 @@
 
     <link
         rel="stylesheet"
-        href="css/base.css?v=99"
+        href="css/base.css?v=100"
     >
 
     <link
@@ -145,7 +149,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=150"
+        href="css/auth.css?v=151"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -1585,6 +1589,50 @@
                                     <span class="set-palette-pair">Северное сияние</span>
                                 </span>
                             </button>
+                            <button type="button" class="set-palette-opt is-prem-pal is-pal-velvet" data-palette="velvet" data-premium="1" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch is-luxe-velvet" aria-hidden="true" style="--sw-bg:#0A0408;--sw-l-bg:#F5EAEF;--sw-accent:#FB7185;--sw-sec:#E11D48"></span>
+                                    <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Velvet</span>
+                                    <span class="set-palette-pair">Бархат · Рубин</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt is-prem-pal is-pal-rosegold" data-palette="rosegold" data-premium="1" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch is-luxe-rosegold" aria-hidden="true" style="--sw-bg:#0C0809;--sw-l-bg:#F5ECEA;--sw-accent:#F4BEB4;--sw-sec:#C97B6E"></span>
+                                    <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Rose Gold</span>
+                                    <span class="set-palette-pair">Розовое золото</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt is-prem-pal is-pal-obsidian" data-palette="obsidian" data-premium="1" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch is-luxe-obsidian" aria-hidden="true" style="--sw-bg:#040507;--sw-l-bg:#E8ECF2;--sw-accent:#F1F5F9;--sw-sec:#60A5FA"></span>
+                                    <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Obsidian</span>
+                                    <span class="set-palette-pair">Монохром · Хрусталь</span>
+                                </span>
+                            </button>
+                            <button type="button" class="set-palette-opt is-prem-pal is-pal-solaris" data-palette="solaris" data-premium="1" role="radio" aria-checked="false">
+                                <span class="set-palette-top">
+                                    <span class="set-palette-swatch is-luxe-solaris" aria-hidden="true" style="--sw-bg:#0B050F;--sw-l-bg:#F6EBF0;--sw-accent:#FF9F5A;--sw-sec:#FF3D8B"></span>
+                                    <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                                    <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                                </span>
+                                <span class="set-palette-meta">
+                                    <span class="set-palette-name">Solaris</span>
+                                    <span class="set-palette-pair">Мандарин · Маджента</span>
+                                </span>
+                            </button>
                         </div>
                     </div>
 
@@ -1811,7 +1859,7 @@
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Эксклюзивное оформление</span>
                             </div>
-                            <p class="prem-perk-desc">Темы Onyx и Aurora и золотая звезда возле имени</p>
+                            <p class="prem-perk-desc">Эксклюзивные премиум-темы оформления и золотая звезда возле имени</p>
                         </div>
                         <span class="prem-perk-go" aria-hidden="true">
                             <span class="prem-perk-sep"></span>

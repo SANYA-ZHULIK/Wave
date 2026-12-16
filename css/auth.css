@@ -9140,6 +9140,47 @@ html.is-miniapp .web-sub-back {
     border-color: rgba(94, 234, 212, 0.78);
     box-shadow: 0 6px 20px rgba(94, 234, 212, 0.2);
 }
+.set-palette-opt.is-pal-velvet {
+    background:
+        radial-gradient(110% 100% at 100% 0%, rgba(251, 113, 133, 0.22) 0%, transparent 65%),
+        linear-gradient(145deg, #160710 0%, #0A0408 100%);
+    border-color: rgba(251, 113, 133, 0.34);
+}
+.set-palette-opt.is-pal-velvet.selected {
+    border-color: rgba(253, 164, 175, 0.78);
+    box-shadow: 0 6px 20px rgba(225, 29, 72, 0.24);
+}
+.set-palette-opt.is-pal-rosegold {
+    background:
+        radial-gradient(110% 100% at 100% 0%, rgba(244, 190, 180, 0.22) 0%, transparent 65%),
+        linear-gradient(145deg, #191112 0%, #0C0809 100%);
+    border-color: rgba(244, 190, 180, 0.32);
+}
+.set-palette-opt.is-pal-rosegold.selected {
+    border-color: rgba(250, 217, 210, 0.78);
+    box-shadow: 0 6px 20px rgba(201, 123, 110, 0.24);
+}
+.set-palette-opt.is-pal-obsidian {
+    background:
+        radial-gradient(100% 100% at 100% 0%, rgba(147, 197, 253, 0.18) 0%, transparent 65%),
+        linear-gradient(145deg, #0E1118 0%, #040507 100%);
+    border-color: rgba(226, 232, 240, 0.28);
+}
+.set-palette-opt.is-pal-obsidian.selected {
+    border-color: rgba(255, 255, 255, 0.75);
+    box-shadow: 0 6px 20px rgba(147, 197, 253, 0.2);
+}
+.set-palette-opt.is-pal-solaris {
+    background:
+        radial-gradient(90% 90% at 0% 0%, rgba(255, 159, 90, 0.22) 0%, transparent 65%),
+        radial-gradient(90% 90% at 100% 100%, rgba(255, 61, 139, 0.22) 0%, transparent 65%),
+        #0B050F;
+    border-color: rgba(255, 120, 110, 0.38);
+}
+.set-palette-opt.is-pal-solaris.selected {
+    border-color: rgba(255, 159, 90, 0.8);
+    box-shadow: 0 6px 20px rgba(255, 61, 139, 0.24);
+}
 
 .set-palette-swatch.is-luxe-gold {
     background: linear-gradient(135deg, #171209 0%, #050507 100%);
@@ -9161,6 +9202,46 @@ html.is-miniapp .web-sub-back {
 .set-palette-swatch.is-luxe-aurora::after {
     background: linear-gradient(135deg, #A855F7, #F472B6);
 }
+.set-palette-swatch.is-luxe-velvet {
+    background: linear-gradient(135deg, #210915 0%, #0A0408 100%);
+    border-color: rgba(251, 113, 133, 0.52);
+}
+.set-palette-swatch.is-luxe-velvet::before {
+    background: linear-gradient(135deg, #E11D48, #881337);
+}
+.set-palette-swatch.is-luxe-velvet::after {
+    background: linear-gradient(135deg, #FFE4E6, #FB7185 55%, #BE123C);
+}
+.set-palette-swatch.is-luxe-rosegold {
+    background: linear-gradient(135deg, #201516 0%, #0C0809 100%);
+    border-color: rgba(244, 190, 180, 0.52);
+}
+.set-palette-swatch.is-luxe-rosegold::before {
+    background: linear-gradient(135deg, #C97B6E, #8A453A);
+}
+.set-palette-swatch.is-luxe-rosegold::after {
+    background: linear-gradient(135deg, #FFF0EC, #F4BEB4 55%, #C97B6E);
+}
+.set-palette-swatch.is-luxe-obsidian {
+    background: linear-gradient(135deg, #131823 0%, #040507 100%);
+    border-color: rgba(226, 232, 240, 0.48);
+}
+.set-palette-swatch.is-luxe-obsidian::before {
+    background: linear-gradient(135deg, #93C5FD, #2563EB);
+}
+.set-palette-swatch.is-luxe-obsidian::after {
+    background: linear-gradient(135deg, #FFFFFF, #CBD5E1);
+}
+.set-palette-swatch.is-luxe-solaris {
+    background: linear-gradient(135deg, #220B1C 0%, #0B050F 100%);
+    border-color: rgba(255, 159, 90, 0.55);
+}
+.set-palette-swatch.is-luxe-solaris::before {
+    background: linear-gradient(135deg, #FF3D8B, #BE185D);
+}
+.set-palette-swatch.is-luxe-solaris::after {
+    background: linear-gradient(135deg, #FFD3A3, #FF9F5A 55%, #FF4D8D);
+}
 
 [data-theme="light"] .set-palette-opt.is-pal-gold {
     background:
@@ -9174,6 +9255,31 @@ html.is-miniapp .web-sub-back {
         radial-gradient(90% 90% at 100% 100%, rgba(168, 85, 247, 0.18) 0%, transparent 65%),
         #EDF5FA;
     border-color: rgba(124, 58, 237, 0.28);
+}
+[data-theme="light"] .set-palette-opt.is-pal-velvet {
+    background:
+        radial-gradient(110% 100% at 100% 0%, rgba(244, 63, 94, 0.18) 0%, transparent 65%),
+        #FBF3F6;
+    border-color: rgba(190, 18, 60, 0.3);
+}
+[data-theme="light"] .set-palette-opt.is-pal-rosegold {
+    background:
+        radial-gradient(110% 100% at 100% 0%, rgba(212, 138, 125, 0.22) 0%, transparent 65%),
+        #FCF5F4;
+    border-color: rgba(159, 83, 71, 0.3);
+}
+[data-theme="light"] .set-palette-opt.is-pal-obsidian {
+    background:
+        radial-gradient(100% 100% at 100% 0%, rgba(37, 99, 235, 0.14) 0%, transparent 65%),
+        #F3F6FA;
+    border-color: rgba(51, 65, 85, 0.28);
+}
+[data-theme="light"] .set-palette-opt.is-pal-solaris {
+    background:
+        radial-gradient(90% 90% at 0% 0%, rgba(249, 115, 22, 0.18) 0%, transparent 65%),
+        radial-gradient(90% 90% at 100% 100%, rgba(219, 39, 119, 0.16) 0%, transparent 65%),
+        #FCF4F8;
+    border-color: rgba(219, 39, 119, 0.28);
 }
 
 /* 1. Активная тема «Оникс» (gold): OLED-чёрный + золотое сияние + жидкое золото */
@@ -9273,6 +9379,188 @@ html.is-miniapp .web-sub-back {
     background:
         radial-gradient(75% 42% at 10% 0%, rgba(45, 212, 191, 0.18) 0%, transparent 65%),
         radial-gradient(75% 42% at 92% 6%, rgba(168, 85, 247, 0.14) 0%, transparent 65%),
+        var(--l-bg);
+}
+
+/* 3. Активная тема Velvet (velvet): глубокий бархат + рубин */
+:root[data-palette="velvet"]:not([data-theme="light"]) .feed-screen,
+:root[data-palette="velvet"]:not([data-theme="light"]) .auth-screen {
+    background:
+        radial-gradient(88% 44% at 50% 0%, rgba(225, 29, 72, 0.18) 0%, rgba(251, 113, 133, 0.05) 48%, transparent 74%),
+        #0A0408;
+}
+:root[data-palette="velvet"]:not([data-theme="light"]) .drawer {
+    background:
+        radial-gradient(110% 45% at 0% 0%, rgba(225, 29, 72, 0.15) 0%, transparent 62%),
+        #0F060C;
+    border-right: 1px solid rgba(251, 113, 133, 0.22);
+}
+:root[data-palette="velvet"]:not([data-theme="light"]) .set-group,
+:root[data-palette="velvet"]:not([data-theme="light"]) .prof-pulse-card,
+:root[data-palette="velvet"]:not([data-theme="light"]) .card,
+:root[data-palette="velvet"]:not([data-theme="light"]) .sheet-box {
+    border-color: rgba(251, 113, 133, 0.2);
+}
+:root[data-palette="velvet"] .btn-primary,
+:root[data-palette="velvet"] .w-btn.ok,
+:root[data-palette="velvet"] .notif-empty-cta,
+:root[data-palette="velvet"] .slot-bar.full,
+:root[data-palette="velvet"] .waves-slot-pip.is-used {
+    background: linear-gradient(135deg, #FDA4AF 0%, #FB7185 48%, #E11D48 100%);
+    color: #1A040B;
+    border-color: rgba(254, 205, 211, 0.45);
+}
+:root[data-palette="velvet"] .w-toggle.on {
+    background: linear-gradient(135deg, rgba(253, 164, 175, 0.3), rgba(225, 29, 72, 0.26));
+    border-color: rgba(251, 113, 133, 0.78);
+}
+:root[data-palette="velvet"]:not([data-theme="light"]) .feed-act-wave {
+    background: linear-gradient(135deg, rgba(251, 113, 133, 0.24) 0%, rgba(225, 29, 72, 0.22) 100%);
+    border-color: rgba(251, 113, 133, 0.7);
+    box-shadow: 0 8px 24px rgba(225, 29, 72, 0.28);
+}
+:root[data-palette="velvet"][data-theme="light"] .feed-screen,
+:root[data-palette="velvet"][data-theme="light"] .auth-screen {
+    background:
+        radial-gradient(90% 42% at 50% 0%, rgba(244, 63, 94, 0.16) 0%, transparent 68%),
+        var(--l-bg);
+}
+
+/* 4. Активная тема Rose Gold (rosegold): ювелирное розовое золото */
+:root[data-palette="rosegold"]:not([data-theme="light"]) .feed-screen,
+:root[data-palette="rosegold"]:not([data-theme="light"]) .auth-screen {
+    background:
+        radial-gradient(92% 42% at 50% 0%, rgba(244, 190, 180, 0.14) 0%, rgba(201, 123, 110, 0.05) 46%, transparent 72%),
+        #0C0809;
+}
+:root[data-palette="rosegold"]:not([data-theme="light"]) .drawer {
+    background:
+        radial-gradient(110% 45% at 0% 0%, rgba(244, 190, 180, 0.12) 0%, transparent 60%),
+        #110B0C;
+    border-right: 1px solid rgba(244, 190, 180, 0.2);
+}
+:root[data-palette="rosegold"]:not([data-theme="light"]) .set-group,
+:root[data-palette="rosegold"]:not([data-theme="light"]) .prof-pulse-card,
+:root[data-palette="rosegold"]:not([data-theme="light"]) .card,
+:root[data-palette="rosegold"]:not([data-theme="light"]) .sheet-box {
+    border-color: rgba(244, 190, 180, 0.19);
+}
+:root[data-palette="rosegold"] .btn-primary,
+:root[data-palette="rosegold"] .w-btn.ok,
+:root[data-palette="rosegold"] .notif-empty-cta,
+:root[data-palette="rosegold"] .slot-bar.full,
+:root[data-palette="rosegold"] .waves-slot-pip.is-used {
+    background: linear-gradient(135deg, #FFF0EC 0%, #F4BEB4 48%, #C97B6E 100%);
+    color: #1B0E0D;
+    border-color: rgba(250, 217, 210, 0.45);
+}
+:root[data-palette="rosegold"] .w-toggle.on {
+    background: linear-gradient(135deg, rgba(250, 217, 210, 0.28), rgba(201, 123, 110, 0.26));
+    border-color: rgba(244, 190, 180, 0.78);
+}
+:root[data-palette="rosegold"]:not([data-theme="light"]) .feed-act-wave {
+    background: linear-gradient(135deg, rgba(244, 190, 180, 0.22) 0%, rgba(201, 123, 110, 0.2) 100%);
+    border-color: rgba(244, 190, 180, 0.68);
+    box-shadow: 0 8px 24px rgba(201, 123, 110, 0.26);
+}
+:root[data-palette="rosegold"][data-theme="light"] .feed-screen,
+:root[data-palette="rosegold"][data-theme="light"] .auth-screen {
+    background:
+        radial-gradient(92% 42% at 50% 0%, rgba(212, 138, 125, 0.18) 0%, transparent 68%),
+        var(--l-bg);
+}
+
+/* 5. Активная тема Obsidian (obsidian): OLED-монохром + хрусталь */
+:root[data-palette="obsidian"]:not([data-theme="light"]) .feed-screen,
+:root[data-palette="obsidian"]:not([data-theme="light"]) .auth-screen {
+    background:
+        radial-gradient(88% 40% at 50% 0%, rgba(147, 197, 253, 0.12) 0%, rgba(241, 245, 249, 0.03) 48%, transparent 72%),
+        #040507;
+}
+:root[data-palette="obsidian"]:not([data-theme="light"]) .drawer {
+    background:
+        radial-gradient(110% 45% at 0% 0%, rgba(147, 197, 253, 0.1) 0%, transparent 60%),
+        #07090D;
+    border-right: 1px solid rgba(226, 232, 240, 0.16);
+}
+:root[data-palette="obsidian"]:not([data-theme="light"]) .set-group,
+:root[data-palette="obsidian"]:not([data-theme="light"]) .prof-pulse-card,
+:root[data-palette="obsidian"]:not([data-theme="light"]) .card,
+:root[data-palette="obsidian"]:not([data-theme="light"]) .sheet-box {
+    border-color: rgba(226, 232, 240, 0.16);
+}
+:root[data-palette="obsidian"] .btn-primary,
+:root[data-palette="obsidian"] .w-btn.ok,
+:root[data-palette="obsidian"] .notif-empty-cta,
+:root[data-palette="obsidian"] .slot-bar.full,
+:root[data-palette="obsidian"] .waves-slot-pip.is-used {
+    background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 55%, #93C5FD 100%);
+    color: #06090F;
+    border-color: rgba(255, 255, 255, 0.5);
+}
+:root[data-palette="obsidian"] .w-toggle.on {
+    background: linear-gradient(135deg, rgba(241, 245, 249, 0.26), rgba(147, 197, 253, 0.28));
+    border-color: rgba(226, 232, 240, 0.78);
+}
+:root[data-palette="obsidian"]:not([data-theme="light"]) .feed-act-wave {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(147, 197, 253, 0.22) 100%);
+    border-color: rgba(226, 232, 240, 0.68);
+    box-shadow: 0 8px 24px rgba(147, 197, 253, 0.22);
+}
+:root[data-palette="obsidian"][data-theme="light"] .feed-screen,
+:root[data-palette="obsidian"][data-theme="light"] .auth-screen {
+    background:
+        radial-gradient(90% 42% at 50% 0%, rgba(37, 99, 235, 0.11) 0%, transparent 68%),
+        var(--l-bg);
+}
+
+/* 6. Активная тема Solaris (solaris): мандарин + маджента */
+:root[data-palette="solaris"]:not([data-theme="light"]) .feed-screen,
+:root[data-palette="solaris"]:not([data-theme="light"]) .auth-screen {
+    background:
+        radial-gradient(75% 44% at 12% 0%, rgba(255, 159, 90, 0.17) 0%, transparent 65%),
+        radial-gradient(75% 44% at 90% 8%, rgba(255, 61, 139, 0.17) 0%, transparent 65%),
+        #0B050F;
+}
+:root[data-palette="solaris"]:not([data-theme="light"]) .drawer {
+    background:
+        radial-gradient(110% 45% at 0% 0%, rgba(255, 159, 90, 0.13) 0%, transparent 60%),
+        radial-gradient(100% 45% at 100% 100%, rgba(255, 61, 139, 0.13) 0%, transparent 60%),
+        #110716;
+    border-right: 1px solid rgba(255, 111, 168, 0.22);
+}
+:root[data-palette="solaris"]:not([data-theme="light"]) .set-group,
+:root[data-palette="solaris"]:not([data-theme="light"]) .prof-pulse-card,
+:root[data-palette="solaris"]:not([data-theme="light"]) .card,
+:root[data-palette="solaris"]:not([data-theme="light"]) .sheet-box {
+    border-color: rgba(255, 120, 110, 0.22);
+}
+:root[data-palette="solaris"] .btn-primary,
+:root[data-palette="solaris"] .w-btn.ok,
+:root[data-palette="solaris"] .notif-empty-cta,
+:root[data-palette="solaris"] .slot-bar.full,
+:root[data-palette="solaris"] .waves-slot-pip.is-used {
+    background: linear-gradient(135deg, #FFC18E 0%, #FF8A4C 45%, #FF3D8B 100%);
+    color: #1C0A05;
+    border-color: rgba(255, 193, 142, 0.45);
+}
+:root[data-palette="solaris"] .w-toggle.on {
+    background: linear-gradient(135deg, rgba(255, 159, 90, 0.3), rgba(255, 61, 139, 0.26));
+    border-color: rgba(255, 159, 90, 0.8);
+}
+:root[data-palette="solaris"]:not([data-theme="light"]) .feed-act-wave {
+    background: linear-gradient(135deg, rgba(255, 159, 90, 0.24) 0%, rgba(255, 61, 139, 0.24) 100%);
+    border-color: rgba(255, 159, 90, 0.72);
+    box-shadow: 0 8px 24px rgba(255, 61, 139, 0.28);
+}
+:root[data-palette="solaris"]:not([data-theme="light"]) .menu-item.active {
+    background: linear-gradient(135deg, rgba(255, 159, 90, 0.18), rgba(255, 61, 139, 0.16));
+}
+:root[data-palette="solaris"][data-theme="light"] .feed-screen,
+:root[data-palette="solaris"][data-theme="light"] .auth-screen {
+    background:
+        radial-gradient(75% 42% at 10% 0%, rgba(249, 115, 22, 0.16) 0%, transparent 65%),
+        radial-gradient(75% 42% at 92% 6%, rgba(219, 39, 119, 0.14) 0%, transparent 65%),
         var(--l-bg);
 }
 
