@@ -8871,6 +8871,12 @@ html.is-miniapp .web-sub-back {
 .prem-perk:active {
     background: rgba(255, 255, 255, 0.045);
 }
+.prem-perk:not(.is-link) {
+    cursor: default;
+}
+.prem-perk:not(.is-link):active {
+    background: none;
+}
 .prem-perk + .prem-perk {
     border-top: 1px solid rgba(255, 255, 255, 0.065);
 }
@@ -9282,286 +9288,431 @@ html.is-miniapp .web-sub-back {
     border-color: rgba(219, 39, 119, 0.28);
 }
 
-/* 1. Активная тема «Оникс» (gold): OLED-чёрный + золотое сияние + жидкое золото */
-:root[data-palette="gold"]:not([data-theme="light"]) .feed-screen,
-:root[data-palette="gold"]:not([data-theme="light"]) .auth-screen {
-    background:
-        radial-gradient(95% 42% at 50% 0%, rgba(234, 197, 106, 0.13) 0%, rgba(198, 142, 50, 0.04) 45%, transparent 72%),
-        #050507;
+/* Токены активных Premium-палитр (тёмная и светлая темы) */
+
+/* 1. Onyx (gold): OLED · Жидкое золото */
+:root[data-palette="gold"] {
+    --prem-screen-bg:
+        radial-gradient(100% 48% at 50% 0%, rgba(234, 197, 106, 0.2) 0%, rgba(198, 142, 50, 0.07) 48%, transparent 76%),
+        radial-gradient(80% 45% at 92% 100%, rgba(198, 142, 50, 0.14) 0%, transparent 70%),
+        linear-gradient(180deg, #0D0A06 0%, #050507 52%, #0B0805 100%);
+    --prem-drawer-bg:
+        radial-gradient(125% 55% at 0% 0%, rgba(234, 197, 106, 0.3) 0%, rgba(198, 142, 50, 0.12) 45%, transparent 74%),
+        radial-gradient(115% 52% at 100% 100%, rgba(198, 142, 50, 0.24) 0%, transparent 70%),
+        linear-gradient(165deg, #21180B 0%, #110D07 52%, #1B1308 100%);
+    --prem-drawer-border: rgba(234, 197, 106, 0.24);
+    --prem-surface-border: rgba(234, 197, 106, 0.2);
+    --prem-pill-border: rgba(234, 197, 106, 0.24);
+    --prem-sheet-bg:
+        radial-gradient(100% 55% at 50% 0%, rgba(234, 197, 106, 0.14) 0%, transparent 72%),
+        linear-gradient(180deg, #17120B 0%, #0E0B07 100%);
+    --prem-btn-bg: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 50%, #BE8A29 100%);
+    --prem-btn-ink: #160F04;
+    --prem-btn-border: rgba(252, 232, 168, 0.48);
+    --prem-btn-shadow: 0 6px 20px rgba(234, 197, 106, 0.24);
+    --prem-soft-bg: linear-gradient(135deg, rgba(252, 232, 168, 0.2) 0%, rgba(198, 142, 50, 0.14) 100%);
+    --prem-soft-border: rgba(234, 197, 106, 0.42);
+    --prem-active-bg: linear-gradient(135deg, rgba(252, 232, 168, 0.22) 0%, rgba(198, 142, 50, 0.12) 100%);
+    --prem-toggle-bg: linear-gradient(135deg, rgba(252, 232, 168, 0.3), rgba(190, 138, 41, 0.24));
+    --prem-toggle-border: rgba(234, 197, 106, 0.8);
+    --prem-wave-bg: linear-gradient(135deg, rgba(252, 232, 168, 0.26) 0%, rgba(198, 142, 50, 0.2) 100%);
+    --prem-wave-border: rgba(234, 197, 106, 0.72);
+    --prem-wave-shadow: 0 8px 24px rgba(234, 197, 106, 0.24);
+    --prem-wave-ink: var(--accent);
 }
-:root[data-palette="gold"]:not([data-theme="light"]) .drawer {
-    background:
-        radial-gradient(120% 50% at 0% 0%, rgba(234, 197, 106, 0.12) 0%, transparent 62%),
-        #090807;
-    border-right: 1px solid rgba(234, 197, 106, 0.18);
-}
-:root[data-palette="gold"]:not([data-theme="light"]) .set-group,
-:root[data-palette="gold"]:not([data-theme="light"]) .prof-pulse-card,
-:root[data-palette="gold"]:not([data-theme="light"]) .card,
-:root[data-palette="gold"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(234, 197, 106, 0.18);
-}
-:root[data-palette="gold"]:not([data-theme="light"]) .slots,
-:root[data-palette="gold"]:not([data-theme="light"]) .feed-pill,
-:root[data-palette="gold"]:not([data-theme="light"]) .menu-btn {
-    border-color: rgba(234, 197, 106, 0.22);
-}
-:root[data-palette="gold"] .btn-primary,
-:root[data-palette="gold"] .w-btn.ok,
-:root[data-palette="gold"] .notif-empty-cta,
-:root[data-palette="gold"] .slot-bar.full,
-:root[data-palette="gold"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #FCE8A8 0%, #E7BF62 50%, #BE8A29 100%);
-    color: #160F04;
-    border-color: rgba(252, 232, 168, 0.45);
-}
-:root[data-palette="gold"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(252, 232, 168, 0.3), rgba(190, 138, 41, 0.24));
-    border-color: rgba(234, 197, 106, 0.8);
-}
-:root[data-palette="gold"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(252, 232, 168, 0.24) 0%, rgba(198, 142, 50, 0.18) 100%);
-    border-color: rgba(234, 197, 106, 0.72);
-    box-shadow: 0 8px 24px rgba(234, 197, 106, 0.24);
-}
-:root[data-palette="gold"][data-theme="light"] .feed-screen,
-:root[data-palette="gold"][data-theme="light"] .auth-screen {
-    background:
-        radial-gradient(95% 42% at 50% 0%, rgba(218, 172, 74, 0.2) 0%, transparent 68%),
+:root[data-palette="gold"][data-theme="light"] {
+    --prem-screen-bg:
+        radial-gradient(95% 46% at 50% 0%, rgba(218, 172, 74, 0.24) 0%, transparent 70%),
+        radial-gradient(80% 42% at 95% 100%, rgba(184, 134, 38, 0.14) 0%, transparent 70%),
         var(--l-bg);
+    --prem-drawer-bg:
+        radial-gradient(120% 52% at 0% 0%, rgba(234, 197, 106, 0.34) 0%, transparent 68%),
+        radial-gradient(110% 48% at 100% 100%, rgba(198, 142, 50, 0.24) 0%, transparent 68%),
+        linear-gradient(165deg, #FAF4E6 0%, #F1E8D6 55%, #EBE0CA 100%);
+    --prem-drawer-border: rgba(184, 134, 38, 0.24);
+    --prem-surface-border: rgba(184, 134, 38, 0.22);
+    --prem-pill-border: rgba(184, 134, 38, 0.26);
+    --prem-sheet-bg:
+        radial-gradient(100% 50% at 50% 0%, rgba(234, 197, 106, 0.18) 0%, transparent 70%),
+        var(--l-card);
+    --prem-soft-bg: linear-gradient(135deg, rgba(234, 197, 106, 0.26) 0%, rgba(198, 142, 50, 0.16) 100%);
+    --prem-soft-border: rgba(184, 134, 38, 0.38);
+    --prem-active-bg: linear-gradient(135deg, rgba(234, 197, 106, 0.3) 0%, rgba(198, 142, 50, 0.16) 100%);
+    --prem-wave-bg: var(--prem-btn-bg);
+    --prem-wave-ink: #160F04;
 }
 
-/* 2. Активная тема Aurora (aurora): двойное полярное сияние + голографические акценты */
-:root[data-palette="aurora"]:not([data-theme="light"]) .feed-screen,
-:root[data-palette="aurora"]:not([data-theme="light"]) .auth-screen {
-    background:
-        radial-gradient(75% 44% at 12% 0%, rgba(94, 234, 212, 0.16) 0%, transparent 65%),
-        radial-gradient(75% 44% at 90% 8%, rgba(232, 121, 249, 0.15) 0%, transparent 65%),
-        radial-gradient(60% 35% at 50% 100%, rgba(129, 140, 248, 0.1) 0%, transparent 70%),
-        #050915;
+/* 2. Aurora (aurora): Северное сияние */
+:root[data-palette="aurora"] {
+    --prem-screen-bg:
+        radial-gradient(82% 48% at 10% 0%, rgba(94, 234, 212, 0.22) 0%, transparent 68%),
+        radial-gradient(82% 48% at 92% 10%, rgba(232, 121, 249, 0.2) 0%, transparent 68%),
+        radial-gradient(75% 44% at 50% 100%, rgba(129, 140, 248, 0.16) 0%, transparent 72%),
+        linear-gradient(180deg, #071222 0%, #050915 52%, #0B091D 100%);
+    --prem-drawer-bg:
+        radial-gradient(125% 52% at 0% 0%, rgba(94, 234, 212, 0.3) 0%, transparent 66%),
+        radial-gradient(110% 52% at 100% 48%, rgba(129, 140, 248, 0.22) 0%, transparent 68%),
+        radial-gradient(120% 55% at 100% 100%, rgba(232, 121, 249, 0.3) 0%, transparent 68%),
+        linear-gradient(165deg, #0A1E2B 0%, #0E1530 50%, #1E0E31 100%);
+    --prem-drawer-border: rgba(129, 140, 248, 0.28);
+    --prem-surface-border: rgba(129, 140, 248, 0.22);
+    --prem-pill-border: rgba(94, 234, 212, 0.24);
+    --prem-sheet-bg:
+        radial-gradient(85% 55% at 15% 0%, rgba(94, 234, 212, 0.14) 0%, transparent 68%),
+        radial-gradient(85% 55% at 88% 0%, rgba(232, 121, 249, 0.14) 0%, transparent 68%),
+        linear-gradient(180deg, #0D162B 0%, #090E1E 100%);
+    --prem-btn-bg: linear-gradient(135deg, #5EEAD4 0%, #818CF8 54%, #E879F9 100%);
+    --prem-btn-ink: #06131E;
+    --prem-btn-border: rgba(153, 246, 228, 0.45);
+    --prem-btn-shadow: 0 6px 20px rgba(129, 140, 248, 0.28);
+    --prem-soft-bg: linear-gradient(135deg, rgba(94, 234, 212, 0.18) 0%, rgba(129, 140, 248, 0.16) 55%, rgba(232, 121, 249, 0.16) 100%);
+    --prem-soft-border: rgba(94, 234, 212, 0.38);
+    --prem-active-bg: linear-gradient(135deg, rgba(94, 234, 212, 0.22) 0%, rgba(129, 140, 248, 0.18) 55%, rgba(232, 121, 249, 0.18) 100%);
+    --prem-toggle-bg: linear-gradient(135deg, rgba(94, 234, 212, 0.28), rgba(129, 140, 248, 0.28), rgba(232, 121, 249, 0.24));
+    --prem-toggle-border: rgba(94, 234, 212, 0.78);
+    --prem-wave-bg: linear-gradient(135deg, rgba(94, 234, 212, 0.24) 0%, rgba(168, 85, 247, 0.24) 100%);
+    --prem-wave-border: rgba(94, 234, 212, 0.68);
+    --prem-wave-shadow: 0 8px 24px rgba(129, 140, 248, 0.28);
+    --prem-wave-ink: var(--accent);
 }
-:root[data-palette="aurora"]:not([data-theme="light"]) .drawer {
-    background:
-        radial-gradient(110% 45% at 0% 0%, rgba(94, 234, 212, 0.13) 0%, transparent 60%),
-        radial-gradient(100% 45% at 100% 100%, rgba(232, 121, 249, 0.12) 0%, transparent 60%),
-        #070D1D;
-    border-right: 1px solid rgba(129, 140, 248, 0.22);
-}
-:root[data-palette="aurora"]:not([data-theme="light"]) .set-group,
-:root[data-palette="aurora"]:not([data-theme="light"]) .prof-pulse-card,
-:root[data-palette="aurora"]:not([data-theme="light"]) .card,
-:root[data-palette="aurora"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(129, 140, 248, 0.2);
-}
-:root[data-palette="aurora"] .btn-primary,
-:root[data-palette="aurora"] .w-btn.ok,
-:root[data-palette="aurora"] .notif-empty-cta,
-:root[data-palette="aurora"] .slot-bar.full,
-:root[data-palette="aurora"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #5EEAD4 0%, #818CF8 54%, #E879F9 100%);
-    color: #06131E;
-    border-color: rgba(153, 246, 228, 0.42);
-}
-:root[data-palette="aurora"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(94, 234, 212, 0.28), rgba(129, 140, 248, 0.28), rgba(232, 121, 249, 0.24));
-    border-color: rgba(94, 234, 212, 0.78);
-}
-:root[data-palette="aurora"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(94, 234, 212, 0.22) 0%, rgba(168, 85, 247, 0.22) 100%);
-    border-color: rgba(94, 234, 212, 0.66);
-    box-shadow: 0 8px 24px rgba(129, 140, 248, 0.28);
-}
-:root[data-palette="aurora"]:not([data-theme="light"]) .menu-item.active {
-    background: linear-gradient(135deg, rgba(94, 234, 212, 0.16), rgba(232, 121, 249, 0.14));
-}
-:root[data-palette="aurora"][data-theme="light"] .feed-screen,
-:root[data-palette="aurora"][data-theme="light"] .auth-screen {
-    background:
-        radial-gradient(75% 42% at 10% 0%, rgba(45, 212, 191, 0.18) 0%, transparent 65%),
-        radial-gradient(75% 42% at 92% 6%, rgba(168, 85, 247, 0.14) 0%, transparent 65%),
+:root[data-palette="aurora"][data-theme="light"] {
+    --prem-screen-bg:
+        radial-gradient(80% 45% at 10% 0%, rgba(45, 212, 191, 0.22) 0%, transparent 68%),
+        radial-gradient(80% 45% at 92% 8%, rgba(168, 85, 247, 0.18) 0%, transparent 68%),
         var(--l-bg);
+    --prem-drawer-bg:
+        radial-gradient(120% 50% at 0% 0%, rgba(45, 212, 191, 0.28) 0%, transparent 65%),
+        radial-gradient(120% 52% at 100% 100%, rgba(168, 85, 247, 0.24) 0%, transparent 68%),
+        linear-gradient(165deg, #E8F6F8 0%, #E7EEF8 52%, #EFE8FA 100%);
+    --prem-drawer-border: rgba(124, 58, 237, 0.22);
+    --prem-surface-border: rgba(124, 58, 237, 0.2);
+    --prem-pill-border: rgba(14, 138, 122, 0.26);
+    --prem-sheet-bg:
+        radial-gradient(85% 50% at 15% 0%, rgba(45, 212, 191, 0.16) 0%, transparent 68%),
+        radial-gradient(85% 50% at 88% 0%, rgba(168, 85, 247, 0.14) 0%, transparent 68%),
+        var(--l-card);
+    --prem-soft-bg: linear-gradient(135deg, rgba(45, 212, 191, 0.2) 0%, rgba(129, 140, 248, 0.16) 55%, rgba(168, 85, 247, 0.16) 100%);
+    --prem-soft-border: rgba(14, 138, 122, 0.36);
+    --prem-active-bg: linear-gradient(135deg, rgba(45, 212, 191, 0.24) 0%, rgba(168, 85, 247, 0.18) 100%);
+    --prem-wave-bg: var(--prem-btn-bg);
+    --prem-wave-ink: #06131E;
 }
 
-/* 3. Активная тема Velvet (velvet): глубокий бархат + рубин */
-:root[data-palette="velvet"]:not([data-theme="light"]) .feed-screen,
-:root[data-palette="velvet"]:not([data-theme="light"]) .auth-screen {
-    background:
-        radial-gradient(88% 44% at 50% 0%, rgba(225, 29, 72, 0.18) 0%, rgba(251, 113, 133, 0.05) 48%, transparent 74%),
-        #0A0408;
+/* 3. Velvet (velvet): Бархат · Рубин */
+:root[data-palette="velvet"] {
+    --prem-screen-bg:
+        radial-gradient(95% 48% at 50% 0%, rgba(225, 29, 72, 0.24) 0%, rgba(251, 113, 133, 0.08) 48%, transparent 76%),
+        radial-gradient(80% 44% at 90% 100%, rgba(190, 18, 60, 0.18) 0%, transparent 70%),
+        linear-gradient(180deg, #16060E 0%, #0A0408 52%, #13050C 100%);
+    --prem-drawer-bg:
+        radial-gradient(125% 55% at 0% 0%, rgba(244, 63, 94, 0.34) 0%, rgba(190, 18, 60, 0.14) 46%, transparent 74%),
+        radial-gradient(115% 54% at 100% 100%, rgba(225, 29, 72, 0.28) 0%, transparent 70%),
+        linear-gradient(165deg, #2A0A19 0%, #170610 52%, #250816 100%);
+    --prem-drawer-border: rgba(251, 113, 133, 0.28);
+    --prem-surface-border: rgba(251, 113, 133, 0.22);
+    --prem-pill-border: rgba(251, 113, 133, 0.26);
+    --prem-sheet-bg:
+        radial-gradient(100% 55% at 50% 0%, rgba(225, 29, 72, 0.18) 0%, transparent 72%),
+        linear-gradient(180deg, #1D0914 0%, #12050B 100%);
+    --prem-btn-bg: linear-gradient(135deg, #FDA4AF 0%, #FB7185 48%, #E11D48 100%);
+    --prem-btn-ink: #1A040B;
+    --prem-btn-border: rgba(254, 205, 211, 0.45);
+    --prem-btn-shadow: 0 6px 20px rgba(225, 29, 72, 0.28);
+    --prem-soft-bg: linear-gradient(135deg, rgba(251, 113, 133, 0.22) 0%, rgba(225, 29, 72, 0.16) 100%);
+    --prem-soft-border: rgba(251, 113, 133, 0.44);
+    --prem-active-bg: linear-gradient(135deg, rgba(251, 113, 133, 0.24) 0%, rgba(225, 29, 72, 0.16) 100%);
+    --prem-toggle-bg: linear-gradient(135deg, rgba(253, 164, 175, 0.3), rgba(225, 29, 72, 0.26));
+    --prem-toggle-border: rgba(251, 113, 133, 0.78);
+    --prem-wave-bg: linear-gradient(135deg, rgba(251, 113, 133, 0.26) 0%, rgba(225, 29, 72, 0.24) 100%);
+    --prem-wave-border: rgba(251, 113, 133, 0.72);
+    --prem-wave-shadow: 0 8px 24px rgba(225, 29, 72, 0.28);
+    --prem-wave-ink: var(--accent);
 }
-:root[data-palette="velvet"]:not([data-theme="light"]) .drawer {
-    background:
-        radial-gradient(110% 45% at 0% 0%, rgba(225, 29, 72, 0.15) 0%, transparent 62%),
-        #0F060C;
-    border-right: 1px solid rgba(251, 113, 133, 0.22);
-}
-:root[data-palette="velvet"]:not([data-theme="light"]) .set-group,
-:root[data-palette="velvet"]:not([data-theme="light"]) .prof-pulse-card,
-:root[data-palette="velvet"]:not([data-theme="light"]) .card,
-:root[data-palette="velvet"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(251, 113, 133, 0.2);
-}
-:root[data-palette="velvet"] .btn-primary,
-:root[data-palette="velvet"] .w-btn.ok,
-:root[data-palette="velvet"] .notif-empty-cta,
-:root[data-palette="velvet"] .slot-bar.full,
-:root[data-palette="velvet"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #FDA4AF 0%, #FB7185 48%, #E11D48 100%);
-    color: #1A040B;
-    border-color: rgba(254, 205, 211, 0.45);
-}
-:root[data-palette="velvet"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(253, 164, 175, 0.3), rgba(225, 29, 72, 0.26));
-    border-color: rgba(251, 113, 133, 0.78);
-}
-:root[data-palette="velvet"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(251, 113, 133, 0.24) 0%, rgba(225, 29, 72, 0.22) 100%);
-    border-color: rgba(251, 113, 133, 0.7);
-    box-shadow: 0 8px 24px rgba(225, 29, 72, 0.28);
-}
-:root[data-palette="velvet"][data-theme="light"] .feed-screen,
-:root[data-palette="velvet"][data-theme="light"] .auth-screen {
-    background:
-        radial-gradient(90% 42% at 50% 0%, rgba(244, 63, 94, 0.16) 0%, transparent 68%),
+:root[data-palette="velvet"][data-theme="light"] {
+    --prem-screen-bg:
+        radial-gradient(92% 45% at 50% 0%, rgba(244, 63, 94, 0.2) 0%, transparent 70%),
+        radial-gradient(80% 42% at 92% 100%, rgba(219, 39, 119, 0.14) 0%, transparent 70%),
         var(--l-bg);
+    --prem-drawer-bg:
+        radial-gradient(120% 52% at 0% 0%, rgba(244, 63, 94, 0.26) 0%, transparent 66%),
+        radial-gradient(115% 50% at 100% 100%, rgba(219, 39, 119, 0.22) 0%, transparent 68%),
+        linear-gradient(165deg, #FCEEF3 0%, #F5E2EA 54%, #F2D8E4 100%);
+    --prem-drawer-border: rgba(190, 18, 60, 0.22);
+    --prem-surface-border: rgba(190, 18, 60, 0.2);
+    --prem-pill-border: rgba(190, 18, 60, 0.24);
+    --prem-sheet-bg:
+        radial-gradient(100% 50% at 50% 0%, rgba(244, 63, 94, 0.15) 0%, transparent 70%),
+        var(--l-card);
+    --prem-soft-bg: linear-gradient(135deg, rgba(244, 63, 94, 0.18) 0%, rgba(219, 39, 119, 0.14) 100%);
+    --prem-soft-border: rgba(190, 18, 60, 0.34);
+    --prem-active-bg: linear-gradient(135deg, rgba(244, 63, 94, 0.22) 0%, rgba(219, 39, 119, 0.15) 100%);
+    --prem-wave-bg: var(--prem-btn-bg);
+    --prem-wave-ink: #1A040B;
 }
 
-/* 4. Активная тема Rose Gold (rosegold): ювелирное розовое золото */
-:root[data-palette="rosegold"]:not([data-theme="light"]) .feed-screen,
-:root[data-palette="rosegold"]:not([data-theme="light"]) .auth-screen {
-    background:
-        radial-gradient(92% 42% at 50% 0%, rgba(244, 190, 180, 0.14) 0%, rgba(201, 123, 110, 0.05) 46%, transparent 72%),
-        #0C0809;
+/* 4. Rose Gold (rosegold): Розовое золото */
+:root[data-palette="rosegold"] {
+    --prem-screen-bg:
+        radial-gradient(96% 48% at 50% 0%, rgba(244, 190, 180, 0.2) 0%, rgba(201, 123, 110, 0.08) 48%, transparent 76%),
+        radial-gradient(80% 44% at 92% 100%, rgba(201, 123, 110, 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, #160F10 0%, #0C0809 52%, #140D0E 100%);
+    --prem-drawer-bg:
+        radial-gradient(125% 55% at 0% 0%, rgba(244, 190, 180, 0.28) 0%, rgba(201, 123, 110, 0.14) 46%, transparent 74%),
+        radial-gradient(115% 52% at 100% 100%, rgba(201, 123, 110, 0.26) 0%, transparent 70%),
+        linear-gradient(165deg, #28181A 0%, #170F11 52%, #241416 100%);
+    --prem-drawer-border: rgba(244, 190, 180, 0.26);
+    --prem-surface-border: rgba(244, 190, 180, 0.21);
+    --prem-pill-border: rgba(244, 190, 180, 0.25);
+    --prem-sheet-bg:
+        radial-gradient(100% 55% at 50% 0%, rgba(244, 190, 180, 0.16) 0%, transparent 72%),
+        linear-gradient(180deg, #1E1415 0%, #130C0D 100%);
+    --prem-btn-bg: linear-gradient(135deg, #FFF0EC 0%, #F4BEB4 48%, #C97B6E 100%);
+    --prem-btn-ink: #1B0E0D;
+    --prem-btn-border: rgba(250, 217, 210, 0.48);
+    --prem-btn-shadow: 0 6px 20px rgba(201, 123, 110, 0.26);
+    --prem-soft-bg: linear-gradient(135deg, rgba(244, 190, 180, 0.2) 0%, rgba(201, 123, 110, 0.15) 100%);
+    --prem-soft-border: rgba(244, 190, 180, 0.42);
+    --prem-active-bg: linear-gradient(135deg, rgba(244, 190, 180, 0.22) 0%, rgba(201, 123, 110, 0.15) 100%);
+    --prem-toggle-bg: linear-gradient(135deg, rgba(250, 217, 210, 0.28), rgba(201, 123, 110, 0.26));
+    --prem-toggle-border: rgba(244, 190, 180, 0.78);
+    --prem-wave-bg: linear-gradient(135deg, rgba(244, 190, 180, 0.24) 0%, rgba(201, 123, 110, 0.22) 100%);
+    --prem-wave-border: rgba(244, 190, 180, 0.7);
+    --prem-wave-shadow: 0 8px 24px rgba(201, 123, 110, 0.26);
+    --prem-wave-ink: var(--accent);
 }
-:root[data-palette="rosegold"]:not([data-theme="light"]) .drawer {
-    background:
-        radial-gradient(110% 45% at 0% 0%, rgba(244, 190, 180, 0.12) 0%, transparent 60%),
-        #110B0C;
-    border-right: 1px solid rgba(244, 190, 180, 0.2);
-}
-:root[data-palette="rosegold"]:not([data-theme="light"]) .set-group,
-:root[data-palette="rosegold"]:not([data-theme="light"]) .prof-pulse-card,
-:root[data-palette="rosegold"]:not([data-theme="light"]) .card,
-:root[data-palette="rosegold"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(244, 190, 180, 0.19);
-}
-:root[data-palette="rosegold"] .btn-primary,
-:root[data-palette="rosegold"] .w-btn.ok,
-:root[data-palette="rosegold"] .notif-empty-cta,
-:root[data-palette="rosegold"] .slot-bar.full,
-:root[data-palette="rosegold"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #FFF0EC 0%, #F4BEB4 48%, #C97B6E 100%);
-    color: #1B0E0D;
-    border-color: rgba(250, 217, 210, 0.45);
-}
-:root[data-palette="rosegold"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(250, 217, 210, 0.28), rgba(201, 123, 110, 0.26));
-    border-color: rgba(244, 190, 180, 0.78);
-}
-:root[data-palette="rosegold"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(244, 190, 180, 0.22) 0%, rgba(201, 123, 110, 0.2) 100%);
-    border-color: rgba(244, 190, 180, 0.68);
-    box-shadow: 0 8px 24px rgba(201, 123, 110, 0.26);
-}
-:root[data-palette="rosegold"][data-theme="light"] .feed-screen,
-:root[data-palette="rosegold"][data-theme="light"] .auth-screen {
-    background:
-        radial-gradient(92% 42% at 50% 0%, rgba(212, 138, 125, 0.18) 0%, transparent 68%),
+:root[data-palette="rosegold"][data-theme="light"] {
+    --prem-screen-bg:
+        radial-gradient(92% 45% at 50% 0%, rgba(212, 138, 125, 0.22) 0%, transparent 70%),
+        radial-gradient(80% 42% at 92% 100%, rgba(201, 123, 110, 0.14) 0%, transparent 70%),
         var(--l-bg);
+    --prem-drawer-bg:
+        radial-gradient(120% 52% at 0% 0%, rgba(244, 190, 180, 0.36) 0%, transparent 66%),
+        radial-gradient(115% 50% at 100% 100%, rgba(201, 123, 110, 0.24) 0%, transparent 68%),
+        linear-gradient(165deg, #FCF3F1 0%, #F4E6E3 54%, #EEDBD7 100%);
+    --prem-drawer-border: rgba(159, 83, 71, 0.22);
+    --prem-surface-border: rgba(159, 83, 71, 0.2);
+    --prem-pill-border: rgba(159, 83, 71, 0.24);
+    --prem-sheet-bg:
+        radial-gradient(100% 50% at 50% 0%, rgba(212, 138, 125, 0.16) 0%, transparent 70%),
+        var(--l-card);
+    --prem-soft-bg: linear-gradient(135deg, rgba(244, 190, 180, 0.28) 0%, rgba(201, 123, 110, 0.16) 100%);
+    --prem-soft-border: rgba(159, 83, 71, 0.36);
+    --prem-active-bg: linear-gradient(135deg, rgba(244, 190, 180, 0.32) 0%, rgba(201, 123, 110, 0.18) 100%);
+    --prem-wave-bg: var(--prem-btn-bg);
+    --prem-wave-ink: #1B0E0D;
 }
 
-/* 5. Активная тема Obsidian (obsidian): OLED-монохром + хрусталь */
-:root[data-palette="obsidian"]:not([data-theme="light"]) .feed-screen,
-:root[data-palette="obsidian"]:not([data-theme="light"]) .auth-screen {
-    background:
-        radial-gradient(88% 40% at 50% 0%, rgba(147, 197, 253, 0.12) 0%, rgba(241, 245, 249, 0.03) 48%, transparent 72%),
-        #040507;
+/* 5. Obsidian (obsidian): Монохром · Хрусталь */
+:root[data-palette="obsidian"] {
+    --prem-screen-bg:
+        radial-gradient(92% 46% at 50% 0%, rgba(147, 197, 253, 0.19) 0%, rgba(226, 232, 240, 0.05) 48%, transparent 76%),
+        radial-gradient(80% 44% at 92% 100%, rgba(96, 165, 250, 0.14) 0%, transparent 70%),
+        linear-gradient(180deg, #0A0F1A 0%, #040507 52%, #080C15 100%);
+    --prem-drawer-bg:
+        radial-gradient(125% 54% at 0% 0%, rgba(147, 197, 253, 0.26) 0%, rgba(226, 232, 240, 0.09) 46%, transparent 74%),
+        radial-gradient(115% 52% at 100% 100%, rgba(96, 165, 250, 0.24) 0%, transparent 70%),
+        linear-gradient(165deg, #131D30 0%, #0B101C 52%, #111A2B 100%);
+    --prem-drawer-border: rgba(226, 232, 240, 0.22);
+    --prem-surface-border: rgba(226, 232, 240, 0.18);
+    --prem-pill-border: rgba(226, 232, 240, 0.22);
+    --prem-sheet-bg:
+        radial-gradient(100% 55% at 50% 0%, rgba(147, 197, 253, 0.14) 0%, transparent 72%),
+        linear-gradient(180deg, #121825 0%, #0A0D14 100%);
+    --prem-btn-bg: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 55%, #93C5FD 100%);
+    --prem-btn-ink: #06090F;
+    --prem-btn-border: rgba(255, 255, 255, 0.52);
+    --prem-btn-shadow: 0 6px 20px rgba(147, 197, 253, 0.22);
+    --prem-soft-bg: linear-gradient(135deg, rgba(241, 245, 249, 0.16) 0%, rgba(147, 197, 253, 0.16) 100%);
+    --prem-soft-border: rgba(226, 232, 240, 0.36);
+    --prem-active-bg: linear-gradient(135deg, rgba(241, 245, 249, 0.18) 0%, rgba(147, 197, 253, 0.18) 100%);
+    --prem-toggle-bg: linear-gradient(135deg, rgba(241, 245, 249, 0.26), rgba(147, 197, 253, 0.28));
+    --prem-toggle-border: rgba(226, 232, 240, 0.78);
+    --prem-wave-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(147, 197, 253, 0.24) 100%);
+    --prem-wave-border: rgba(226, 232, 240, 0.68);
+    --prem-wave-shadow: 0 8px 24px rgba(147, 197, 253, 0.24);
+    --prem-wave-ink: var(--accent);
 }
-:root[data-palette="obsidian"]:not([data-theme="light"]) .drawer {
-    background:
-        radial-gradient(110% 45% at 0% 0%, rgba(147, 197, 253, 0.1) 0%, transparent 60%),
-        #07090D;
-    border-right: 1px solid rgba(226, 232, 240, 0.16);
-}
-:root[data-palette="obsidian"]:not([data-theme="light"]) .set-group,
-:root[data-palette="obsidian"]:not([data-theme="light"]) .prof-pulse-card,
-:root[data-palette="obsidian"]:not([data-theme="light"]) .card,
-:root[data-palette="obsidian"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(226, 232, 240, 0.16);
-}
-:root[data-palette="obsidian"] .btn-primary,
-:root[data-palette="obsidian"] .w-btn.ok,
-:root[data-palette="obsidian"] .notif-empty-cta,
-:root[data-palette="obsidian"] .slot-bar.full,
-:root[data-palette="obsidian"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 55%, #93C5FD 100%);
-    color: #06090F;
-    border-color: rgba(255, 255, 255, 0.5);
-}
-:root[data-palette="obsidian"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(241, 245, 249, 0.26), rgba(147, 197, 253, 0.28));
-    border-color: rgba(226, 232, 240, 0.78);
-}
-:root[data-palette="obsidian"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(147, 197, 253, 0.22) 100%);
-    border-color: rgba(226, 232, 240, 0.68);
-    box-shadow: 0 8px 24px rgba(147, 197, 253, 0.22);
-}
-:root[data-palette="obsidian"][data-theme="light"] .feed-screen,
-:root[data-palette="obsidian"][data-theme="light"] .auth-screen {
-    background:
-        radial-gradient(90% 42% at 50% 0%, rgba(37, 99, 235, 0.11) 0%, transparent 68%),
+:root[data-palette="obsidian"][data-theme="light"] {
+    --prem-screen-bg:
+        radial-gradient(92% 45% at 50% 0%, rgba(37, 99, 235, 0.14) 0%, transparent 70%),
+        radial-gradient(80% 42% at 92% 100%, rgba(59, 130, 246, 0.1) 0%, transparent 70%),
         var(--l-bg);
+    --prem-drawer-bg:
+        radial-gradient(120% 52% at 0% 0%, rgba(147, 197, 253, 0.34) 0%, transparent 66%),
+        radial-gradient(115% 50% at 100% 100%, rgba(37, 99, 235, 0.18) 0%, transparent 68%),
+        linear-gradient(165deg, #F0F4FA 0%, #E5ECF6 54%, #DCE5F2 100%);
+    --prem-drawer-border: rgba(51, 65, 85, 0.22);
+    --prem-surface-border: rgba(51, 65, 85, 0.18);
+    --prem-pill-border: rgba(51, 65, 85, 0.24);
+    --prem-sheet-bg:
+        radial-gradient(100% 50% at 50% 0%, rgba(147, 197, 253, 0.18) 0%, transparent 70%),
+        var(--l-card);
+    --prem-btn-bg: linear-gradient(135deg, #1E293B 0%, #0F172A 56%, #1D4ED8 100%);
+    --prem-btn-ink: #FFFFFF;
+    --prem-btn-border: rgba(147, 197, 253, 0.35);
+    --prem-btn-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+    --prem-soft-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.1) 0%, rgba(37, 99, 235, 0.14) 100%);
+    --prem-soft-border: rgba(51, 65, 85, 0.32);
+    --prem-active-bg: linear-gradient(135deg, rgba(15, 23, 42, 0.12) 0%, rgba(37, 99, 235, 0.16) 100%);
+    --prem-wave-bg: var(--prem-btn-bg);
+    --prem-wave-ink: #FFFFFF;
 }
 
-/* 6. Активная тема Solaris (solaris): мандарин + маджента */
-:root[data-palette="solaris"]:not([data-theme="light"]) .feed-screen,
-:root[data-palette="solaris"]:not([data-theme="light"]) .auth-screen {
-    background:
-        radial-gradient(75% 44% at 12% 0%, rgba(255, 159, 90, 0.17) 0%, transparent 65%),
-        radial-gradient(75% 44% at 90% 8%, rgba(255, 61, 139, 0.17) 0%, transparent 65%),
-        #0B050F;
+/* 6. Solaris (solaris): Мандарин · Маджента */
+:root[data-palette="solaris"] {
+    --prem-screen-bg:
+        radial-gradient(82% 48% at 10% 0%, rgba(255, 159, 90, 0.24) 0%, transparent 68%),
+        radial-gradient(82% 48% at 92% 10%, rgba(255, 61, 139, 0.23) 0%, transparent 68%),
+        radial-gradient(75% 42% at 50% 100%, rgba(255, 61, 139, 0.14) 0%, transparent 72%),
+        linear-gradient(180deg, #170918 0%, #0B050F 52%, #160717 100%);
+    --prem-drawer-bg:
+        radial-gradient(125% 52% at 0% 0%, rgba(255, 159, 90, 0.32) 0%, transparent 66%),
+        radial-gradient(110% 50% at 50% 52%, rgba(255, 102, 118, 0.18) 0%, transparent 68%),
+        radial-gradient(120% 55% at 100% 100%, rgba(255, 61, 139, 0.32) 0%, transparent 68%),
+        linear-gradient(165deg, #2C1317 0%, #1A0A1E 50%, #2C0B22 100%);
+    --prem-drawer-border: rgba(255, 111, 168, 0.28);
+    --prem-surface-border: rgba(255, 120, 110, 0.24);
+    --prem-pill-border: rgba(255, 159, 90, 0.26);
+    --prem-sheet-bg:
+        radial-gradient(85% 55% at 15% 0%, rgba(255, 159, 90, 0.16) 0%, transparent 68%),
+        radial-gradient(85% 55% at 88% 0%, rgba(255, 61, 139, 0.16) 0%, transparent 68%),
+        linear-gradient(180deg, #1E0D21 0%, #120714 100%);
+    --prem-btn-bg: linear-gradient(135deg, #FFC18E 0%, #FF8A4C 45%, #FF3D8B 100%);
+    --prem-btn-ink: #1C0A05;
+    --prem-btn-border: rgba(255, 193, 142, 0.48);
+    --prem-btn-shadow: 0 6px 20px rgba(255, 61, 139, 0.28);
+    --prem-soft-bg: linear-gradient(135deg, rgba(255, 159, 90, 0.22) 0%, rgba(255, 61, 139, 0.18) 100%);
+    --prem-soft-border: rgba(255, 159, 90, 0.44);
+    --prem-active-bg: linear-gradient(135deg, rgba(255, 159, 90, 0.24) 0%, rgba(255, 61, 139, 0.2) 100%);
+    --prem-toggle-bg: linear-gradient(135deg, rgba(255, 159, 90, 0.3), rgba(255, 61, 139, 0.26));
+    --prem-toggle-border: rgba(255, 159, 90, 0.8);
+    --prem-wave-bg: linear-gradient(135deg, rgba(255, 159, 90, 0.26) 0%, rgba(255, 61, 139, 0.26) 100%);
+    --prem-wave-border: rgba(255, 159, 90, 0.72);
+    --prem-wave-shadow: 0 8px 24px rgba(255, 61, 139, 0.28);
+    --prem-wave-ink: var(--accent);
 }
-:root[data-palette="solaris"]:not([data-theme="light"]) .drawer {
-    background:
-        radial-gradient(110% 45% at 0% 0%, rgba(255, 159, 90, 0.13) 0%, transparent 60%),
-        radial-gradient(100% 45% at 100% 100%, rgba(255, 61, 139, 0.13) 0%, transparent 60%),
-        #110716;
-    border-right: 1px solid rgba(255, 111, 168, 0.22);
-}
-:root[data-palette="solaris"]:not([data-theme="light"]) .set-group,
-:root[data-palette="solaris"]:not([data-theme="light"]) .prof-pulse-card,
-:root[data-palette="solaris"]:not([data-theme="light"]) .card,
-:root[data-palette="solaris"]:not([data-theme="light"]) .sheet-box {
-    border-color: rgba(255, 120, 110, 0.22);
-}
-:root[data-palette="solaris"] .btn-primary,
-:root[data-palette="solaris"] .w-btn.ok,
-:root[data-palette="solaris"] .notif-empty-cta,
-:root[data-palette="solaris"] .slot-bar.full,
-:root[data-palette="solaris"] .waves-slot-pip.is-used {
-    background: linear-gradient(135deg, #FFC18E 0%, #FF8A4C 45%, #FF3D8B 100%);
-    color: #1C0A05;
-    border-color: rgba(255, 193, 142, 0.45);
-}
-:root[data-palette="solaris"] .w-toggle.on {
-    background: linear-gradient(135deg, rgba(255, 159, 90, 0.3), rgba(255, 61, 139, 0.26));
-    border-color: rgba(255, 159, 90, 0.8);
-}
-:root[data-palette="solaris"]:not([data-theme="light"]) .feed-act-wave {
-    background: linear-gradient(135deg, rgba(255, 159, 90, 0.24) 0%, rgba(255, 61, 139, 0.24) 100%);
-    border-color: rgba(255, 159, 90, 0.72);
-    box-shadow: 0 8px 24px rgba(255, 61, 139, 0.28);
-}
-:root[data-palette="solaris"]:not([data-theme="light"]) .menu-item.active {
-    background: linear-gradient(135deg, rgba(255, 159, 90, 0.18), rgba(255, 61, 139, 0.16));
-}
-:root[data-palette="solaris"][data-theme="light"] .feed-screen,
-:root[data-palette="solaris"][data-theme="light"] .auth-screen {
-    background:
-        radial-gradient(75% 42% at 10% 0%, rgba(249, 115, 22, 0.16) 0%, transparent 65%),
-        radial-gradient(75% 42% at 92% 6%, rgba(219, 39, 119, 0.14) 0%, transparent 65%),
+:root[data-palette="solaris"][data-theme="light"] {
+    --prem-screen-bg:
+        radial-gradient(80% 45% at 10% 0%, rgba(249, 115, 22, 0.2) 0%, transparent 68%),
+        radial-gradient(80% 45% at 92% 8%, rgba(219, 39, 119, 0.18) 0%, transparent 68%),
         var(--l-bg);
+    --prem-drawer-bg:
+        radial-gradient(120% 50% at 0% 0%, rgba(255, 159, 90, 0.3) 0%, transparent 65%),
+        radial-gradient(120% 52% at 100% 100%, rgba(255, 61, 139, 0.24) 0%, transparent 68%),
+        linear-gradient(165deg, #FDF1EA 0%, #F8E8EE 52%, #F6DFEB 100%);
+    --prem-drawer-border: rgba(219, 39, 119, 0.22);
+    --prem-surface-border: rgba(219, 39, 119, 0.2);
+    --prem-pill-border: rgba(194, 65, 12, 0.24);
+    --prem-sheet-bg:
+        radial-gradient(85% 50% at 15% 0%, rgba(249, 115, 22, 0.15) 0%, transparent 68%),
+        radial-gradient(85% 50% at 88% 0%, rgba(219, 39, 119, 0.14) 0%, transparent 68%),
+        var(--l-card);
+    --prem-soft-bg: linear-gradient(135deg, rgba(249, 115, 22, 0.18) 0%, rgba(219, 39, 119, 0.16) 100%);
+    --prem-soft-border: rgba(194, 65, 12, 0.34);
+    --prem-active-bg: linear-gradient(135deg, rgba(249, 115, 22, 0.22) 0%, rgba(219, 39, 119, 0.18) 100%);
+    --prem-wave-bg: var(--prem-btn-bg);
+    --prem-wave-ink: #1C0A05;
+}
+
+/* Единое применение Premium-палитр ко всем фонам, меню, кнопкам и акцентам */
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) body,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .app-splash,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .feed-screen:not(#screen-premium),
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .auth-screen {
+    background: var(--prem-screen-bg);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .drawer {
+    background: var(--prem-drawer-bg);
+    border-right: 1px solid var(--prem-drawer-border);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .sheet-box {
+    background: var(--prem-sheet-bg);
+    border-color: var(--prem-surface-border);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .set-group,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .prof-pulse-card,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .card {
+    border-color: var(--prem-surface-border);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .slots,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .feed-pill:not(.feed-streak-btn),
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .menu-btn {
+    border-color: var(--prem-pill-border);
+}
+
+/* Все основные кнопки и заполненные акцентные индикаторы */
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .btn-primary,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .auth-button,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .cta-button,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .w-btn.ok,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .notif-empty-cta,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .empty-refresh-btn,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .info-cta-primary,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .match-btn-primary,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .onboard-btn-next,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .theme-sheet-done,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .slot-bar.full,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .waves-slot-pip.is-used,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .waves-tab-cnt.is-likes,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .waves-tab.selected .waves-tab-cnt.is-likes,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .set-palette-opt.selected .set-palette-check,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .prof-pulse-today,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .onboard-prog-seg.is-active,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .auth-dot.active,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .auth-dot.done,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .landing-slot-bars i.is-on {
+    background: var(--prem-btn-bg);
+    color: var(--prem-btn-ink);
+    border-color: var(--prem-btn-border);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .auth-button,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .cta-button,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .w-btn.ok,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .info-cta-primary,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .match-btn-primary,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .empty-refresh-btn,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .notif-empty-cta {
+    box-shadow: var(--prem-btn-shadow);
+}
+
+/* Вторичные кнопки, чипы, табы, активный пункт меню и переключатели */
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .set-btn:not(.is-prem-lock),
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .prof-warn-btn,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .waves-tab.selected,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .chip.selected {
+    background: var(--prem-soft-bg);
+    border-color: var(--prem-soft-border);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .menu-item.active {
+    background: var(--prem-active-bg);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .w-toggle.on {
+    background: var(--prem-toggle-bg);
+    border-color: var(--prem-toggle-border);
+}
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .w-toggle.on .w-toggle-thumb {
+    background: var(--prem-btn-bg);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .feed-act-wave {
+    background: var(--prem-wave-bg);
+    border-color: var(--prem-wave-border);
+    box-shadow: var(--prem-wave-shadow);
+    color: var(--prem-wave-ink);
+}
+
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .feed-act-wave:not(:disabled):active,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .profile-photo-btn:active,
+:root:is([data-palette="gold"], [data-palette="aurora"], [data-palette="velvet"], [data-palette="rosegold"], [data-palette="obsidian"], [data-palette="solaris"]) .deck-msg-btn:active {
+    background: var(--prem-btn-bg);
+    color: var(--prem-btn-ink);
 }
 
 /* =========================================
@@ -9654,14 +9805,20 @@ html.is-miniapp .web-sub-back {
     gap: 5px;
     transition: transform 0.16s ease, background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
 }
-.feed-streak-btn:not(.is-cold) {
+.feed-streak-btn:not(.is-cold):not(.is-risk) {
     background: linear-gradient(135deg, rgba(var(--fl-glow-rgb), 0.19) 0%, rgba(var(--fl-glow-rgb), 0.07) 100%);
     border-color: rgba(var(--fl-glow-rgb), 0.38);
     box-shadow: 0 4px 16px rgba(var(--fl-glow-rgb), 0.16);
 }
-.feed-streak-btn.is-risk:not(.is-cold) {
-    background: linear-gradient(135deg, rgba(var(--fl-glow-rgb), 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
-    border-color: rgba(var(--fl-glow-rgb), 0.28);
+.feed-streak-btn.is-risk {
+    --fl-c1: #CBD5E1;
+    --fl-c2: #94A3B8;
+    --fl-c3: #64748B;
+    --fl-core1: #F1F5F9;
+    --fl-core2: #CBD5E1;
+    --fl-glow-rgb: 148, 163, 184;
+    background: rgba(148, 163, 184, 0.11);
+    border-color: rgba(148, 163, 184, 0.26);
     box-shadow: none;
 }
 .feed-streak-btn.is-cold {
@@ -9689,7 +9846,8 @@ html.is-miniapp .web-sub-back {
     opacity: 0.56;
 }
 .feed-streak-btn.is-risk .feed-streak-ico .flame-svg {
-    opacity: 0.78;
+    opacity: 0.82;
+    filter: drop-shadow(0 0 4px rgba(148, 163, 184, 0.35));
 }
 .feed-streak-num {
     font-size: 14px;
@@ -9701,6 +9859,10 @@ html.is-miniapp .web-sub-back {
 }
 .feed-streak-btn.is-cold .feed-streak-num {
     color: rgba(255, 255, 255, 0.6);
+    font-weight: 700;
+}
+.feed-streak-btn.is-risk .feed-streak-num {
+    color: rgba(226, 232, 240, 0.82);
     font-weight: 700;
 }
 .feed-streak-btn:not(.is-cold):not(.is-risk) .feed-streak-num {
@@ -9749,12 +9911,20 @@ html.is-miniapp .web-sub-back {
 [data-theme="light"] .feed-streak-btn.is-cold .feed-streak-num {
     color: var(--l-ink-3);
 }
-[data-theme="light"] .feed-streak-btn:not(.is-cold) {
+[data-theme="light"] .feed-streak-btn.is-risk {
+    background: rgba(100, 116, 139, 0.12);
+    border-color: rgba(100, 116, 139, 0.28);
+    box-shadow: none;
+}
+[data-theme="light"] .feed-streak-btn.is-risk .feed-streak-num {
+    color: var(--l-ink-2);
+}
+[data-theme="light"] .feed-streak-btn:not(.is-cold):not(.is-risk) {
     background: linear-gradient(135deg, rgba(var(--fl-glow-rgb), 0.16) 0%, rgba(255, 255, 255, 0.78) 100%);
     border-color: rgba(var(--fl-glow-rgb), 0.42);
     box-shadow: 0 3px 12px rgba(var(--fl-glow-rgb), 0.14);
 }
-[data-theme="light"] .feed-streak-btn:not(.is-cold) .feed-streak-num {
+[data-theme="light"] .feed-streak-btn:not(.is-cold):not(.is-risk) .feed-streak-num {
     color: var(--l-ink);
     text-shadow: none;
 }

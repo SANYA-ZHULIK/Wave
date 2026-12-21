@@ -86,7 +86,7 @@ function syncPremiumFromStatus(status) {
     if (!status || typeof status !== 'object') return;
     if ('streak_count' in status && !streakState.data) {
         const sc = Math.max(0, Number(status.streak_count) || 0);
-        renderStreakIndicators(sc, sc > 0, false, false);
+        renderStreakIndicators(sc, !!status.streak_done_today, false, false);
     }
     if (!('is_premium' in status)) return;
     const nextUntil = status.is_premium && status.premium_until ? status.premium_until : null;
@@ -1188,38 +1188,11 @@ function formatPulseCount(n) {
     return num.toLocaleString('ru-RU');
 }
 
-let pulseTourPreview = false;
-
-function showPulsePreviewForTour() {
-    pulseTourPreview = true;
-    renderProfilePulse({
-        locked: false,
-        views_today: 4,
-        views_7d: 32,
-        views_prev_7d: 21,
-        lingered_7d: 14,
-        photo_opens_7d: 19,
-        likes_7d: 7,
-        matches_7d: 2,
-        viewer_age_min: 20,
-        viewer_age_max: 26,
-        top_intent: (profile.intents && profile.intents[0]) || 'relationship',
-        city_percentile: 15,
-        daily_views: [3, 6, 4, 9, 5, 11, 7].map((v, i) => ({ dow: ((i + 1) % 7) || 7, views: v, lingered: Math.max(1, Math.round(v * 0.45)) }))
-    }, true);
-}
-
-function hidePulsePreviewForTour() {
-    if (!pulseTourPreview) return;
-    pulseTourPreview = false;
-    renderProfilePulse(pulseState.data);
-}
-
-function renderProfilePulse(d, forcePreview = false) {
+function renderProfilePulse(d) {
     const sec = $('profPulseSection');
     const card = $('profPulseCard');
     if (!sec || !card) return;
-    if (!forcePreview && (!d || pulseState.disabled || d.locked || !isPremium())) {
+    if (!d || pulseState.disabled || d.locked || !isPremium()) {
         sec.hidden = true;
         return;
     }
@@ -1482,7 +1455,7 @@ async function loadProfilePulse(force = false) {
     const sec = $('profPulseSection');
     const card = $('profPulseCard');
     if (!sec || !dbOn() || !isComplete() || pulseState.disabled || !isPremium()) {
-        if (sec && !pulseTourPreview) sec.hidden = true;
+        if (sec) sec.hidden = true;
         return;
     }
     const now = Date.now();
@@ -1522,19 +1495,22 @@ const FLAME_TIER_CLASSES = ['is-cold', 'is-lit', 'is-hot', 'is-blazing', 'is-leg
 function applyFlameTier(el, count, doneToday, freezePending) {
     if (!el) return;
     el.classList.remove(...FLAME_TIER_CLASSES);
+    if (count <= 0) {
+        el.classList.add('is-cold');
+        return;
+    }
     if (freezePending) {
         el.classList.add('is-frozen');
         return;
     }
-    if (count <= 0) {
-        el.classList.add('is-cold');
+    if (!doneToday) {
+        el.classList.add('is-risk');
         return;
     }
     if (count >= 30) el.classList.add('is-legend');
     else if (count >= 14) el.classList.add('is-blazing');
     else if (count >= 7) el.classList.add('is-hot');
     else el.classList.add('is-lit');
-    if (!doneToday) el.classList.add('is-risk');
 }
 
 function renderStreakIndicators(count, doneToday, freezePending, pop = false) {
@@ -1552,7 +1528,7 @@ function renderStreakIndicators(count, doneToday, freezePending, pop = false) {
         }
     }
     if (num) num.textContent = String(c);
-    if (dot) dot.hidden = !(freezePending || (c >= 1 && !doneToday));
+    if (dot) dot.hidden = !freezePending;
 }
 
 function resetProfileStreak() {

@@ -1173,26 +1173,6 @@ const Nav = (() => {
             }, 220);
             return;
         }
-        if (kind === 'pulse') {
-            renderDone();
-            show(DONE);
-            markActive();
-            if (typeof showPulsePreviewForTour === 'function') showPulsePreviewForTour();
-            setTimeout(() => {
-                const card = $('profPulseCard') || $('profPulseSection');
-                if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'instant', block: 'end' });
-                setTimeout(() => spot(card, {
-                    placement: 'above',
-                    radius: 18,
-                    padX: 4,
-                    padY: 4,
-                    title: 'Статистика за неделю',
-                    desc: 'График просмотров по дням, сколько человек задержались на анкете, открыли фото и какой возраст чаще вас смотрит.',
-                    onClose: () => { if (typeof hidePulsePreviewForTour === 'function') hidePulsePreviewForTour(); }
-                }), 90);
-            }, 160);
-            return;
-        }
         if (kind === 'freeze') {
             renderDone();
             show(DONE);

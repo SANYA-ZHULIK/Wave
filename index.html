@@ -106,9 +106,9 @@
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=90">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=111">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=112">
     <link rel="preload" as="script" data-wave-script href="js/feed.js?v=129">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=116">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=117">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -149,7 +149,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=151"
+        href="css/auth.css?v=152"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -1811,7 +1811,7 @@
                         <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </button>
 
-                    <button type="button" class="prem-perk is-link" data-prem-jump="pulse">
+                    <div class="prem-perk">
                         <div class="prem-perk-body">
                             <div class="prem-perk-head">
                                 <span class="prem-perk-title">Статистика за неделю</span>
@@ -1819,12 +1819,8 @@
                             </div>
                             <p class="prem-perk-desc">График просмотров, кто задержался на анкете, открытия фото и возраст зрителей</p>
                         </div>
-                        <span class="prem-perk-go" aria-hidden="true">
-                            <span class="prem-perk-sep"></span>
-                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </span>
                         <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </button>
+                    </div>
 
                     <button type="button" class="prem-perk is-link" data-prem-jump="incognito">
                         <div class="prem-perk-body">
@@ -2080,7 +2076,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Волна</span>
+                        <span class="set-palette-name">Wave</span>
                         <span class="set-palette-pair">Фиолет · Лайм</span>
                     </span>
                 </button>
@@ -2090,7 +2086,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Океан</span>
+                        <span class="set-palette-name">Ocean</span>
                         <span class="set-palette-pair">Лазурь · Коралл</span>
                     </span>
                 </button>
@@ -2100,7 +2096,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Закат</span>
+                        <span class="set-palette-name">Sunset</span>
                         <span class="set-palette-pair">Фуксия · Персик</span>
                     </span>
                 </button>
@@ -2110,7 +2106,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Изумруд</span>
+                        <span class="set-palette-name">Emerald</span>
                         <span class="set-palette-pair">Изумруд · Шампань</span>
                     </span>
                 </button>
@@ -2120,7 +2116,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Янтарь</span>
+                        <span class="set-palette-name">Amber</span>
                         <span class="set-palette-pair">Кобальт · Янтарь</span>
                     </span>
                 </button>
@@ -2130,7 +2126,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Графит</span>
+                        <span class="set-palette-name">Graphite</span>
                         <span class="set-palette-pair">Графит · Циан</span>
                     </span>
                 </button>
@@ -2145,7 +2141,7 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Оникс</span>
+                        <span class="set-palette-name">Onyx</span>
                         <span class="set-palette-pair">OLED · Жидкое золото</span>
                     </span>
                 </button>
@@ -2156,8 +2152,52 @@
                         <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                     </span>
                     <span class="set-palette-meta">
-                        <span class="set-palette-name">Аврора</span>
+                        <span class="set-palette-name">Aurora</span>
                         <span class="set-palette-pair">Северное сияние</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt is-prem-pal is-pal-velvet" data-palette="velvet" data-premium="1" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch is-luxe-velvet" aria-hidden="true" style="--sw-bg:#0A0408;--sw-l-bg:#F5EAEF;--sw-accent:#FB7185;--sw-sec:#E11D48"></span>
+                        <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Velvet</span>
+                        <span class="set-palette-pair">Бархат · Рубин</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt is-prem-pal is-pal-rosegold" data-palette="rosegold" data-premium="1" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch is-luxe-rosegold" aria-hidden="true" style="--sw-bg:#0C0809;--sw-l-bg:#F5ECEA;--sw-accent:#F4BEB4;--sw-sec:#C97B6E"></span>
+                        <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Rose Gold</span>
+                        <span class="set-palette-pair">Розовое золото</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt is-prem-pal is-pal-obsidian" data-palette="obsidian" data-premium="1" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch is-luxe-obsidian" aria-hidden="true" style="--sw-bg:#040507;--sw-l-bg:#E8ECF2;--sw-accent:#F1F5F9;--sw-sec:#60A5FA"></span>
+                        <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Obsidian</span>
+                        <span class="set-palette-pair">Монохром · Хрусталь</span>
+                    </span>
+                </button>
+                <button type="button" class="set-palette-opt is-prem-pal is-pal-solaris" data-palette="solaris" data-premium="1" role="radio" aria-checked="false">
+                    <span class="set-palette-top">
+                        <span class="set-palette-swatch is-luxe-solaris" aria-hidden="true" style="--sw-bg:#0B050F;--sw-l-bg:#F6EBF0;--sw-accent:#FF9F5A;--sw-sec:#FF3D8B"></span>
+                        <span class="set-palette-prem-mark" aria-hidden="true">Premium</span>
+                        <span class="set-palette-check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </span>
+                    <span class="set-palette-meta">
+                        <span class="set-palette-name">Solaris</span>
+                        <span class="set-palette-pair">Мандарин · Маджента</span>
                     </span>
                 </button>
             </div>
