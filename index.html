@@ -107,7 +107,7 @@
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=90">
     <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=79">
     <link rel="preload" as="script" data-wave-script href="js/landing.js?v=113">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=131">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=132">
     <link rel="preload" as="script" data-wave-script href="js/nav.js?v=119">
 
 
@@ -149,7 +149,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=153"
+        href="css/auth.css?v=154"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -872,7 +872,6 @@
                         <path d="M13 2L4.5 13.5H12L11 22L19.5 10.5H12L13 2Z" />
                     </svg>
                     <span class="feed-boost-timer" id="feedBoostTimer" hidden>30:00</span>
-                    <span class="feed-boost-dot" id="feedBoostDot" hidden></span>
                 </button>
                 <button type="button" class="feed-pill feed-bell-btn" id="feedNotifsBtn" aria-label="Уведомления">
                     <svg class="feed-bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1021,24 +1020,13 @@
             <div class="sheet-box boost-sheet-box">
                 <div class="sheet-handle" aria-hidden="true"></div>
                 <div class="boost-sheet-head">
-                    <span class="boost-sheet-icon" id="boostSheetIcon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M13 2L4.5 13.5H12L11 22L19.5 10.5H12L13 2Z" />
-                        </svg>
-                    </span>
-                    <div class="boost-sheet-titles">
-                        <h3 id="boostSheetTitle">Буст анкеты</h3>
-                        <p class="boost-sheet-sub" id="boostSheetSub">Первые позиции в ленте вашего города на 30 минут</p>
-                    </div>
+                    <h3 id="boostSheetTitle">Буст анкеты</h3>
+                    <p class="boost-sheet-sub" id="boostSheetSub">Первые позиции в ленте вашего города на 30 минут</p>
                 </div>
                 <div class="boost-sheet-status" id="boostSheetStatus" hidden>
                     <div class="boost-stat-row">
                         <span class="boost-stat-lbl" id="boostStatLabel">Осталось</span>
                         <strong class="boost-stat-val" id="boostStatValue">30:00</strong>
-                    </div>
-                    <div class="boost-stat-row" id="boostViewsRow" hidden>
-                        <span class="boost-stat-lbl" id="boostViewsLabel">Просмотры за буст</span>
-                        <strong class="boost-stat-val" id="boostViewsValue">0</strong>
                     </div>
                 </div>
                 <div class="boost-sheet-warn" id="boostSheetWarn" hidden></div>

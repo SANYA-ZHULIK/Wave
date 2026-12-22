@@ -3776,7 +3776,6 @@ const Feed = (() => {
     function syncBoostUI() {
         const btn = $('feedBoostBtn');
         const timerEl = $('feedBoostTimer');
-        const dotEl = $('feedBoostDot');
         const bs = getBoostState();
         const sh = $('boostSheet');
         const sheetOpen = !!(sh && !sh.hidden);
@@ -3790,8 +3789,7 @@ const Feed = (() => {
                 if (typeof saveProfile === 'function') saveProfile();
             }
             refreshStatus();
-            const viewsSuffix = bs.views > 0 ? ` · +${bs.views} просм.` : '';
-            toast(`Буст завершён${viewsSuffix}`, { type: 'info', ms: 4200 });
+            toast('Буст завершён', { type: 'info', ms: 3600 });
         }
 
         if (btn) {
@@ -3802,12 +3800,10 @@ const Feed = (() => {
             if (bs.active) {
                 const text = formatBoostCountdown(bs.activeLeftMs);
                 if (timerEl) { timerEl.textContent = text; timerEl.hidden = false; }
-                if (dotEl) dotEl.hidden = true;
-                btn.setAttribute('aria-label', `Буст активен: ${text}`);
-                btn.title = `Буст активен (${text})`;
+                btn.setAttribute('aria-label', `Буст активен ещё ${text}`);
+                btn.title = `Буст активен ещё ${text}`;
             } else {
                 if (timerEl) timerEl.hidden = true;
-                if (dotEl) dotEl.hidden = !bs.ready;
                 btn.setAttribute('aria-label', bs.cooldown ? 'Буст на сегодня использован' : 'Буст анкеты');
                 btn.title = bs.cooldown ? `Следующий буст через ${formatBoostCooldown(bs.cooldownLeftMs)}` : 'Буст анкеты';
             }
@@ -3825,23 +3821,14 @@ const Feed = (() => {
 
     function renderBoostSheet(stateOverride) {
         const bs = stateOverride || getBoostState();
-        const icon = $('boostSheetIcon');
         const title = $('boostSheetTitle');
         const sub = $('boostSheetSub');
         const statusBox = $('boostSheetStatus');
         const statLbl = $('boostStatLabel');
         const statVal = $('boostStatValue');
-        const viewsRow = $('boostViewsRow');
-        const viewsLbl = $('boostViewsLabel');
-        const viewsVal = $('boostViewsValue');
         const warn = $('boostSheetWarn');
         const facts = $('boostSheetFacts');
         const actBtn = $('boostActionBtn');
-
-        if (icon) {
-            icon.classList.toggle('is-active', bs.active);
-            icon.classList.toggle('is-cooldown', bs.cooldown);
-        }
 
         if (!bs.prem) {
             if (title) title.textContent = 'Буст анкеты';
@@ -3863,14 +3850,11 @@ const Feed = (() => {
             if (statusBox) statusBox.hidden = false;
             if (statLbl) statLbl.textContent = 'Осталось';
             if (statVal) statVal.textContent = left;
-            if (viewsRow) viewsRow.hidden = false;
-            if (viewsLbl) viewsLbl.textContent = 'Просмотры за буст';
-            if (viewsVal) viewsVal.textContent = String(bs.views);
             if (warn) warn.hidden = true;
             if (facts) facts.hidden = true;
             if (actBtn) {
                 actBtn.disabled = true;
-                actBtn.textContent = `Буст идёт · ${left}`;
+                actBtn.textContent = `Буст активен ещё ${left}`;
             }
             return;
         }
@@ -3882,9 +3866,6 @@ const Feed = (() => {
             if (statusBox) statusBox.hidden = false;
             if (statLbl) statLbl.textContent = 'Следующий буст через';
             if (statVal) statVal.textContent = left;
-            if (viewsRow) viewsRow.hidden = bs.views <= 0;
-            if (viewsLbl) viewsLbl.textContent = 'Просмотры за прошлый буст';
-            if (viewsVal) viewsVal.textContent = String(bs.views);
             if (warn) warn.hidden = true;
             if (facts) facts.hidden = true;
             if (actBtn) {
