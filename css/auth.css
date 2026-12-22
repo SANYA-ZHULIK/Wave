@@ -10004,7 +10004,7 @@ html.is-miniapp .web-sub-back {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    text-align: center;
+    text-align: left;
 }
 .boost-sheet-head h3 {
     margin: 0;
@@ -10053,29 +10053,14 @@ html.is-miniapp .web-sub-back {
 .boost-sheet-facts {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 6px;
+    padding: 0;
 }
 .boost-fact {
-    position: relative;
-    padding-left: 14px;
-    font-size: 13px;
-    line-height: 1.42;
-    color: rgba(255, 255, 255, 0.8);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.78);
     text-align: left;
-}
-.boost-fact::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 7px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--accent);
 }
 .boost-action-btn:disabled {
     opacity: 0.56;
@@ -10124,11 +10109,7 @@ html.is-miniapp .web-sub-back {
 [data-theme="light"] .boost-stat-val {
     color: var(--l-accent);
 }
-[data-theme="light"] .boost-fact::before {
-    background: var(--l-accent);
-}
-[data-theme="light"] .boost-sheet-status,
-[data-theme="light"] .boost-sheet-facts {
+[data-theme="light"] .boost-sheet-status {
     background: rgba(15, 23, 42, 0.035);
     border-color: rgba(15, 23, 42, 0.08);
 }
