@@ -4966,7 +4966,6 @@ const Feed = (() => {
                 if (!bioEl.classList.contains('is-expandable')) return;
                 TG.pick();
                 const expanded = bioEl.classList.toggle('is-expanded');
-                if (expanded) PulseTracker.markEngaged(r.id, false);
                 bioToggle.textContent = expanded ? 'Свернуть' : 'Развернуть';
                 bioEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
             };

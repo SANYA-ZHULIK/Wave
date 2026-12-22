@@ -1730,7 +1730,7 @@ const Nav = (() => {
             deferredPwaPrompt = null;
             syncPwaRow();
             closePwaSheet();
-            if (typeof showToast === 'function') showToast('Wave добавлен на экран «Домой»');
+            if (typeof Feed !== 'undefined' && Feed.toast) Feed.toast('Wave добавлен на экран «Домой»');
         });
         if ($('setInstallBtn')) {
             $('setInstallBtn').addEventListener('click', async () => {
