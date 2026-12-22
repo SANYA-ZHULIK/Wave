@@ -3828,15 +3828,13 @@ const Feed = (() => {
         const statLbl = $('boostStatLabel');
         const statVal = $('boostStatValue');
         const warn = $('boostSheetWarn');
-        const facts = $('boostSheetFacts');
         const actBtn = $('boostActionBtn');
 
         if (!bs.prem) {
             if (title) title.textContent = 'Буст анкеты';
-            if (sub) sub.textContent = 'Поднимайте анкету на первые позиции ленты на 30 минут раз в день';
+            if (sub) sub.textContent = 'Выводит анкету на самые первые позиции ленты вашего города на 30 минут. Доступен раз в день в Wave Premium.';
             if (statusBox) statusBox.hidden = true;
             if (warn) warn.hidden = true;
-            if (facts) facts.hidden = false;
             if (actBtn) {
                 actBtn.disabled = false;
                 actBtn.textContent = 'Открыть Wave Premium';
@@ -3852,7 +3850,6 @@ const Feed = (() => {
             if (statLbl) statLbl.textContent = 'Осталось';
             if (statVal) statVal.textContent = left;
             if (warn) warn.hidden = true;
-            if (facts) facts.hidden = true;
             if (actBtn) {
                 actBtn.disabled = true;
                 actBtn.textContent = `Буст активен ещё ${left}`;
@@ -3868,7 +3865,6 @@ const Feed = (() => {
             if (statLbl) statLbl.textContent = 'Следующий буст через';
             if (statVal) statVal.textContent = left;
             if (warn) warn.hidden = true;
-            if (facts) facts.hidden = true;
             if (actBtn) {
                 actBtn.disabled = true;
                 actBtn.textContent = `Доступно через ${left}`;
@@ -3884,7 +3880,6 @@ const Feed = (() => {
                 warn.textContent = 'Сейчас включено скрытие анкеты из ленты. Включите показ анкеты в настройках, чтобы запустить буст.';
                 warn.hidden = false;
             }
-            if (facts) facts.hidden = true;
             if (actBtn) {
                 actBtn.disabled = false;
                 actBtn.textContent = 'Открыть настройки';
@@ -3900,7 +3895,6 @@ const Feed = (() => {
                 warn.textContent = 'Чтобы буст вывел анкету в топ ленты, нужно сначала отключить режим невидимки.';
                 warn.hidden = false;
             }
-            if (facts) facts.hidden = true;
             if (actBtn) {
                 actBtn.disabled = boostBusy;
                 actBtn.textContent = boostBusy ? 'Отключаем...' : 'Отключить невидимку';
@@ -3909,10 +3903,9 @@ const Feed = (() => {
         }
 
         if (title) title.textContent = 'Буст анкеты';
-        if (sub) sub.textContent = 'Анкета окажется на самых первых позициях ленты на 30 минут';
+        if (sub) sub.textContent = 'Выводит анкету на самые первые позиции ленты вашего города на 30 минут. Доступен 1 раз в день.';
         if (statusBox) statusBox.hidden = true;
         if (warn) warn.hidden = true;
-        if (facts) facts.hidden = false;
         if (actBtn) {
             actBtn.disabled = boostBusy;
             actBtn.textContent = boostBusy ? 'Запускаем...' : 'Запустить буст · 30 мин';

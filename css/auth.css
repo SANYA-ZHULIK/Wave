@@ -10050,18 +10050,6 @@ html.is-miniapp .web-sub-back {
     line-height: 1.45;
     text-align: left;
 }
-.boost-sheet-facts {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0;
-}
-.boost-fact {
-    font-size: 13.5px;
-    line-height: 1.45;
-    color: rgba(255, 255, 255, 0.78);
-    text-align: left;
-}
 .boost-action-btn:disabled {
     opacity: 0.56;
     cursor: default;
@@ -10112,9 +10100,6 @@ html.is-miniapp .web-sub-back {
 [data-theme="light"] .boost-sheet-status {
     background: rgba(15, 23, 42, 0.035);
     border-color: rgba(15, 23, 42, 0.08);
-}
-[data-theme="light"] .boost-fact {
-    color: var(--l-ink);
 }
 [data-theme="light"] .boost-sheet-warn {
     background: rgba(217, 119, 6, 0.1);
