@@ -2266,8 +2266,7 @@ const Feed = (() => {
             if (descEl) descEl.textContent = cur.desc;
             if (backBtn) {
                 if (isFeature) {
-                    backBtn.hidden = typeof onboardBackCb !== 'function';
-                    backBtn.textContent = cur.backText || 'В Premium';
+                    backBtn.hidden = true;
                 } else {
                     backBtn.hidden = onboardStep === 0;
                     backBtn.textContent = 'Назад';
@@ -2294,8 +2293,10 @@ const Feed = (() => {
     function goOnboardStep(idx) {
         if (!onboardActive) return;
         if (idx >= onboardSteps.length) {
+            const cb = onboardMode === 'feature' ? onboardBackCb : null;
             TG.ok();
             closeFeedOnboard(true);
+            if (typeof cb === 'function') cb();
             return;
         }
         const nextIdx = Math.max(0, Math.min(onboardSteps.length - 1, idx));
