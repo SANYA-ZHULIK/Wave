@@ -3824,16 +3824,12 @@ const Feed = (() => {
         const bs = stateOverride || getBoostState();
         const title = $('boostSheetTitle');
         const sub = $('boostSheetSub');
-        const statusBox = $('boostSheetStatus');
-        const statLbl = $('boostStatLabel');
-        const statVal = $('boostStatValue');
         const warn = $('boostSheetWarn');
         const actBtn = $('boostActionBtn');
 
         if (!bs.prem) {
             if (title) title.textContent = 'Буст анкеты';
             if (sub) sub.textContent = 'Выводит анкету на самые первые позиции ленты вашего города на 30 минут. Доступен раз в день в Wave Premium.';
-            if (statusBox) statusBox.hidden = true;
             if (warn) warn.hidden = true;
             if (actBtn) {
                 actBtn.disabled = false;
@@ -3846,9 +3842,6 @@ const Feed = (() => {
             const left = formatBoostCountdown(bs.activeLeftMs);
             if (title) title.textContent = 'Буст активен';
             if (sub) sub.textContent = 'Ваша анкета сейчас показывается первой в ленте вашего города';
-            if (statusBox) statusBox.hidden = false;
-            if (statLbl) statLbl.textContent = 'Осталось';
-            if (statVal) statVal.textContent = left;
             if (warn) warn.hidden = true;
             if (actBtn) {
                 actBtn.disabled = true;
@@ -3861,9 +3854,6 @@ const Feed = (() => {
             const left = formatBoostCooldown(bs.cooldownLeftMs);
             if (title) title.textContent = 'Буст на сегодня использован';
             if (sub) sub.textContent = 'Новый запуск откроется через 24 часа после прошлого буста';
-            if (statusBox) statusBox.hidden = false;
-            if (statLbl) statLbl.textContent = 'Следующий буст через';
-            if (statVal) statVal.textContent = left;
             if (warn) warn.hidden = true;
             if (actBtn) {
                 actBtn.disabled = true;
@@ -3875,7 +3865,6 @@ const Feed = (() => {
         if (bs.hiddenConflict) {
             if (title) title.textContent = 'Анкета скрыта';
             if (sub) sub.textContent = 'Буст работает только для видимых анкет';
-            if (statusBox) statusBox.hidden = true;
             if (warn) {
                 warn.textContent = 'Сейчас включено скрытие анкеты из ленты. Включите показ анкеты в настройках, чтобы запустить буст.';
                 warn.hidden = false;
@@ -3890,7 +3879,6 @@ const Feed = (() => {
         if (bs.incognitoConflict) {
             if (title) title.textContent = 'Включён режим невидимки';
             if (sub) sub.textContent = 'В невидимке анкета не показывается в ленте';
-            if (statusBox) statusBox.hidden = true;
             if (warn) {
                 warn.textContent = 'Чтобы буст вывел анкету в топ ленты, нужно сначала отключить режим невидимки.';
                 warn.hidden = false;
@@ -3904,7 +3892,6 @@ const Feed = (() => {
 
         if (title) title.textContent = 'Буст анкеты';
         if (sub) sub.textContent = 'Выводит анкету на самые первые позиции ленты вашего города на 30 минут. Доступен 1 раз в день.';
-        if (statusBox) statusBox.hidden = true;
         if (warn) warn.hidden = true;
         if (actBtn) {
             actBtn.disabled = boostBusy;
@@ -4975,7 +4962,6 @@ const Feed = (() => {
             $('feedBoostBtn').addEventListener('click', openBoostSheet);
         }
         if ($('boostActionBtn')) $('boostActionBtn').addEventListener('click', onBoostAction);
-        if ($('boostCloseBtn')) $('boostCloseBtn').addEventListener('click', () => { TG.tap(); closeBoostSheet(); });
         if ($('boostSheet')) {
             $('boostSheet').addEventListener('click', (e) => {
                 if (e.target === $('boostSheet') && !$('boostSheet').classList.contains('is-closing')) closeBoostSheet();
