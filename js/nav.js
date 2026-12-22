@@ -1063,15 +1063,37 @@ const Nav = (() => {
     }
 
     async function onSetVis() {
-        TG.pick();
         const prefs = typeof Feed !== 'undefined' && Feed.getSearchPrefs ? Feed.getSearchPrefs() : { isHidden: false };
-        const isHidden = !prefs.isHidden;
+        const prevHidden = !!prefs.isHidden;
+        const isHidden = !prevHidden;
+        if (isHidden && typeof isBoostActive === 'function' && isBoostActive()) {
+            TG.fail();
+            if (typeof Feed !== 'undefined' && Feed.toast) {
+                Feed.toast('Нельзя скрыть анкету во время активного буста', { type: 'info', ms: 3400 });
+            }
+            return;
+        }
+        TG.pick();
         if (typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
             Feed.setSearchPrefs({ isHidden });
         }
         renderSettings();
+        if (typeof Feed !== 'undefined' && Feed.syncBoostUI) Feed.syncBoostUI();
         if (dbOn() && typeof Supa.setHidden === 'function') {
-            await Supa.setHidden(isHidden);
+            const res = await Supa.setHidden(isHidden);
+            if (res && res.ok === false) {
+                if (typeof Feed !== 'undefined' && Feed.setSearchPrefs) {
+                    Feed.setSearchPrefs({ isHidden: prevHidden });
+                }
+                renderSettings();
+                if (typeof Feed !== 'undefined' && Feed.syncBoostUI) Feed.syncBoostUI();
+                if (typeof Feed !== 'undefined' && Feed.toast) {
+                    const msg = res.error === 'boost_active'
+                        ? 'Нельзя скрыть анкету во время активного буста'
+                        : 'Не удалось обновить видимость анкеты';
+                    Feed.toast(msg, { type: res.error === 'boost_active' ? 'info' : 'error', ms: 3400 });
+                }
+            }
         }
     }
 
@@ -1171,6 +1193,19 @@ const Nav = (() => {
                     desc: 'Ваша анкета получает приоритет в выдаче города и поднимается выше во входящих симпатиях.'
                 });
             }, 220);
+            return;
+        }
+        if (kind === 'boost') {
+            show(FEED);
+            markActive();
+            setTimeout(() => spot($('feedBoostBtn'), {
+                placement: 'below',
+                radius: 14,
+                padX: 6,
+                padY: 5,
+                title: 'Буст анкеты',
+                desc: 'Нажмите на молнию в шапке ленты — анкета выйдет на самые первые позиции в вашем городе на 30 минут. Доступно раз в день.'
+            }), 180);
             return;
         }
         if (kind === 'freeze') {
@@ -1300,12 +1335,20 @@ const Nav = (() => {
             }
             return;
         }
-        TG.pick();
         const prev = !!profile.is_incognito;
         const next = !prev;
+        if (next && typeof isBoostActive === 'function' && isBoostActive()) {
+            TG.fail();
+            if (typeof Feed !== 'undefined' && Feed.toast) {
+                Feed.toast('Нельзя включить невидимку во время активного буста', { type: 'info', ms: 3400 });
+            }
+            return;
+        }
+        TG.pick();
         profile.is_incognito = next;
         saveProfile();
         renderSettings();
+        if (typeof Feed !== 'undefined' && Feed.syncBoostUI) Feed.syncBoostUI();
         if (dbOn() && typeof Supa.setIncognito === 'function') {
             incognitoBusy = true;
             try {
@@ -1314,8 +1357,13 @@ const Nav = (() => {
                     profile.is_incognito = prev;
                     saveProfile();
                     renderSettings();
+                    if (typeof Feed !== 'undefined' && Feed.syncBoostUI) Feed.syncBoostUI();
                     if (res && res.error === 'premium_required') {
                         openPremium();
+                    } else if (res && res.error === 'boost_active') {
+                        if (typeof Feed !== 'undefined' && Feed.toast) {
+                            Feed.toast('Нельзя включить невидимку во время активного буста', { type: 'info', ms: 3400 });
+                        }
                     } else if (typeof Feed !== 'undefined' && Feed.toast) {
                         Feed.toast('Не удалось обновить режим невидимки', { type: 'error' });
                     }
@@ -1323,12 +1371,14 @@ const Nav = (() => {
                     profile.is_incognito = !!res.is_incognito;
                     saveProfile();
                     renderSettings();
+                    if (typeof Feed !== 'undefined' && Feed.syncBoostUI) Feed.syncBoostUI();
                 }
             } catch (e) {
                 console.error('Incognito error:', e);
                 profile.is_incognito = prev;
                 saveProfile();
                 renderSettings();
+                if (typeof Feed !== 'undefined' && Feed.syncBoostUI) Feed.syncBoostUI();
                 if (typeof Feed !== 'undefined' && Feed.toast) {
                     Feed.toast('Не удалось обновить режим невидимки', { type: 'error' });
                 }

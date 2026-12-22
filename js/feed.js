@@ -2465,6 +2465,7 @@ const Feed = (() => {
             if (step === WAVES) renderWaves(true);
         }
         syncFeedActions();
+        syncBoostUI();
     }
 
     function buildUnderCard(r, animateIn) {
@@ -3676,7 +3677,11 @@ const Feed = (() => {
                     if (!res || !res.ok) {
                         profile.is_incognito = prevIncog;
                         if (typeof saveProfile === 'function') saveProfile();
-                        toast('Не удалось обновить режим невидимки', { type: 'error' });
+                        if (res && res.error === 'boost_active') {
+                            toast('Нельзя включить невидимку во время активного буста', { type: 'info', ms: 3400 });
+                        } else {
+                            toast('Не удалось обновить режим невидимки', { type: 'error' });
+                        }
                     } else {
                         profile.is_incognito = !!res.is_incognito;
                         if (typeof saveProfile === 'function') saveProfile();
@@ -3689,6 +3694,7 @@ const Feed = (() => {
                 }
             }
             if (typeof Nav !== 'undefined' && typeof Nav.syncPremiumUI === 'function') Nav.syncPremiumUI();
+            syncBoostUI();
         }
 
         if (lookingChanged) {
@@ -3721,6 +3727,348 @@ const Feed = (() => {
         if (typeof Nav !== 'undefined' && Nav.renderSettings) Nav.renderSettings();
         closeFilterSheet();
         if (lookingChanged || intentChanged || prefsChanged) resetDeck();
+    }
+
+    /* ---------- буст анкеты (Premium, 1 раз/день на 30 мин) ---------- */
+    let boostBusy = false;
+    let boostTicker = null;
+    let boostWasActive = false;
+
+    function formatBoostCountdown(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatBoostCooldown(ms) {
+        const totalMin = Math.max(1, Math.ceil(ms / 60000));
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h > 0 && m > 0) return `${h} ч ${m} м`;
+        if (h > 0) return `${h} ч`;
+        return `${m} мин`;
+    }
+
+    function getBoostState() {
+        const now = Date.now();
+        const prem = hasPremium();
+        const untilMs = (prem && profile.boost_until) ? new Date(profile.boost_until).getTime() : 0;
+        const activeLeftMs = (Number.isFinite(untilMs) && untilMs > now) ? (untilMs - now) : 0;
+        const active = activeLeftMs > 0;
+        const nextMs = (prem && profile.boost_next_at) ? new Date(profile.boost_next_at).getTime() : 0;
+        const cooldownLeftMs = (!active && Number.isFinite(nextMs) && nextMs > now) ? (nextMs - now) : 0;
+        const cooldown = cooldownLeftMs > 0;
+        const hiddenConflict = !!prefs.isHidden;
+        const incognitoConflict = !!(prem && profile.is_incognito);
+        const ready = prem && !active && !cooldown && !hiddenConflict && !incognitoConflict;
+        const views = Math.max(0, Number(profile.boost_views) || 0);
+        return { prem, active, activeLeftMs, cooldown, cooldownLeftMs, ready, hiddenConflict, incognitoConflict, views };
+    }
+
+    function stopBoostTicker() {
+        if (boostTicker) {
+            clearInterval(boostTicker);
+            boostTicker = null;
+        }
+    }
+
+    function syncBoostUI() {
+        const btn = $('feedBoostBtn');
+        const timerEl = $('feedBoostTimer');
+        const dotEl = $('feedBoostDot');
+        const bs = getBoostState();
+        const sh = $('boostSheet');
+        const sheetOpen = !!(sh && !sh.hidden);
+
+        if (bs.active) {
+            boostWasActive = true;
+        } else if (boostWasActive) {
+            boostWasActive = false;
+            if (profile.boost_until) {
+                profile.boost_until = null;
+                if (typeof saveProfile === 'function') saveProfile();
+            }
+            refreshStatus();
+            const viewsSuffix = bs.views > 0 ? ` · +${bs.views} просм.` : '';
+            toast(`Буст завершён${viewsSuffix}`, { type: 'info', ms: 4200 });
+        }
+
+        if (btn) {
+            btn.classList.toggle('is-active', bs.active);
+            btn.classList.toggle('is-ready', bs.ready);
+            btn.classList.toggle('is-cooldown', bs.cooldown);
+            btn.classList.toggle('is-locked', !bs.prem);
+            if (bs.active) {
+                const text = formatBoostCountdown(bs.activeLeftMs);
+                if (timerEl) { timerEl.textContent = text; timerEl.hidden = false; }
+                if (dotEl) dotEl.hidden = true;
+                btn.setAttribute('aria-label', `Буст активен: ${text}`);
+                btn.title = `Буст активен (${text})`;
+            } else {
+                if (timerEl) timerEl.hidden = true;
+                if (dotEl) dotEl.hidden = !bs.ready;
+                btn.setAttribute('aria-label', bs.cooldown ? 'Буст на сегодня использован' : 'Буст анкеты');
+                btn.title = bs.cooldown ? `Следующий буст через ${formatBoostCooldown(bs.cooldownLeftMs)}` : 'Буст анкеты';
+            }
+        }
+
+        if (sheetOpen) renderBoostSheet(bs);
+
+        const needTick = bs.active || (sheetOpen && bs.cooldown);
+        if (needTick && !boostTicker) {
+            boostTicker = setInterval(() => syncBoostUI(), 1000);
+        } else if (!needTick && boostTicker) {
+            stopBoostTicker();
+        }
+    }
+
+    function renderBoostSheet(stateOverride) {
+        const bs = stateOverride || getBoostState();
+        const icon = $('boostSheetIcon');
+        const title = $('boostSheetTitle');
+        const sub = $('boostSheetSub');
+        const statusBox = $('boostSheetStatus');
+        const statLbl = $('boostStatLabel');
+        const statVal = $('boostStatValue');
+        const viewsRow = $('boostViewsRow');
+        const viewsLbl = $('boostViewsLabel');
+        const viewsVal = $('boostViewsValue');
+        const warn = $('boostSheetWarn');
+        const facts = $('boostSheetFacts');
+        const actBtn = $('boostActionBtn');
+
+        if (icon) {
+            icon.classList.toggle('is-active', bs.active);
+            icon.classList.toggle('is-cooldown', bs.cooldown);
+        }
+
+        if (!bs.prem) {
+            if (title) title.textContent = 'Буст анкеты';
+            if (sub) sub.textContent = 'Поднимайте анкету на первые позиции ленты на 30 минут раз в день';
+            if (statusBox) statusBox.hidden = true;
+            if (warn) warn.hidden = true;
+            if (facts) facts.hidden = false;
+            if (actBtn) {
+                actBtn.disabled = false;
+                actBtn.textContent = 'Открыть Wave Premium';
+            }
+            return;
+        }
+
+        if (bs.active) {
+            const left = formatBoostCountdown(bs.activeLeftMs);
+            if (title) title.textContent = 'Буст активен';
+            if (sub) sub.textContent = 'Ваша анкета сейчас показывается первой в ленте вашего города';
+            if (statusBox) statusBox.hidden = false;
+            if (statLbl) statLbl.textContent = 'Осталось';
+            if (statVal) statVal.textContent = left;
+            if (viewsRow) viewsRow.hidden = false;
+            if (viewsLbl) viewsLbl.textContent = 'Просмотры за буст';
+            if (viewsVal) viewsVal.textContent = String(bs.views);
+            if (warn) warn.hidden = true;
+            if (facts) facts.hidden = true;
+            if (actBtn) {
+                actBtn.disabled = true;
+                actBtn.textContent = `Буст идёт · ${left}`;
+            }
+            return;
+        }
+
+        if (bs.cooldown) {
+            const left = formatBoostCooldown(bs.cooldownLeftMs);
+            if (title) title.textContent = 'Буст на сегодня использован';
+            if (sub) sub.textContent = 'Новый запуск откроется через 24 часа после прошлого буста';
+            if (statusBox) statusBox.hidden = false;
+            if (statLbl) statLbl.textContent = 'Следующий буст через';
+            if (statVal) statVal.textContent = left;
+            if (viewsRow) viewsRow.hidden = bs.views <= 0;
+            if (viewsLbl) viewsLbl.textContent = 'Просмотры за прошлый буст';
+            if (viewsVal) viewsVal.textContent = String(bs.views);
+            if (warn) warn.hidden = true;
+            if (facts) facts.hidden = true;
+            if (actBtn) {
+                actBtn.disabled = true;
+                actBtn.textContent = `Доступно через ${left}`;
+            }
+            return;
+        }
+
+        if (bs.hiddenConflict) {
+            if (title) title.textContent = 'Анкета скрыта';
+            if (sub) sub.textContent = 'Буст работает только для видимых анкет';
+            if (statusBox) statusBox.hidden = true;
+            if (warn) {
+                warn.textContent = 'Сейчас включено скрытие анкеты из ленты. Включите показ анкеты в настройках, чтобы запустить буст.';
+                warn.hidden = false;
+            }
+            if (facts) facts.hidden = true;
+            if (actBtn) {
+                actBtn.disabled = false;
+                actBtn.textContent = 'Открыть настройки';
+            }
+            return;
+        }
+
+        if (bs.incognitoConflict) {
+            if (title) title.textContent = 'Включён режим невидимки';
+            if (sub) sub.textContent = 'В невидимке анкета не показывается в ленте';
+            if (statusBox) statusBox.hidden = true;
+            if (warn) {
+                warn.textContent = 'Чтобы буст вывел анкету в топ ленты, нужно сначала отключить режим невидимки.';
+                warn.hidden = false;
+            }
+            if (facts) facts.hidden = true;
+            if (actBtn) {
+                actBtn.disabled = boostBusy;
+                actBtn.textContent = boostBusy ? 'Отключаем...' : 'Отключить невидимку';
+            }
+            return;
+        }
+
+        if (title) title.textContent = 'Буст анкеты';
+        if (sub) sub.textContent = 'Анкета окажется на самых первых позициях ленты на 30 минут';
+        if (statusBox) statusBox.hidden = true;
+        if (warn) warn.hidden = true;
+        if (facts) facts.hidden = false;
+        if (actBtn) {
+            actBtn.disabled = boostBusy;
+            actBtn.textContent = boostBusy ? 'Запускаем...' : 'Запустить буст · 30 мин';
+        }
+    }
+
+    function openBoostSheet() {
+        const sh = $('boostSheet');
+        if (!sh) return;
+        TG.tap();
+        resetSheetState(sh);
+        renderBoostSheet();
+        sh.hidden = false;
+        syncBoostUI();
+        if (dbOn() && hasPremium()) {
+            refreshStatus().catch(() => {});
+        }
+        TG.back(closeBoostSheet);
+    }
+
+    function closeBoostSheet() {
+        const sh = $('boostSheet');
+        if (!sh || sh.hidden) return;
+        resetSheetState(sh);
+        sh.hidden = true;
+        syncBoostUI();
+        if (typeof applyBack === 'function') applyBack();
+    }
+
+    async function onBoostAction() {
+        if (boostBusy) return;
+        const bs = getBoostState();
+
+        if (!bs.prem) {
+            TG.tap();
+            closeBoostSheet();
+            if (typeof Nav !== 'undefined' && Nav.openPremium) Nav.openPremium();
+            return;
+        }
+
+        if (bs.active || bs.cooldown) return;
+
+        if (bs.hiddenConflict) {
+            TG.tap();
+            closeBoostSheet();
+            if (typeof Nav !== 'undefined' && Nav.go) Nav.go('settings');
+            return;
+        }
+
+        if (bs.incognitoConflict) {
+            TG.pick();
+            if (!dbOn() || typeof Supa.setIncognito !== 'function') {
+                profile.is_incognito = false;
+                if (typeof saveProfile === 'function') saveProfile();
+                if (typeof Nav !== 'undefined' && Nav.syncPremiumUI) Nav.syncPremiumUI();
+                syncBoostUI();
+                return;
+            }
+            boostBusy = true;
+            renderBoostSheet();
+            try {
+                const res = await Supa.setIncognito(false);
+                if (res && res.ok) {
+                    profile.is_incognito = false;
+                    if (typeof saveProfile === 'function') saveProfile();
+                    if (typeof Nav !== 'undefined' && Nav.syncPremiumUI) Nav.syncPremiumUI();
+                    toast('Режим невидимки отключён — можно запускать буст', { type: 'info', ms: 2800 });
+                } else {
+                    toast('Не удалось отключить режим невидимки', { type: 'error' });
+                }
+            } catch (e) {
+                console.error('Boost incognito off error:', e);
+                toast('Не удалось отключить режим невидимки', { type: 'error' });
+            } finally {
+                boostBusy = false;
+                syncBoostUI();
+            }
+            return;
+        }
+
+        if (!dbOn() || typeof Supa.activateBoost !== 'function') {
+            toast('Буст доступен при подключении к серверу', { type: 'info' });
+            return;
+        }
+
+        TG.tap();
+        boostBusy = true;
+        renderBoostSheet();
+        try {
+            const res = await Supa.activateBoost();
+            if (res && res.ok) {
+                profile.boost_until = res.boost_until || new Date(Date.now() + 30 * 60000).toISOString();
+                profile.boost_next_at = res.boost_next_at || new Date(Date.now() + 24 * 3600000).toISOString();
+                profile.boost_views = Number(res.boost_views) || 0;
+                boostWasActive = true;
+                if (typeof saveProfile === 'function') saveProfile();
+                TG.ok();
+                closeBoostSheet();
+                syncBoostUI();
+                toast('Буст запущен на 30 минут!', { type: 'ok', ms: 3400 });
+                return;
+            }
+            const code = (res && res.error) || '';
+            if (code === 'premium_required') {
+                closeBoostSheet();
+                if (typeof Nav !== 'undefined' && Nav.openPremium) Nav.openPremium();
+                toast('Буст анкеты доступен в Wave Premium', { type: 'info', ms: 3200 });
+            } else if (code === 'profile_hidden') {
+                prefs.isHidden = true;
+                savePrefs();
+                toast('Включите показ анкеты в настройках, чтобы запустить буст', { type: 'info', ms: 3400 });
+            } else if (code === 'incognito_active') {
+                profile.is_incognito = true;
+                if (typeof saveProfile === 'function') saveProfile();
+                toast('Отключите режим невидимки, чтобы запустить буст', { type: 'info', ms: 3400 });
+            } else if (code === 'already_active' && res.boost_until) {
+                profile.boost_until = res.boost_until;
+                if (res.boost_next_at) profile.boost_next_at = res.boost_next_at;
+                if (typeof saveProfile === 'function') saveProfile();
+            } else if (code === 'cooldown' && res.boost_next_at) {
+                profile.boost_next_at = res.boost_next_at;
+                if (typeof saveProfile === 'function') saveProfile();
+                toast(`Следующий буст через ${formatBoostCooldown(new Date(res.boost_next_at).getTime() - Date.now())}`, { type: 'info', ms: 3400 });
+            } else {
+                toast('Не удалось запустить буст', { type: 'error' });
+            }
+        } catch (e) {
+            console.error('Activate boost error:', e);
+            const msg = String((e && e.message) || '');
+            if (/^db\s+404\b/i.test(msg) || msg.includes('PGRST202')) {
+                toast('Примените миграцию 011_boost_and_discover_ranking.sql в Supabase', { type: 'info', ms: 4200 });
+            } else {
+                toast('Не удалось запустить буст' + dbg(e), { type: 'error' });
+            }
+        } finally {
+            boostBusy = false;
+            syncBoostUI();
+        }
     }
 
     function resetFeedFilters() {
@@ -4563,7 +4911,7 @@ const Feed = (() => {
             }
         }
         const prevIntent = st.intent;
-        buildChips(); renderStatus();
+        buildChips(); renderStatus(); syncBoostUI();
         requestAnimationFrame(() => requestAnimationFrame(syncChipsNav));
         if (prevIntent !== st.intent) { resetDeck(); return; }
         if (dbOn()) {
@@ -4600,6 +4948,10 @@ const Feed = (() => {
         st.wavesTab = 'active'; st.wavesData = { matches: [], incoming: [] };
         wavesLoadedOnce = false;
         lastWavesRenderKey = '';
+        stopBoostTicker();
+        boostWasActive = false;
+        boostBusy = false;
+        if ($('boostSheet')) { resetSheetState($('boostSheet')); $('boostSheet').hidden = true; }
         closePersonCard();
         seenWaves.clear();
         actedIds.clear();
@@ -4610,6 +4962,7 @@ const Feed = (() => {
         imgPreloads.clear();
         imgCache.clear();
         syncFeedActions();
+        syncBoostUI();
     }
     function clearActed() {
         actedIds.clear();
@@ -4642,6 +4995,17 @@ const Feed = (() => {
             $('feedNotifsBtn').addEventListener('click', () => {
                 if (typeof Nav !== 'undefined' && Nav.openNotifs) Nav.openNotifs();
             });
+        }
+        if ($('feedBoostBtn')) {
+            $('feedBoostBtn').addEventListener('click', openBoostSheet);
+        }
+        if ($('boostActionBtn')) $('boostActionBtn').addEventListener('click', onBoostAction);
+        if ($('boostCloseBtn')) $('boostCloseBtn').addEventListener('click', () => { TG.tap(); closeBoostSheet(); });
+        if ($('boostSheet')) {
+            $('boostSheet').addEventListener('click', (e) => {
+                if (e.target === $('boostSheet') && !$('boostSheet').classList.contains('is-closing')) closeBoostSheet();
+            });
+            initSheetSwipe($('boostSheet'), closeBoostSheet);
         }
         if ($('wavesTabs')) {
             $('wavesTabs').addEventListener('click', (e) => {
@@ -4691,6 +5055,11 @@ const Feed = (() => {
         });
         if ($('filterIncognitoRow')) $('filterIncognitoRow').addEventListener('click', () => {
             if (!filterDraft || !hasPremium()) return;
+            if (!filterDraft.incognito && typeof isBoostActive === 'function' && isBoostActive()) {
+                TG.fail();
+                toast('Нельзя включить невидимку во время активного буста', { type: 'info', ms: 3400 });
+                return;
+            }
             TG.pick();
             filterDraft.incognito = !filterDraft.incognito;
             renderFilterSheet();
@@ -4802,6 +5171,10 @@ const Feed = (() => {
                 }
                 if ($('filterSheet') && !$('filterSheet').hidden) {
                     if (e.key === 'Escape') closeFilterSheet();
+                    return;
+                }
+                if ($('boostSheet') && !$('boostSheet').hidden) {
+                    if (e.key === 'Escape') closeBoostSheet();
                     return;
                 }
                 if ($('waveSheet') && !$('waveSheet').hidden) {
@@ -5042,7 +5415,7 @@ const Feed = (() => {
     }
 
     init();
-    return { open, openWaves, openFilters: openFilterSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, showFeatureSpot, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, syncPremiumUI, flushProfileViews: PulseTracker.flush };
+    return { open, openWaves, openFilters: openFilterSheet, openBoost: openBoostSheet, toast, hideToast, confirm: openConfirmSheet, refreshStatus, onCityChanged, clearActed, setSearchPrefs, getSearchPrefs, unblockLocal, getLocalBlocked, resetSession, incomingCard, openPhotoViewer, openPersonCard, preloadPhotos, replayOnboard, showFeatureSpot, initSheetSwipe, syncSheetScrollable, resetSheetState, renderPreviewCard, syncPremiumUI, syncBoostUI, flushProfileViews: PulseTracker.flush };
 })();
 
 // Если лента уже показана при загрузке (вход в приложение с готовым профилем) — запускаем её

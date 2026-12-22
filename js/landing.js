@@ -25,7 +25,7 @@ const INTENTS = {
     travel: 'Путешествия', events: 'Мероприятия', hobby: 'Хобби'
 };
 
-const profile = { name: '', age: 22, gender: '', looking: '', city: '', intents: [], photo_url: '', photo_path: '', bio: '', tg_username: '', premium_until: null, is_incognito: false };
+const profile = { name: '', age: 22, gender: '', looking: '', city: '', intents: [], photo_url: '', photo_path: '', bio: '', tg_username: '', premium_until: null, is_incognito: false, boost_until: null, boost_next_at: null, boost_views: 0 };
 let step = 0;
 let cityReturnStep = null; // Куда вернуть после быстрой смены города (FEED или SETTINGS)
 
@@ -34,6 +34,12 @@ const PREMIUM_STAR_SVG = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidd
 function isPremium() {
     if (!profile.premium_until) return false;
     const t = new Date(profile.premium_until).getTime();
+    return Number.isFinite(t) && t > Date.now();
+}
+
+function isBoostActive() {
+    if (!isPremium() || !profile.boost_until) return false;
+    const t = new Date(profile.boost_until).getTime();
     return Number.isFinite(t) && t > Date.now();
 }
 
@@ -91,13 +97,28 @@ function syncPremiumFromStatus(status) {
     if (!('is_premium' in status)) return;
     const nextUntil = status.is_premium && status.premium_until ? status.premium_until : null;
     const nextIncog = !!(status.is_premium && status.is_incognito);
+    const hasBoostFields = ('boost_until' in status) || ('boost_next_at' in status);
+    const nextBoostUntil = hasBoostFields
+        ? (status.is_premium && status.boost_until ? status.boost_until : null)
+        : (status.is_premium ? profile.boost_until : null);
+    const nextBoostAt = hasBoostFields ? (status.boost_next_at || null) : profile.boost_next_at;
+    const nextBoostViews = ('boost_views' in status) ? Math.max(0, Number(status.boost_views) || 0) : (profile.boost_views || 0);
     const changed = profile.premium_until !== nextUntil || !!profile.is_incognito !== nextIncog;
+    const boostChanged = profile.boost_until !== nextBoostUntil
+        || profile.boost_next_at !== nextBoostAt
+        || (profile.boost_views || 0) !== nextBoostViews;
     profile.premium_until = nextUntil;
     profile.is_incognito = nextIncog;
+    profile.boost_until = nextBoostUntil;
+    profile.boost_next_at = nextBoostAt;
+    profile.boost_views = nextBoostViews;
     if (changed) {
         saveProfile();
         lastDoneSig = '';
         syncPremiumUI();
+    } else if (boostChanged) {
+        saveProfile();
+        if (typeof Feed !== 'undefined' && typeof Feed.syncBoostUI === 'function') Feed.syncBoostUI();
     }
 }
 
@@ -1961,7 +1982,10 @@ function applyProfile(p) {
         photo_url: (p.photo_url || '').startsWith('data:') ? p.photo_url : keepUrl, bio: p.bio || '',
         tg_username: p.tg_username || '',
         premium_until: p.premium_until || null,
-        is_incognito: !!(p.is_incognito && p.premium_until && new Date(p.premium_until).getTime() > Date.now())
+        is_incognito: !!(p.is_incognito && p.premium_until && new Date(p.premium_until).getTime() > Date.now()),
+        boost_until: (p.boost_until && p.premium_until && new Date(p.premium_until).getTime() > Date.now()) ? p.boost_until : null,
+        boost_next_at: p.boost_next_at || null,
+        boost_views: Number(p.boost_views) || 0
     });
     $('nameInput').value = profile.name;
     setWheel(profile.age);

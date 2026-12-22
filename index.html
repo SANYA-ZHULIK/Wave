@@ -105,10 +105,10 @@
 
     <!-- Preload основных скриптов (единый источник версий ?v=N и порядка загрузки) -->
     <link rel="preload" as="script" data-wave-script href="js/telegram.js?v=90">
-    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=78">
-    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=112">
-    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=130">
-    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=118">
+    <link rel="preload" as="script" data-wave-script href="js/supabase.js?v=79">
+    <link rel="preload" as="script" data-wave-script href="js/landing.js?v=113">
+    <link rel="preload" as="script" data-wave-script href="js/feed.js?v=131">
+    <link rel="preload" as="script" data-wave-script href="js/nav.js?v=119">
 
 
     <!-- Диагностика загрузки: собираем ошибки скриптов и файлов (покажем плашку, только если что-то сломалось) -->
@@ -149,7 +149,7 @@
 
     <link
         rel="stylesheet"
-        href="css/auth.css?v=152"
+        href="css/auth.css?v=153"
     >
 
     <!-- Сезонное оформление (отключите или удалите папку seasonal/, чтобы убрать полностью) -->
@@ -866,13 +866,22 @@
         <header class="feed-head">
             <button class="menu-btn" data-menu aria-label="Меню">☰<span class="dot" hidden></span></button>
             <button class="slots" id="slots" type="button" aria-label="Слоты волн"></button>
-            <button type="button" class="feed-pill feed-bell-btn" id="feedNotifsBtn" aria-label="Уведомления">
-                <svg class="feed-bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-                <span class="badge" id="feedNotifsBadge" hidden>0</span>
-            </button>
+            <div class="feed-head-right">
+                <button type="button" class="feed-pill feed-boost-btn" id="feedBoostBtn" aria-label="Буст анкеты" title="Буст анкеты">
+                    <svg class="feed-boost-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13 2L4.5 13.5H12L11 22L19.5 10.5H12L13 2Z" />
+                    </svg>
+                    <span class="feed-boost-timer" id="feedBoostTimer" hidden>30:00</span>
+                    <span class="feed-boost-dot" id="feedBoostDot" hidden></span>
+                </button>
+                <button type="button" class="feed-pill feed-bell-btn" id="feedNotifsBtn" aria-label="Уведомления">
+                    <svg class="feed-bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    <span class="badge" id="feedNotifsBadge" hidden>0</span>
+                </button>
+            </div>
         </header>
         <div class="feed-chips-bar" id="feedChipsBar">
             <button type="button" class="feed-chips-nav is-prev" id="feedChipsPrev" aria-label="Прокрутить фильтры влево" hidden>
@@ -1006,6 +1015,39 @@
                     </div>
                 </div>
                 <button type="button" class="auth-button filter-apply-btn" id="filterApplyBtn">Показать анкеты</button>
+            </div>
+        </div>
+        <div class="sheet" id="boostSheet" hidden role="dialog" aria-modal="true" aria-labelledby="boostSheetTitle">
+            <div class="sheet-box boost-sheet-box">
+                <div class="sheet-handle" aria-hidden="true"></div>
+                <div class="boost-sheet-head">
+                    <span class="boost-sheet-icon" id="boostSheetIcon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M13 2L4.5 13.5H12L11 22L19.5 10.5H12L13 2Z" />
+                        </svg>
+                    </span>
+                    <div class="boost-sheet-titles">
+                        <h3 id="boostSheetTitle">Буст анкеты</h3>
+                        <p class="boost-sheet-sub" id="boostSheetSub">Первые позиции в ленте вашего города на 30 минут</p>
+                    </div>
+                </div>
+                <div class="boost-sheet-status" id="boostSheetStatus" hidden>
+                    <div class="boost-stat-row">
+                        <span class="boost-stat-lbl" id="boostStatLabel">Осталось</span>
+                        <strong class="boost-stat-val" id="boostStatValue">30:00</strong>
+                    </div>
+                    <div class="boost-stat-row" id="boostViewsRow" hidden>
+                        <span class="boost-stat-lbl" id="boostViewsLabel">Просмотры за буст</span>
+                        <strong class="boost-stat-val" id="boostViewsValue">0</strong>
+                    </div>
+                </div>
+                <div class="boost-sheet-warn" id="boostSheetWarn" hidden></div>
+                <div class="boost-sheet-facts" id="boostSheetFacts">
+                    <div class="boost-fact">Выводит анкету на самые первые позиции ленты вашего города</div>
+                    <div class="boost-fact">Доступен 1 раз в день на 30 минут в Wave Premium</div>
+                </div>
+                <button type="button" class="auth-button boost-action-btn" id="boostActionBtn">Запустить буст · 30 мин</button>
+                <button type="button" class="auth-link" id="boostCloseBtn">Закрыть</button>
             </div>
         </div>
     </section>
@@ -1803,6 +1845,21 @@
                                 <span class="prem-perk-chip">Топ</span>
                             </div>
                             <p class="prem-perk-desc">Анкета поднимается выше в выдаче города и во входящих лайках</p>
+                        </div>
+                        <span class="prem-perk-go" aria-hidden="true">
+                            <span class="prem-perk-sep"></span>
+                            <svg viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10.5 5.25L14.25 9l-3.75 3.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                        <span class="prem-perk-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.6 11.3L12.5 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </button>
+
+                    <button type="button" class="prem-perk is-link" data-prem-jump="boost">
+                        <div class="prem-perk-body">
+                            <div class="prem-perk-head">
+                                <span class="prem-perk-title">Буст анкеты</span>
+                                <span class="prem-perk-chip">30 мин / день</span>
+                            </div>
+                            <p class="prem-perk-desc">Поднимайте анкету на самые первые позиции ленты вашего города раз в день</p>
                         </div>
                         <span class="prem-perk-go" aria-hidden="true">
                             <span class="prem-perk-sep"></span>

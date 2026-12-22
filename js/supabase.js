@@ -492,13 +492,23 @@ const Supa = (() => {
         async setIncognito(isIncognito) {
             return await this.rpc('set_incognito', { p_on: !!isIncognito });
         },
+        async activateBoost() {
+            return await this.rpc('activate_boost');
+        },
         async setHidden(isHidden) {
             const s = await auth();
-            await rest(`profiles?tg_id=eq.${s.tg_id}`, {
-                method: 'PATCH',
-                headers: { Prefer: 'return=minimal' },
-                body: JSON.stringify({ is_hidden: !!isHidden, updated_at: new Date().toISOString() })
-            }).catch(() => {});
+            try {
+                await rest(`profiles?tg_id=eq.${s.tg_id}`, {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=minimal' },
+                    body: JSON.stringify({ is_hidden: !!isHidden, updated_at: new Date().toISOString() })
+                });
+                return { ok: true };
+            } catch (e) {
+                const msg = String((e && e.message) || '');
+                if (msg.includes('boost_active')) return { ok: false, error: 'boost_active' };
+                return { ok: false, error: msg || 'error' };
+            }
         },
         async blockUser(targetId) {
             await this.rpc('block_user', { p_target: targetId });
